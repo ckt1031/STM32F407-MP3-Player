@@ -16,17 +16,33 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Install ARM GNU tooling
-        uses: awalsh128/cache-apt-pkgs-action@latest
+      - name: Cache APT archives
+        uses: actions/cache@v4
         with:
-          packages: binutils-arm-none-eabi cmake gcc-arm-none-eabi libnewlib-arm-none-eabi ninja-build
-          version: 1.0
+          path: ${{ runner.temp }}/apt-cache
+          key: ${{ runner.os }}-apt-${{ hashFiles('.github/workflows/firmware.yml') }}
+          restore-keys: |
+            ${{ runner.os }}-apt-
+
+      - name: Install ARM GNU tooling
+        run: |
+          mkdir -p "$RUNNER_TEMP/apt-cache/archives/partial"
+          echo "Dir::Cache::archives \"$RUNNER_TEMP/apt-cache/archives\";" \
+            | sudo tee /etc/apt/apt.conf.d/99github-actions-cache >/dev/null
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            binutils-arm-none-eabi \
+            cmake \
+            gcc-arm-none-eabi \
+            libnewlib-arm-none-eabi \
+            ninja-build
 
       - name: Show tool versions
         run: |
           cmake --version
           ninja --version
           arm-none-eabi-gcc --version
+          test "$(arm-none-eabi-gcc -print-file-name=stdio.h)" != "stdio.h"
 
       - name: Configure and build Debug
         run: |
@@ -49,11 +65,3 @@ jobs:
 
       - name: Check patch whitespace
         run: git diff --check
-
-      - name: Upload firmware artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: ELEC3300-firmware
-          path: |
-            build/Debug/firmware.{elf,hex,bin}
-            build/Release/firmware.{elf,hex,bin}
