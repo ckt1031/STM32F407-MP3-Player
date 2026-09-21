@@ -25,7 +25,7 @@ Flashing the firmware:
 ```bash
 # MacOS/Linux
 # -v = verbose, -rst = reset after flashing
-STM32_Programmer_CLI -c port=SWD -w build/Debug/ELEC3300-Project.elf -v -rst
+STM32_Programmer_CLI -c port=SWD -w build/Debug/firmware.elf -v -rst
 ```
 
 `STM32_Programmer_CLI` is the command-line tool shipped with

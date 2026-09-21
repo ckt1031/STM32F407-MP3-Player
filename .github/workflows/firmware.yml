@@ -40,13 +40,12 @@ jobs:
 
       - name: Check firmware outputs
         run: |
-          arm-none-eabi-size build/Debug/ELEC3300-Project.elf
-          test -s build/Debug/ELEC3300-Project.elf
-          test -s build/Debug/ELEC3300-Project.hex
-          test -s build/Debug/ELEC3300-Project.bin
-          test -s build/Release/ELEC3300-Project.elf
-          test -s build/Release/ELEC3300-Project.hex
-          test -s build/Release/ELEC3300-Project.bin
+          for config in Debug Release; do
+            arm-none-eabi-size "build/$config/firmware.elf"
+            test -s "build/$config/firmware.elf"
+            test -s "build/$config/firmware.hex"
+            test -s "build/$config/firmware.bin"
+          done
 
       - name: Check patch whitespace
         run: git diff --check
@@ -56,5 +55,5 @@ jobs:
         with:
           name: ELEC3300-firmware
           path: |
-            build/Debug/ELEC3300-Project.{elf,hex,bin}
-            build/Release/ELEC3300-Project.{elf,hex,bin}
+            build/Debug/firmware.{elf,hex,bin}
+            build/Release/firmware.{elf,hex,bin}

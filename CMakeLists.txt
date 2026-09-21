@@ -28,32 +28,35 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE)
 project(${CMAKE_PROJECT_NAME})
 message("Build type: " ${CMAKE_BUILD_TYPE})
 
+# Keep the firmware artifact name independent from the CMake project name.
+set(FIRMWARE_TARGET firmware CACHE STRING "Name of the firmware build target")
+
 # Enable CMake support for ASM and C languages
 enable_language(C ASM)
 
 # Create an executable object type
-add_executable(${CMAKE_PROJECT_NAME})
+add_executable(${FIRMWARE_TARGET})
 
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
 
 # Link directories setup
-target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
+target_link_directories(${FIRMWARE_TARGET} PRIVATE
     # Add user defined library search paths
 )
 
 # Add sources to executable
-target_sources(${CMAKE_PROJECT_NAME} PRIVATE
+target_sources(${FIRMWARE_TARGET} PRIVATE
     # Add user sources here
 )
 
 # Add include paths
-target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
+target_include_directories(${FIRMWARE_TARGET} PRIVATE
     # Add user defined include paths
 )
 
 # Add project symbols (macros)
-target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
+target_compile_definitions(${FIRMWARE_TARGET} PRIVATE
     # Add user defined symbols
 )
 
@@ -61,21 +64,21 @@ target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
 list(REMOVE_ITEM CMAKE_C_IMPLICIT_LINK_LIBRARIES ob)
 
 # Add linked libraries
-target_link_libraries(${CMAKE_PROJECT_NAME}
+target_link_libraries(${FIRMWARE_TARGET}
     stm32cubemx
 
     # Add user defined libraries
 )
 
 # Produce the formats accepted by STM32CubeProgrammer alongside the ELF.
-add_custom_command(TARGET ${CMAKE_PROJECT_NAME} POST_BUILD
+add_custom_command(TARGET ${FIRMWARE_TARGET} POST_BUILD
     COMMAND ${CMAKE_OBJCOPY}
         -O ihex
-        $<TARGET_FILE:${CMAKE_PROJECT_NAME}>
-        ${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_PROJECT_NAME}.hex
+        $<TARGET_FILE:${FIRMWARE_TARGET}>
+        ${CMAKE_CURRENT_BINARY_DIR}/${FIRMWARE_TARGET}.hex
     COMMAND ${CMAKE_OBJCOPY}
         -O binary
-        $<TARGET_FILE:${CMAKE_PROJECT_NAME}>
-        ${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_PROJECT_NAME}.bin
-    COMMENT "Generating ${CMAKE_PROJECT_NAME}.hex and ${CMAKE_PROJECT_NAME}.bin"
+        $<TARGET_FILE:${FIRMWARE_TARGET}>
+        ${CMAKE_CURRENT_BINARY_DIR}/${FIRMWARE_TARGET}.bin
+    COMMENT "Generating ${FIRMWARE_TARGET}.hex and ${FIRMWARE_TARGET}.bin"
 )
