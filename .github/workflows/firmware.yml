@@ -58,10 +58,10 @@ jobs:
       - name: Check firmware outputs
         run: |
           for config in Debug Release; do
-            arm-none-eabi-size "build/$config/firmware.elf"
-            test -s "build/$config/firmware.elf"
-            test -s "build/$config/firmware.hex"
-            test -s "build/$config/firmware.bin"
+            arm-none-eabi-size "build/$config/ELEC3300-Project.elf"
+            test -s "build/$config/ELEC3300-Project.elf"
+            test -s "build/$config/ELEC3300-Project.hex"
+            test -s "build/$config/ELEC3300-Project.bin"
           done
 
       - name: Check patch whitespace

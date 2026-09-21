@@ -23,14 +23,11 @@ message("Build type: " ${CMAKE_BUILD_TYPE})
 
 include(FetchContent)
 
-# Keep the firmware artifact name independent from the CMake project name.
-set(FIRMWARE_TARGET firmware CACHE STRING "Name of the firmware build target")
-
 # Enable CMake support for C and ASM. All application dependencies are C.
 enable_language(C ASM)
 
 # Create an executable object type
-add_executable(${FIRMWARE_TARGET})
+add_executable(${CMAKE_PROJECT_NAME})
 
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
@@ -105,23 +102,23 @@ target_include_directories(minimp3
 )
 
 # Link directories setup
-target_link_directories(${FIRMWARE_TARGET} PRIVATE
+target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined library search paths
 )
 
 # Add sources to executable
-target_sources(${FIRMWARE_TARGET} PRIVATE
+target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Small, source-level integrations kept in the application tree.
     ${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/minimp3.c
 )
 
 # Add include paths
-target_include_directories(${FIRMWARE_TARGET} PRIVATE
+target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined include paths
 )
 
 # Add project symbols (macros)
-target_compile_definitions(${FIRMWARE_TARGET} PRIVATE
+target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined symbols
 )
 
@@ -129,7 +126,7 @@ target_compile_definitions(${FIRMWARE_TARGET} PRIVATE
 list(REMOVE_ITEM CMAKE_C_IMPLICIT_LINK_LIBRARIES ob)
 
 # Add linked libraries
-target_link_libraries(${FIRMWARE_TARGET}
+target_link_libraries(${CMAKE_PROJECT_NAME}
     stm32cubemx
     fatfs::fatfs
     lvgl::lvgl
@@ -138,14 +135,14 @@ target_link_libraries(${FIRMWARE_TARGET}
 )
 
 # Produce the formats accepted by STM32CubeProgrammer alongside the ELF.
-add_custom_command(TARGET ${FIRMWARE_TARGET} POST_BUILD
+add_custom_command(TARGET ${CMAKE_PROJECT_NAME} POST_BUILD
     COMMAND ${CMAKE_OBJCOPY}
         -O ihex
-        $<TARGET_FILE:${FIRMWARE_TARGET}>
-        ${CMAKE_CURRENT_BINARY_DIR}/${FIRMWARE_TARGET}.hex
+        $<TARGET_FILE:${CMAKE_PROJECT_NAME}>
+        ${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_PROJECT_NAME}.hex
     COMMAND ${CMAKE_OBJCOPY}
         -O binary
-        $<TARGET_FILE:${FIRMWARE_TARGET}>
-        ${CMAKE_CURRENT_BINARY_DIR}/${FIRMWARE_TARGET}.bin
-    COMMENT "Generating ${FIRMWARE_TARGET}.hex and ${FIRMWARE_TARGET}.bin"
+        $<TARGET_FILE:${CMAKE_PROJECT_NAME}>
+        ${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_PROJECT_NAME}.bin
+    COMMENT "Generating ${CMAKE_PROJECT_NAME}.hex and ${CMAKE_PROJECT_NAME}.bin"
 )
