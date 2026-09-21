@@ -1,0 +1,60 @@
+name: Firmware checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build STM32 firmware
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install ARM GNU tooling
+        uses: awalsh128/cache-apt-pkgs-action@latest
+        with:
+          packages: binutils-arm-none-eabi cmake gcc-arm-none-eabi libnewlib-arm-none-eabi ninja-build
+          version: 1.0
+
+      - name: Show tool versions
+        run: |
+          cmake --version
+          ninja --version
+          arm-none-eabi-gcc --version
+
+      - name: Configure and build Debug
+        run: |
+          cmake --preset Debug
+          cmake --build --preset Debug --parallel
+
+      - name: Configure and build Release
+        run: |
+          cmake --preset Release
+          cmake --build --preset Release --parallel
+
+      - name: Check firmware outputs
+        run: |
+          arm-none-eabi-size build/Debug/ELEC3300-Project.elf
+          test -s build/Debug/ELEC3300-Project.elf
+          test -s build/Debug/ELEC3300-Project.hex
+          test -s build/Debug/ELEC3300-Project.bin
+          test -s build/Release/ELEC3300-Project.elf
+          test -s build/Release/ELEC3300-Project.hex
+          test -s build/Release/ELEC3300-Project.bin
+
+      - name: Check patch whitespace
+        run: git diff --check
+
+      - name: Upload firmware artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ELEC3300-firmware
+          path: |
+            build/Debug/ELEC3300-Project.{elf,hex,bin}
+            build/Release/ELEC3300-Project.{elf,hex,bin}
