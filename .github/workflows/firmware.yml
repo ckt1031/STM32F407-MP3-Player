@@ -42,7 +42,8 @@ jobs:
           cmake --version
           ninja --version
           arm-none-eabi-gcc --version
-          test "$(arm-none-eabi-gcc -print-file-name=stdio.h)" != "stdio.h"
+          printf '#include <stdio.h>\n' \
+            | arm-none-eabi-gcc -E -x c -o /dev/null -
 
       - name: Configure and build Debug
         run: |
