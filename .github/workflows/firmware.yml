@@ -66,3 +66,10 @@ jobs:
 
       - name: Check patch whitespace
         run: git diff --check
+
+      - name: Prepare APT cache for saving
+        if: always()
+        run: |
+          if [ -d "$RUNNER_TEMP/apt-cache" ]; then
+            sudo chown -R "$(id -u):$(id -g)" "$RUNNER_TEMP/apt-cache"
+          fi
