@@ -1,0 +1,30 @@
+# Pin assignments
+
+Pinout for the STM32F407ZG (Group 32 project). Signal names follow the
+STM32 alternate-function names. Connect peripherals to 3.3 V logic.
+
+| STM32 pin | Signal | Use |
+| --- | --- | --- |
+| PA0 | UART4 TX | UART output to the USB-to-serial adapter's RX. |
+| PA1 | UART4 RX | UART input from the adapter's TX. |
+| PA5 | SPI1 SCK | Clock for the SPI display. |
+| PA6 | SPI1 MISO | SPI input; configured, but unused by the write-only display. |
+| PA7 | SPI1 MOSI | Display command and pixel data. |
+| PB0 | GPIO output | Display chip select (CS). |
+| PB1 | GPIO output | Display data/command (DC). |
+| PB10 | GPIO output | Display reset (RESET). |
+| PB12 | I2S2 WS | Audio word-select / left-right clock output. |
+| PB13 | I2S2 CK | Audio bit-clock output. |
+| PB15 | I2S2 SD | Audio serial-data output. |
+| PC8 | SDIO D0 | SD-card data line (1-bit mode). |
+| PC12 | SDIO CK | SD-card clock. |
+| PD2 | SDIO CMD | SD-card command line. |
+
+UART uses 115200 baud, 8 data bits, no parity, and one stop bit. The display's
+LED/backlight and supply pins are module-specific; power them according to the
+display board's requirements. SD card and display grounds must share ground
+with the MCU.
+
+The CubeMX pin assignments and peripheral settings are summarized in
+[`CONFIG.md`](CONFIG.md). Keep those settings and any changed pin definitions
+in the application (for example, `Core/Src/lcd.c`) in sync when rewiring.
