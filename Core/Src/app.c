@@ -6,7 +6,30 @@
 #include "lvgl.h"
 #include "main.h"
 
+extern I2S_HandleTypeDef hi2s2;
+
+/* Eight periods of a 64-sample sine wave, in interleaved left/right slots.
+ * At the configured 44.117 kHz sample rate this is about 689 Hz. */
+static const int16_t sine_samples[64] = {
+    0,     882,   1756,  2613,  3444,  4243,  5000,  5710,
+    6364,  6957,  7483,  7937,  8315,  8612,  8827,  8957,
+    9000,  8957,  8827,  8612,  8315,  7937,  7483,  6957,
+    6364,  5710,  5000,  4243,  3444,  2613,  1756,  882,
+    0,     -882,  -1756, -2613, -3444, -4243, -5000, -5710,
+    -6364, -6957, -7483, -7937, -8315, -8612, -8827, -8957,
+    -9000, -8957, -8827, -8612, -8315, -7937, -7483, -6957,
+    -6364, -5710, -5000, -4243, -3444, -2613, -1756, -882,
+};
+static uint16_t audio_buffer[512 * 2];
+
 void app_init(void) {
+  for (unsigned int frame = 0; frame < 512; frame++) {
+    /* Keep this first hardware test quiet to reduce amplifier supply load. */
+    uint16_t sample = (uint16_t)(sine_samples[frame % 64] / 4);
+    audio_buffer[2 * frame] = sample;
+    audio_buffer[2 * frame + 1] = sample;
+  }
+
   /* Follow LVGL's porting order after CubeMX initializes the peripherals.
    * https://lvgl.io/docs/open/getting_started/porting */
   lv_init();
@@ -24,9 +47,9 @@ void app_init(void) {
 }
 
 void app_process(void) {
-  /* Run LVGL's timers and display refresh in the main loop. The porting guide
-   * uses the same 5 ms pause: https://lvgl.io/docs/open/getting_started/porting
-   */
+  /* The blocking transfer also gives LVGL's tick time to advance. */
   lv_timer_handler();
-  HAL_Delay(5);
+  if (HAL_I2S_Transmit(&hi2s2, audio_buffer, 512 * 2, 100) != HAL_OK) {
+    Error_Handler();
+  }
 }
