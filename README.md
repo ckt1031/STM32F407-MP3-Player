@@ -1,9 +1,11 @@
 # ELEC3300 Project (Group 32)
 
-## LCD hello world
+## LCD SD text display
 
-The firmware uses LVGL 9's ILI9341 driver to show `Hello STM32!` on a
-240 x 320 SPI display. Connect the LCD as follows:
+The firmware uses LVGL 9's ILI9341 driver to show the first 500 bytes of
+`test.txt` from the root of a FAT16/FAT32 SD card on a 240 x 320 SPI display.
+Text wraps within the screen width. Mount or file errors appear on the LCD and
+UART. Connect the LCD as follows:
 
 | LCD pin | STM32 pin |
 | --- | --- |
@@ -11,6 +13,10 @@ The firmware uses LVGL 9's ILI9341 driver to show `Hello STM32!` on a
 | SCK, MOSI | PA5 (SPI1 SCK), PA7 (SPI1 MOSI) |
 | CS, DC, RESET | PB0, PB1, PB10 |
 | LED / BL | 3.3 V (if the module supports direct 3.3 V backlight power) |
+
+The SD card uses 1-bit SDIO: CLK on PC12, CMD on PD2, and D0 on PC8,
+plus 3.3 V and ground. If an SD error occurs, the display and UART show the
+FatFs stage/code and HAL SD error code.
 
 The current CubeMX project already configures SPI1 as an 8-bit mode 0 master
 with software NSS and a `/8` prescaler. At the current 16 MHz clock, this is
@@ -24,9 +30,10 @@ connect it internally.
 The transfer is blocking and uses a 20-line (9.6 KB) draw buffer. There is
 no touch input or DMA in this test.
 
-Application code lives in `Core/Src/app.c`: it starts LVGL, creates the label,
-and services LVGL in the main loop. `Core/Src/lcd.c` contains the SPI display
-adapter. CubeMX-generated `main.c` only calls `app_init()` and `app_process()`
+Application code lives in `Core/Src/app.c`: it starts LVGL, reads the SD file,
+creates the label, and services LVGL in the main loop. `Core/Src/lcd.c`
+contains the SPI display adapter. CubeMX-generated `main.c` only calls
+`app_init()` and `app_process()`
 inside its user sections, so regenerating it keeps the application code.
 This follows LVGL's [porting overview](https://lvgl.io/docs/open/getting_started/porting);
 the built-in ILI9341 driver supplies the flush callback.
