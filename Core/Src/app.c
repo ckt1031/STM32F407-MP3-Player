@@ -88,34 +88,3 @@ void app_process(void) {
     Error_Handler();
   }
 }
-
-//not test yet
-void  read_MP3file_from_SD(void) {
-  DIR directory;
-  FILINFO file_info;
-  FRESULT result;
-  result = f_findfirst(&directory, &file_info, "", "*.mp3");
-
-  if (result == FR_OK && file_info.fname[0] != '\0') {
-    printf("Find MP3: %s\r\n", file_info.fname);
-
-    result = f_open(&SDFile, file_info.fname, FA_READ);
-
-    if (result == FR_OK) {
-        // TODO
-        // Read and decode the MP3 here
-        // Then send decoded samples through I2S
-
-        f_close(&SDFile);
-    }
-}
-
-f_closedir(&directory);
-}
-
-//use for 3.5mm output test, dont delete this function first
-void pcm5102_output(void) {
-  if (HAL_I2S_Transmit(&hi2s2, audio_buffer, 512 * 2, 100) != HAL_OK) {
-    Error_Handler();
-  }
-}
