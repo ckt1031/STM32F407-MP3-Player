@@ -24,6 +24,13 @@ connect it internally.
 The transfer is blocking and uses a 20-line (9.6 KB) draw buffer. There is
 no touch input or DMA in this test.
 
+Application code lives in `Core/Src/app.c`: it starts LVGL, creates the label,
+and services LVGL in the main loop. `Core/Src/lcd.c` contains the SPI display
+adapter. CubeMX-generated `main.c` only calls `app_init()` and `app_process()`
+inside its user sections, so regenerating it keeps the application code.
+This follows LVGL's [porting overview](https://lvgl.io/docs/open/getting_started/porting);
+the built-in ILI9341 driver supplies the flush callback.
+
 ## Basic Commands
 
 The GitHub Actions workflow builds both Debug and Release firmware with the

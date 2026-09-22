@@ -108,6 +108,7 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Small, source-level integrations kept in the application tree.
+    ${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/app.c
     ${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/lcd.c
     ${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/minimp3.c
 )

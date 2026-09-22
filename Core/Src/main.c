@@ -15,7 +15,6 @@
  *
  ******************************************************************************
  */
-#include <stdio.h>
 
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
@@ -23,8 +22,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "lcd.h"
-#include "lvgl.h"
+#include "app.h"
 
 /* USER CODE END Includes */
 
@@ -98,30 +96,18 @@ int main(void) {
   MX_UART4_Init();
   MX_SPI1_Init();
   /* USER CODE BEGIN 2 */
-  lv_init();
-  /* HAL's existing 1 ms tick also drives LVGL's timers and startup delays. */
-  lv_tick_set_cb(HAL_GetTick);
-  lcd_init();
-
-  lv_obj_t *label = lv_label_create(lv_screen_active());
-  lv_label_set_text(label, "Hello STM32!");
-  lv_obj_center(label);
+  app_init();
 
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
 
-  printf("Hello STM32!\r\n");
-  printf("__FPU_PRESENT = %d\r\n", __FPU_PRESENT);
-
   while (1) {
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    /* Process display work regularly; the SPI callback completes each flush. */
-    lv_timer_handler();
-    HAL_Delay(5);
+    app_process();
   }
   /* USER CODE END 3 */
 }
