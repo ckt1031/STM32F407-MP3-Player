@@ -1,5 +1,29 @@
 # ELEC3300 Project (Group 32)
 
+## LCD hello world
+
+The firmware uses LVGL 9's ILI9341 driver to show `Hello STM32!` on a
+240 x 320 SPI display. Connect the LCD as follows:
+
+| LCD pin | STM32 pin |
+| --- | --- |
+| VCC, GND | 3.3 V, GND |
+| SCK, MOSI | PA5 (SPI1 SCK), PA7 (SPI1 MOSI) |
+| CS, DC, RESET | PB0, PB1, PB10 |
+| LED / BL | 3.3 V (if the module supports direct 3.3 V backlight power) |
+
+The current CubeMX project already configures SPI1 as an 8-bit mode 0 master
+with software NSS and a `/8` prescaler. At the current 16 MHz clock, this is
+2 MHz SPI. PB0, PB1, and PB10 are already GPIO outputs. No additional CubeMX
+configuration is needed for this display test. SPI1 MISO (PA6) is configured
+but does not need to be connected to the LCD. If your actual wiring differs,
+update the pin definitions in `Core/Src/lcd.c` and the CubeMX `.ioc` file
+together. The backlight must be powered separately if the module does not
+connect it internally.
+
+The transfer is blocking and uses a 20-line (9.6 KB) draw buffer. There is
+no touch input or DMA in this test.
+
 ## Basic Commands
 
 The GitHub Actions workflow builds both Debug and Release firmware with the

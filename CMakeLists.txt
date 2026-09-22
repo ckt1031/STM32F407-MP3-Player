@@ -32,10 +32,8 @@ add_executable(${CMAKE_PROJECT_NAME})
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
 
-# LVGL provides its own CMake target. The project has not selected a display,
-# input device, or memory policy yet, so use LVGL's documented internal
-# defaults until those hardware decisions are made.
-set(LV_CONF_SKIP ON CACHE BOOL "Build LVGL without a project lv_conf.h")
+# Use the project's small RGB565/ILI9341 configuration.
+set(LV_CONF_SKIP OFF CACHE BOOL "Use the project lv_conf.h" FORCE)
 set(LV_BUILD_LVGL_H_SIMPLE_INCLUDE ON CACHE BOOL "Use simple LVGL includes")
 set(LV_BUILD_INSTALL OFF CACHE BOOL "Do not install LVGL from the firmware build")
 set(LV_BUILD_TESTS OFF CACHE BOOL "Do not build LVGL tests")
@@ -50,6 +48,7 @@ FetchContent_Declare(
     GIT_SHALLOW TRUE
 )
 FetchContent_MakeAvailable(lvgl)
+target_include_directories(lvgl PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 
 # FatFS is source-only in the ST middleware repository. Include the generic
 # disk glue and bare-metal system hooks, but leave the physical media driver
@@ -109,6 +108,7 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Small, source-level integrations kept in the application tree.
+    ${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/lcd.c
     ${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/minimp3.c
 )
 
