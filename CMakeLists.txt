@@ -50,39 +50,6 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(lvgl)
 target_include_directories(lvgl PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 
-# FatFS is source-only in the ST middleware repository. Include the generic
-# disk glue and bare-metal system hooks, but leave the physical media driver
-# to the application layer (SD, USB, RAM disk, etc.).
-FetchContent_Declare(
-    fatfs
-    GIT_REPOSITORY https://github.com/STMicroelectronics/stm32-mw-fatfs.git
-    GIT_TAG 710f8ced97d724f1bb9e4d5baa9f738d27b87f83 # r0.15_stm32cube_20241220
-    GIT_SHALLOW TRUE
-)
-FetchContent_MakeAvailable(fatfs)
-
-set(FATFS_CONFIG_DIR "${CMAKE_CURRENT_BINARY_DIR}/fatfs-config")
-file(MAKE_DIRECTORY "${FATFS_CONFIG_DIR}")
-configure_file(
-    "${fatfs_SOURCE_DIR}/source/ffconf_template.h"
-    "${FATFS_CONFIG_DIR}/ffconf.h"
-    COPYONLY
-)
-
-add_library(fatfs STATIC
-    "${fatfs_SOURCE_DIR}/source/ff.c"
-    "${fatfs_SOURCE_DIR}/source/ffunicode.c"
-    "${fatfs_SOURCE_DIR}/source/ffsystem_baremetal.c"
-    "${fatfs_SOURCE_DIR}/source/diskio.c"
-    "${fatfs_SOURCE_DIR}/source/ff_gen_drv.c"
-)
-add_library(fatfs::fatfs ALIAS fatfs)
-target_include_directories(fatfs
-    PUBLIC
-        "${fatfs_SOURCE_DIR}/source"
-        "${FATFS_CONFIG_DIR}"
-)
-
 # minimp3 is a source-only, single-header MP3 decoder. Keep it as an
 # interface target so the public header is available to application sources;
 # Core/Src/minimp3.c provides the one implementation translation unit.
@@ -129,7 +96,6 @@ list(REMOVE_ITEM CMAKE_C_IMPLICIT_LINK_LIBRARIES ob)
 # Add linked libraries
 target_link_libraries(${CMAKE_PROJECT_NAME}
     stm32cubemx
-    fatfs::fatfs
     lvgl::lvgl
     minimp3::minimp3
     # Add user defined libraries
