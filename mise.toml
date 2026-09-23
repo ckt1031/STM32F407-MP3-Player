@@ -1,3 +1,9 @@
+[tasks.build]
+run = [
+    "cmake --preset Debug",
+    "cmake --build --preset Debug"
+]
+
 [tasks.flash]
 run = [
     "cmake --preset Debug",
