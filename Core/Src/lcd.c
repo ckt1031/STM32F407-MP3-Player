@@ -20,6 +20,16 @@ extern SPI_HandleTypeDef hspi1;
  * https://lvgl.io/docs/open/getting_started/porting */
 static uint8_t draw_buffer[LCD_WIDTH * LCD_BUFFER_LINES * 2];
 
+/* Leave CS asserted for the caller's parameter or pixel transfer. */
+static void send_spi_command(const uint8_t *command, size_t command_size) {
+  HAL_GPIO_WritePin(LCD_GPIO_PORT, LCD_CS_PIN, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(LCD_GPIO_PORT, LCD_DC_PIN, GPIO_PIN_RESET);
+  if (HAL_SPI_Transmit(&hspi1, (uint8_t *)command, command_size,
+                       HAL_MAX_DELAY) != HAL_OK) {
+    Error_Handler();
+  }
+}
+
 /* LVGL's ILI9341 driver provides controller commands; this callback sends
  * them over STM32 SPI. DC low selects a command, high selects its data.
  * https://lvgl.io/docs/open/integration/external_display_controllers/ili9341 */
@@ -28,12 +38,7 @@ static void send_command(lv_display_t *display, const uint8_t *command,
                          size_t parameter_size) {
   (void)display;
 
-  HAL_GPIO_WritePin(LCD_GPIO_PORT, LCD_CS_PIN, GPIO_PIN_RESET);
-  HAL_GPIO_WritePin(LCD_GPIO_PORT, LCD_DC_PIN, GPIO_PIN_RESET);
-  if (HAL_SPI_Transmit(&hspi1, (uint8_t *)command, command_size,
-                       HAL_MAX_DELAY) != HAL_OK) {
-    Error_Handler();
-  }
+  send_spi_command(command, command_size);
 
   if (parameter_size != 0) {
     HAL_GPIO_WritePin(LCD_GPIO_PORT, LCD_DC_PIN, GPIO_PIN_SET);
@@ -52,12 +57,7 @@ static void send_command(lv_display_t *display, const uint8_t *command,
 static void send_color(lv_display_t *display, const uint8_t *command,
                        size_t command_size, uint8_t *pixels,
                        size_t pixel_size) {
-  HAL_GPIO_WritePin(LCD_GPIO_PORT, LCD_CS_PIN, GPIO_PIN_RESET);
-  HAL_GPIO_WritePin(LCD_GPIO_PORT, LCD_DC_PIN, GPIO_PIN_RESET);
-  if (HAL_SPI_Transmit(&hspi1, (uint8_t *)command, command_size,
-                       HAL_MAX_DELAY) != HAL_OK) {
-    Error_Handler();
-  }
+  send_spi_command(command, command_size);
 
   HAL_GPIO_WritePin(LCD_GPIO_PORT, LCD_DC_PIN, GPIO_PIN_SET);
   if (HAL_SPI_Transmit(&hspi1, pixels, pixel_size, HAL_MAX_DELAY) != HAL_OK) {
