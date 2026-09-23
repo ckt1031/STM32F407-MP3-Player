@@ -12,6 +12,8 @@ STM32 alternate-function names. Connect peripherals to 3.3 V logic.
 | PA7 | SPI1 MOSI | Display command and pixel data. |
 | PB0 | GPIO output | Display chip select (CS). |
 | PB1 | GPIO output | Display data/command (DC). |
+| PB6 | TIM4_CH1 | Rotary encoder channel A. |
+| PB7 | TIM4_CH2 | Rotary encoder channel B. |
 | PB10 | GPIO output | Display reset (RESET). |
 | PB12 | I2S2 WS | MAX98357A LRC / left-right clock. |
 | PB13 | I2S2 CK | MAX98357A BCLK / bit clock. |
@@ -33,3 +35,11 @@ share ground with the MCU.
 The CubeMX pin assignments and peripheral settings are summarized in
 [`CONFIG.md`](CONFIG.md). Keep those settings and any changed pin definitions
 in the application (for example, `Core/Src/lcd.c`) in sync when rewiring.
+
+For a bare EC11-style mechanical encoder, connect its **C** (common) terminal
+to MCU ground, **A** to PB6, and **B** to PB7. CubeMX configures TIM4 in encoder
+alternate-function mode and enables internal pull-ups on both signal pins;
+`app.c` initializes TIM4's encoder mode. No encoder supply connection is
+needed for the bare mechanical part. The optional push-switch terminals, if
+present, are separate from A/C/B. Pin layouts vary by encoder model, so follow
+the printed terminal labels or that model's datasheet.

@@ -24,6 +24,7 @@ generated initialization is in `Core/Src/main.c` and
 | SDIO / FatFs | Four data pins, rising clock edge, clock bypass and power-save off, hardware flow control off, `ClockDiv=118`. SD initialization starts in 1-bit mode and switches to 4-bit mode after card setup. FatFs mutexes are enabled. | SD card and FAT filesystem. |
 | I2S2 (SPI2) | Master transmit, Philips standard, 16-bit data, 48 kHz requested, MCLK off, low polarity, PLLI2S clock, full duplex off. CubeMX reports 47.619 kHz. | MAX98357A audio output. |
 | UART4 | Asynchronous TX/RX, 115200 baud, 8-N-1, no hardware flow control, oversampling 16. | Serial console and diagnostics. |
+| TIM4 | Initialized by `app.c` in encoder mode TI12, prescaler 0, period 65535; PB6/PB7 have internal pull-ups and TIM4 alternate functions assigned in the `.ioc`. | Rotary encoder quadrature inputs (A/B). |
 | GPIO | PB0, PB1, PB10, and PD12 are push-pull outputs with no pulls and low speed; initial output level is low. | Display CS, DC, and reset; PD12 LED test. |
 | TIM1 | HAL 1 ms time base, interrupt priority 15. | HAL timing and delays. |
 
@@ -44,4 +45,6 @@ generated initialization is in `Core/Src/main.c` and
 Peripheral pin assignments and signal purposes are listed in
 [`PINS.md`](PINS.md). CubeMX regeneration preserves application calls placed
 inside the `main.c` user sections; application behavior is implemented in
-`Core/Src/app.c` and `Core/Src/lcd.c`.
+`Core/Src/app.c` and `Core/Src/lcd.c`. CubeMX generated the PB6/PB7 TIM4
+alternate-function GPIO setup. The `.ioc` does not enable TIM4 as a generated
+peripheral, so `app.c` initializes and starts encoder mode after GPIO setup.
