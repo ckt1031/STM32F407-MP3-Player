@@ -2,6 +2,7 @@
 
 #include <stdio.h>
 
+#include "cmsis_os2.h"
 #include "fatfs.h"
 #include "lcd.h"
 #include "lvgl.h"
@@ -13,7 +14,7 @@ extern I2S_HandleTypeDef hi2s2;
 extern SD_HandleTypeDef hsd;
 
 /* Eight periods of a 64-sample sine wave, in interleaved left/right slots.
- * At the configured 44.117 kHz sample rate this is about 689 Hz. */
+ * At the configured 47.619 kHz sample rate this is about 744 Hz. */
 static const int16_t sine_samples[64] = {
     0,     882,   1756,  2613,  3444,  4243,  5000,  5710,  6364,  6957,  7483,
     7937,  8315,  8612,  8827,  8957,  9000,  8957,  8827,  8612,  8315,  7937,
@@ -61,6 +62,11 @@ void app_init(void) {
     audio_buffer[2 * frame + 1] = sample;
   }
 
+  if (HAL_I2S_Transmit_DMA(&hi2s2, audio_buffer, 512 * 2) != HAL_OK) {
+    printf("I2S DMA start failed: %08lx\r\n", (unsigned long)hi2s2.ErrorCode);
+    Error_Handler();
+  }
+
   /* Follow LVGL's porting order after CubeMX initializes the peripherals.
    * https://lvgl.io/docs/open/getting_started/porting */
   lv_init();
@@ -82,9 +88,10 @@ void app_init(void) {
 }
 
 void app_process(void) {
-  /* The blocking transfer also gives LVGL's tick time to advance. */
   lv_timer_handler();
-  if (HAL_I2S_Transmit(&hi2s2, audio_buffer, 512 * 2, 100) != HAL_OK) {
+  if (HAL_I2S_GetError(&hi2s2) != HAL_I2S_ERROR_NONE) {
+    printf("I2S DMA failed: %08lx\r\n", (unsigned long)hi2s2.ErrorCode);
     Error_Handler();
   }
+  osDelay(5);
 }

@@ -21,11 +21,25 @@ generated initialization is in `Core/Src/main.c` and
 | Peripheral | CubeMX configuration | Purpose |
 | --- | --- | --- |
 | SPI1 | Master, two-line, 8-bit, mode 0 (CPOL low, first edge), MSB first, software NSS, prescaler `/8`; 2.0 Mbit/s at 16 MHz PCLK2. | SPI display interface. |
-| SDIO / FatFs | 1-bit bus, rising clock edge, clock bypass and power-save off, hardware flow control off, `ClockDiv=22`. | SD card and FAT filesystem. |
-| I2S2 (SPI2) | Master transmit, Philips standard, 16-bit data, 44 kHz, MCLK off, low polarity, PLLI2S clock, full duplex off. CubeMX reports 44.117 kHz. | Audio output. |
+| SDIO / FatFs | Four data pins, rising clock edge, clock bypass and power-save off, hardware flow control off, `ClockDiv=118`. SD initialization starts in 1-bit mode and switches to 4-bit mode after card setup. FatFs mutexes are enabled. | SD card and FAT filesystem. |
+| I2S2 (SPI2) | Master transmit, Philips standard, 16-bit data, 48 kHz requested, MCLK off, low polarity, PLLI2S clock, full duplex off. CubeMX reports 47.619 kHz. | MAX98357A audio output. |
 | UART4 | Asynchronous TX/RX, 115200 baud, 8-N-1, no hardware flow control, oversampling 16. | Serial console and diagnostics. |
-| GPIO | PB0, PB1, PB10 are push-pull outputs with no pulls and low speed; initial output level is low. | Display CS, DC, and reset control. |
-| SysTick | HAL time base; priority 15. | HAL timing and delays. |
+| GPIO | PB0, PB1, PB10, and PD12 are push-pull outputs with no pulls and low speed; initial output level is low. | Display CS, DC, and reset; PD12 LED test. |
+| TIM1 | HAL 1 ms time base, interrupt priority 15. | HAL timing and delays. |
+
+## FreeRTOS and DMA
+
+- FreeRTOS uses CMSIS-RTOS v2 with a 1 kHz SysTick. `mainAppTask` has normal
+  priority and a 4096-byte stack. It runs `app_init()` once, then repeatedly
+  calls `app_process()` to service LVGL and delay for 5 ms.
+- `ledBlinkingTest` has low priority and a 512-byte stack. It toggles PD12,
+  then delays for 1000 ms. One complete on/off cycle takes 2 seconds.
+- I2S2 TX uses DMA1 Stream 4, Channel 0, in circular mode with 16-bit transfers.
+  `app_init()` starts DMA once, so audio continues while the application task
+  handles the display and SD card. SDIO has a separate DMA2 Stream 3 request.
+- The application and SD card initialization run inside `mainAppTask`, after
+  the scheduler starts. SysTick drives the FreeRTOS tick; TIM1 supplies the
+  separate HAL time base.
 
 Peripheral pin assignments and signal purposes are listed in
 [`PINS.md`](PINS.md). CubeMX regeneration preserves application calls placed
