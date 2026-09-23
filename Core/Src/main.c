@@ -61,6 +61,13 @@ const osThreadAttr_t defaultTask_attributes = {
     .stack_size = 1024 * 4,
     .priority = (osPriority_t)osPriorityNormal,
 };
+/* Definitions for ledBlinkingTest */
+osThreadId_t ledBlinkingTestHandle;
+const osThreadAttr_t ledBlinkingTest_attributes = {
+    .name = "ledBlinkingTest",
+    .stack_size = 128 * 4,
+    .priority = (osPriority_t)osPriorityLow,
+};
 /* USER CODE BEGIN PV */
 
 /* USER CODE END PV */
@@ -74,6 +81,7 @@ static void MX_SPI1_Init(void);
 static void MX_I2S2_Init(void);
 static void MX_SDIO_SD_Init(void);
 void StartDefaultTask(void *argument);
+void LedBlinkingTestTask(void *argument);
 
 /* USER CODE BEGIN PFP */
 
@@ -146,6 +154,10 @@ int main(void) {
   /* creation of defaultTask */
   defaultTaskHandle =
       osThreadNew(StartDefaultTask, NULL, &defaultTask_attributes);
+
+  /* creation of ledBlinkingTest */
+  ledBlinkingTestHandle =
+      osThreadNew(LedBlinkingTestTask, NULL, &ledBlinkingTest_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
@@ -418,6 +430,23 @@ void StartDefaultTask(void *argument) {
     app_process();
   }
   /* USER CODE END 5 */
+}
+
+/* USER CODE BEGIN Header_LedBlinkingTestTask */
+/**
+ * @brief Function implementing the ledBlinkingTest thread.
+ * @param argument: Not used
+ * @retval None
+ */
+/* USER CODE END Header_LedBlinkingTestTask */
+void LedBlinkingTestTask(void *argument) {
+  /* USER CODE BEGIN LedBlinkingTestTask */
+  /* Infinite loop */
+  for (;;) {
+    HAL_GPIO_TogglePin(GPIOD, GPIO_PIN_12);
+    osDelay(1000);
+  }
+  /* USER CODE END LedBlinkingTestTask */
 }
 
 /**
