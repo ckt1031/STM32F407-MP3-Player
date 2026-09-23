@@ -83,11 +83,6 @@ static void update_volume_from_encoder(void) {
   encoder_last_count = count;
   encoder_count_remainder += delta;
 
-  // Print all vars
-  printf("Count: %u, Delta: %d, Remainder: %d, Volume: %u%%\r\n",
-         (unsigned int)count, (int)delta, (int)encoder_count_remainder,
-         (unsigned int)volume_percent);
-
   while (encoder_count_remainder >= ENCODER_COUNTS_PER_DETENT) {
     if (volume_percent <= 100U - VOLUME_STEP_PERCENT) {
       volume_percent += VOLUME_STEP_PERCENT;
