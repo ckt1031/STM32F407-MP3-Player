@@ -5,7 +5,6 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS ON)
 
-
 # Define the build type
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE "Debug")
@@ -22,9 +21,6 @@ project(${CMAKE_PROJECT_NAME} LANGUAGES C ASM)
 message("Build type: " ${CMAKE_BUILD_TYPE})
 
 include(FetchContent)
-
-# Enable CMake support for C and ASM. All application dependencies are C.
-enable_language(C ASM)
 
 # Create an executable object type
 add_executable(${CMAKE_PROJECT_NAME})
@@ -67,27 +63,12 @@ target_include_directories(minimp3
         "${minimp3_SOURCE_DIR}"
 )
 
-# Link directories setup
-target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
-    # Add user defined library search paths
-)
-
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Small, source-level integrations kept in the application tree.
     ${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/app.c
     ${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/lcd.c
     ${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/minimp3.c
-)
-
-# Add include paths
-target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
-    # Add user defined include paths
-)
-
-# Add project symbols (macros)
-target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
-    # Add user defined symbols
 )
 
 # Remove the unavailable object library from the ARM C linker defaults.
@@ -98,7 +79,6 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
     stm32cubemx
     lvgl::lvgl
     minimp3::minimp3
-    # Add user defined libraries
 )
 
 # Produce the formats accepted by STM32CubeProgrammer alongside the ELF.
