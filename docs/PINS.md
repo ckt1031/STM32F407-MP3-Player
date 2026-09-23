@@ -13,17 +13,22 @@ STM32 alternate-function names. Connect peripherals to 3.3 V logic.
 | PB0 | GPIO output | Display chip select (CS). |
 | PB1 | GPIO output | Display data/command (DC). |
 | PB10 | GPIO output | Display reset (RESET). |
-| PB12 | I2S2 WS | Audio word-select / left-right clock output. |
-| PB13 | I2S2 CK | Audio bit-clock output. |
-| PB15 | I2S2 SD | Audio serial-data output. |
-| PC8 | SDIO D0 | SD-card data line (1-bit mode). |
+| PB12 | I2S2 WS | MAX98357A LRC / left-right clock. |
+| PB13 | I2S2 CK | MAX98357A BCLK / bit clock. |
+| PB15 | I2S2 SD | MAX98357A DIN / audio data. |
+| PC8 | SDIO D0 | SD-card data bit 0. |
+| PC9 | SDIO D1 | SD-card data bit 1. |
+| PC10 | SDIO D2 | SD-card data bit 2. |
+| PC11 | SDIO D3 | SD-card data bit 3. |
 | PC12 | SDIO CK | SD-card clock. |
 | PD2 | SDIO CMD | SD-card command line. |
+| PD12 | GPIO output | LED blinking test. |
 
 UART uses 115200 baud, 8 data bits, no parity, and one stop bit. The display's
 LED/backlight and supply pins are module-specific; power them according to the
-display board's requirements. SD card and display grounds must share ground
-with the MCU.
+display board's requirements. The MAX98357A SD_MODE pin is not assigned to an
+STM32 pin in this configuration. SD card, display, and amplifier grounds must
+share ground with the MCU.
 
 The CubeMX pin assignments and peripheral settings are summarized in
 [`CONFIG.md`](CONFIG.md). Keep those settings and any changed pin definitions
