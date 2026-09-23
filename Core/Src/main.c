@@ -54,10 +54,10 @@ SPI_HandleTypeDef hspi1;
 
 UART_HandleTypeDef huart4;
 
-/* Definitions for defaultTask */
-osThreadId_t defaultTaskHandle;
-const osThreadAttr_t defaultTask_attributes = {
-    .name = "defaultTask",
+/* Definitions for mainAppTask */
+osThreadId_t mainAppTaskHandle;
+const osThreadAttr_t mainAppTask_attributes = {
+    .name = "mainAppTask",
     .stack_size = 1024 * 4,
     .priority = (osPriority_t)osPriorityNormal,
 };
@@ -80,7 +80,7 @@ static void MX_UART4_Init(void);
 static void MX_SPI1_Init(void);
 static void MX_I2S2_Init(void);
 static void MX_SDIO_SD_Init(void);
-void StartDefaultTask(void *argument);
+void MainAppTask(void *argument);
 void LedBlinkingTestTask(void *argument);
 
 /* USER CODE BEGIN PFP */
@@ -151,9 +151,8 @@ int main(void) {
   /* USER CODE END RTOS_QUEUES */
 
   /* Create the thread(s) */
-  /* creation of defaultTask */
-  defaultTaskHandle =
-      osThreadNew(StartDefaultTask, NULL, &defaultTask_attributes);
+  /* creation of mainAppTask */
+  mainAppTaskHandle = osThreadNew(MainAppTask, NULL, &mainAppTask_attributes);
 
   /* creation of ledBlinkingTest */
   ledBlinkingTestHandle =
@@ -179,7 +178,6 @@ int main(void) {
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    app_process();
   }
   /* USER CODE END 3 */
 }
@@ -414,14 +412,14 @@ static void MX_GPIO_Init(void) {
 
 /* USER CODE END 4 */
 
-/* USER CODE BEGIN Header_StartDefaultTask */
+/* USER CODE BEGIN Header_MainAppTask */
 /**
- * @brief  Function implementing the defaultTask thread.
+ * @brief  Function implementing the mainAppTask thread.
  * @param  argument: Not used
  * @retval None
  */
-/* USER CODE END Header_StartDefaultTask */
-void StartDefaultTask(void *argument) {
+/* USER CODE END Header_MainAppTask */
+void MainAppTask(void *argument) {
   /* USER CODE BEGIN 5 */
   app_init();
 
@@ -444,7 +442,7 @@ void LedBlinkingTestTask(void *argument) {
   /* Infinite loop */
   for (;;) {
     HAL_GPIO_TogglePin(GPIOD, GPIO_PIN_12);
-    osDelay(1000);
+    osDelay(1000); // 1 second delay
   }
   /* USER CODE END LedBlinkingTestTask */
 }
