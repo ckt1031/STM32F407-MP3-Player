@@ -71,6 +71,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE ${APPLICATION_SOURCES})
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/Application/Inc
 )
+target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE ARM_MATH_CM4)
 
 # Remove the unavailable object library from the ARM C linker defaults.
 list(REMOVE_ITEM CMAKE_C_IMPLICIT_LINK_LIBRARIES ob)

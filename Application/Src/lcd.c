@@ -1,8 +1,8 @@
 #include "lcd.h"
 
+#include "cmsis_os2.h"
 #include "lvgl.h"
 #include "main.h"
-#include "cmsis_os2.h"
 
 #define LCD_WIDTH 240
 #define LCD_HEIGHT 320
