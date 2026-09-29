@@ -61,13 +61,6 @@ const osThreadAttr_t mainAppTask_attributes = {
     .stack_size = 1024 * 4,
     .priority = (osPriority_t)osPriorityNormal,
 };
-/* Definitions for ledBlinkingTest */
-osThreadId_t ledBlinkingTestHandle;
-const osThreadAttr_t ledBlinkingTest_attributes = {
-    .name = "ledBlinkingTest",
-    .stack_size = 128 * 4,
-    .priority = (osPriority_t)osPriorityLow,
-};
 /* USER CODE BEGIN PV */
 
 /* USER CODE END PV */
@@ -81,7 +74,6 @@ static void MX_SPI1_Init(void);
 static void MX_I2S2_Init(void);
 static void MX_SDIO_SD_Init(void);
 void MainAppTask(void *argument);
-void LedBlinkingTestTask(void *argument);
 
 /* USER CODE BEGIN PFP */
 
@@ -153,10 +145,6 @@ int main(void) {
   /* Create the thread(s) */
   /* creation of mainAppTask */
   mainAppTaskHandle = osThreadNew(MainAppTask, NULL, &mainAppTask_attributes);
-
-  /* creation of ledBlinkingTest */
-  ledBlinkingTestHandle =
-      osThreadNew(LedBlinkingTestTask, NULL, &ledBlinkingTest_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
@@ -379,15 +367,12 @@ static void MX_GPIO_Init(void) {
   /* GPIO Ports Clock Enable */
   __HAL_RCC_GPIOA_CLK_ENABLE();
   __HAL_RCC_GPIOB_CLK_ENABLE();
-  __HAL_RCC_GPIOD_CLK_ENABLE();
   __HAL_RCC_GPIOC_CLK_ENABLE();
+  __HAL_RCC_GPIOD_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOB, GPIO_PIN_0 | GPIO_PIN_1 | GPIO_PIN_10,
                     GPIO_PIN_RESET);
-
-  /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOD, GPIO_PIN_12, GPIO_PIN_RESET);
 
   /*Configure GPIO pins : PB0 PB1 PB10 */
   GPIO_InitStruct.Pin = GPIO_PIN_0 | GPIO_PIN_1 | GPIO_PIN_10;
@@ -395,13 +380,6 @@ static void MX_GPIO_Init(void) {
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
-
-  /*Configure GPIO pin : PD12 */
-  GPIO_InitStruct.Pin = GPIO_PIN_12;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(GPIOD, &GPIO_InitStruct);
 
   /*Configure GPIO pins : PB6 PB7 */
   GPIO_InitStruct.Pin = GPIO_PIN_6 | GPIO_PIN_7;
@@ -436,23 +414,6 @@ void MainAppTask(void *argument) {
     app_process();
   }
   /* USER CODE END 5 */
-}
-
-/* USER CODE BEGIN Header_LedBlinkingTestTask */
-/**
- * @brief Function implementing the ledBlinkingTest thread.
- * @param argument: Not used
- * @retval None
- */
-/* USER CODE END Header_LedBlinkingTestTask */
-void LedBlinkingTestTask(void *argument) {
-  /* USER CODE BEGIN LedBlinkingTestTask */
-  /* Infinite loop */
-  for (;;) {
-    HAL_GPIO_TogglePin(GPIOD, GPIO_PIN_12);
-    osDelay(1000); // 1 second delay
-  }
-  /* USER CODE END LedBlinkingTestTask */
 }
 
 /**
