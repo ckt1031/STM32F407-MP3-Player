@@ -6,17 +6,22 @@
 #include "main.h"
 
 #define AUDIO_FRAME_COUNT 512U
+#define AUDIO_SAMPLE_RATE 47619U
 #define SINE_SAMPLE_COUNT 64U
 #define SINE_AMPLITUDE 9000.0f
+#define SINE_PHASE_SCALE 65536U
+#define TONE_MIN_HZ 400U
+#define TONE_MAX_HZ 1000U
 #define VOLUME_STEP_PERCENT 5
 
 extern I2S_HandleTypeDef hi2s2;
 
-/* One 64-sample period produces a roughly 744 Hz tone at the 47.619 kHz
- * I2S sample rate. The 9000-count amplitude leaves room for volume scaling. */
+/* One sine period is reused at different playback rates to change pitch. */
 static int16_t sine_samples[SINE_SAMPLE_COUNT];
 static uint16_t audio_buffer[AUDIO_FRAME_COUNT * 2U];
 static volatile uint8_t volume_percent = 25U;
+static uint32_t sine_phase;
+static uint32_t sweep_frame;
 
 /* Generate the waveform once before starting DMA; callbacks only read it. */
 static void generate_sine_samples(void) {
@@ -29,15 +34,35 @@ static void generate_sine_samples(void) {
 
 static void fill_audio_frames(uint32_t first_frame, uint32_t frame_count) {
   const uint8_t gain = volume_percent;
+  uint32_t sweep_position = sweep_frame;
+  if (sweep_position > AUDIO_SAMPLE_RATE) {
+    sweep_position = 2U * AUDIO_SAMPLE_RATE - sweep_position;
+  }
+
+  /* Rise for one second, then fall for one second. */
+  const uint32_t frequency_hz =
+      TONE_MIN_HZ + (TONE_MAX_HZ - TONE_MIN_HZ) * sweep_position /
+                        AUDIO_SAMPLE_RATE;
+  const uint32_t phase_period = SINE_SAMPLE_COUNT * SINE_PHASE_SCALE;
+  const uint32_t phase_step = frequency_hz * phase_period / AUDIO_SAMPLE_RATE;
 
   for (uint32_t frame = first_frame; frame < first_frame + frame_count;
        frame++) {
-    /* Repeat the period, scale it by volume, and send it to both channels. */
     int16_t sample =
-        (int16_t)((int32_t)sine_samples[frame % SINE_SAMPLE_COUNT] * gain /
+        (int16_t)((int32_t)sine_samples[sine_phase / SINE_PHASE_SCALE] * gain /
                   100);
     audio_buffer[2U * frame] = (uint16_t)sample;
     audio_buffer[2U * frame + 1U] = (uint16_t)sample;
+
+    sine_phase += phase_step;
+    if (sine_phase >= phase_period) {
+      sine_phase -= phase_period;
+    }
+  }
+
+  sweep_frame += frame_count;
+  if (sweep_frame >= 2U * AUDIO_SAMPLE_RATE) {
+    sweep_frame -= 2U * AUDIO_SAMPLE_RATE;
   }
 }
 
