@@ -32,8 +32,16 @@ static const int16_t sine_samples[64] = {
 static uint16_t audio_buffer[AUDIO_FRAME_COUNT * 2U];
 static char text_buffer[TEXT_LIMIT + 1];
 static volatile uint8_t volume_percent = 25U;
+static lv_obj_t *volume_label;
 static uint16_t encoder_last_count;
 static int32_t encoder_count_remainder;
+
+static void update_volume_label(void) {
+  char label_text[16];
+  snprintf(label_text, sizeof(label_text), "Volume: %u%%",
+           (unsigned int)volume_percent);
+  lv_label_set_text(volume_label, label_text);
+}
 
 static void init_volume_encoder(void) {
   TIM_Encoder_InitTypeDef encoder_config = {0};
@@ -85,6 +93,7 @@ static void update_volume_from_encoder(void) {
   while (encoder_count_remainder >= ENCODER_COUNTS_PER_DETENT) {
     if (volume_percent <= 100U - VOLUME_STEP_PERCENT) {
       volume_percent += VOLUME_STEP_PERCENT;
+      update_volume_label();
       printf("Volume: %u%%\r\n", (unsigned int)volume_percent);
     }
     encoder_count_remainder -= ENCODER_COUNTS_PER_DETENT;
@@ -92,6 +101,7 @@ static void update_volume_from_encoder(void) {
   while (encoder_count_remainder <= -ENCODER_COUNTS_PER_DETENT) {
     if (volume_percent >= VOLUME_STEP_PERCENT) {
       volume_percent -= VOLUME_STEP_PERCENT;
+      update_volume_label();
       printf("Volume: %u%%\r\n", (unsigned int)volume_percent);
     }
     encoder_count_remainder += ENCODER_COUNTS_PER_DETENT;
@@ -158,10 +168,14 @@ void app_init(void) {
 
   lv_obj_t *screen = lv_screen_active();
   lv_obj_set_style_pad_all(screen, 8, 0);
+  volume_label = lv_label_create(screen);
+  lv_obj_align(volume_label, LV_ALIGN_TOP_LEFT, 0, 0);
+  update_volume_label();
+
   lv_obj_t *label = lv_label_create(screen);
   lv_obj_set_width(label, lv_pct(100));
   lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
-  lv_obj_align(label, LV_ALIGN_TOP_LEFT, 0, 0);
+  lv_obj_align(label, LV_ALIGN_TOP_LEFT, 0, 24);
   load_test_text();
   lv_label_set_text_static(label, text_buffer);
 
