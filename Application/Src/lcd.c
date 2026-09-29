@@ -2,6 +2,7 @@
 
 #include "lvgl.h"
 #include "main.h"
+#include "cmsis_os2.h"
 
 #define LCD_WIDTH 240
 #define LCD_HEIGHT 320
@@ -72,9 +73,9 @@ void lcd_init(void) {
    */
   HAL_GPIO_WritePin(LCD_GPIO_PORT, LCD_CS_PIN, GPIO_PIN_SET);
   HAL_GPIO_WritePin(LCD_GPIO_PORT, LCD_RESET_PIN, GPIO_PIN_RESET);
-  HAL_Delay(20);
+  osDelay(20);
   HAL_GPIO_WritePin(LCD_GPIO_PORT, LCD_RESET_PIN, GPIO_PIN_SET);
-  HAL_Delay(120);
+  osDelay(20);
 
   /* Creates the LVGL display and installs the ILI9341 flush callback.
    * Only the command and pixel SPI callbacks are platform-specific. */
