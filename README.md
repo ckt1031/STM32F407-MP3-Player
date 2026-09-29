@@ -19,6 +19,21 @@ minimp3 is an MP3 decoder for playback; it is not an MP3 encoder. If the
 application must encode microphone/PCM data to MP3, a separate encoder is
 still required.
 
+## Configuration
+
+The firmware loads `config.ini` from the root of the SD card at startup. The
+default volume is 25% if the file or card is unavailable, or the value is
+invalid. For example:
+
+```ini
+[audio]
+volume=25
+```
+
+Volume accepts values from 0 to 100. Encoder changes are saved immediately.
+The audio DMA callback reads the current value from the config module's shared
+instance.
+
 Build locally:
 
 ```bash

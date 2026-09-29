@@ -4,6 +4,7 @@
 #include <stdio.h>
 
 #include "arm_math.h"
+#include "config.h"
 
 #define AUDIO_FRAME_COUNT 512U
 #define AUDIO_SAMPLE_RATE 47619U
@@ -15,12 +16,11 @@
 extern I2S_HandleTypeDef hi2s2;
 
 static uint16_t audio_buffer[AUDIO_FRAME_COUNT * 2U];
-static volatile uint8_t volume_percent = 25U;
 static float sine_phase;
 static uint32_t sweep_frame;
 
 static void fill_audio_frames(uint32_t first_frame, uint32_t frame_count) {
-  const uint8_t gain = volume_percent;
+  const int gain = config_ref()->volume;
   uint32_t sweep_position = sweep_frame;
   if (sweep_position > AUDIO_SAMPLE_RATE) {
     sweep_position = 2U * AUDIO_SAMPLE_RATE - sweep_position;
@@ -77,21 +77,21 @@ void audio_init(void) {
 }
 
 bool audio_adjust_volume(int32_t detents) {
-  int32_t next_volume = (int32_t)volume_percent + detents * VOLUME_STEP_PERCENT;
+  volatile Config *config = config_ref();
+  int64_t next_volume =
+      (int64_t)config->volume + (int64_t)detents * VOLUME_STEP_PERCENT;
   if (next_volume < 0) {
     next_volume = 0;
   } else if (next_volume > 100) {
     next_volume = 100;
   }
 
-  if (next_volume == volume_percent) {
+  if (next_volume == config->volume) {
     return false;
   }
-  volume_percent = (uint8_t)next_volume;
+  config->volume = (int)next_volume;
   return true;
 }
-
-uint8_t audio_get_volume(void) { return volume_percent; }
 
 void audio_check_error(void) {
   if (HAL_I2S_GetError(&hi2s2) != HAL_I2S_ERROR_NONE) {
