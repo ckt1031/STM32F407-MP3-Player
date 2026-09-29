@@ -68,8 +68,12 @@ file(GLOB APPLICATION_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/Application/Src/*.c"
 )
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE ${APPLICATION_SOURCES})
+target_sources(${CMAKE_PROJECT_NAME} PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/External/minIni/minIni.c"
+)
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/Application/Inc
+    ${CMAKE_CURRENT_SOURCE_DIR}/External/minIni
 )
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE ARM_MATH_CM4)
 

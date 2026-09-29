@@ -31,6 +31,7 @@ volume=25
 ```
 
 Volume accepts values from 0 to 100. Encoder changes are saved immediately.
+The config module uses minIni to preserve other INI entries when saving volume.
 The audio DMA callback reads the current value from the config module's shared
 instance.
 
