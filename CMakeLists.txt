@@ -48,7 +48,7 @@ target_include_directories(lvgl PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 
 # minimp3 is a source-only, single-header MP3 decoder. Keep it as an
 # interface target so the public header is available to application sources;
-# Core/Src/minimp3.c provides the one implementation translation unit.
+# Application/Src/minimp3.c provides the one implementation translation unit.
 FetchContent_Declare(
     minimp3
     GIT_REPOSITORY https://github.com/lieff/minimp3.git
@@ -63,12 +63,13 @@ target_include_directories(minimp3
         "${minimp3_SOURCE_DIR}"
 )
 
-# Add sources to executable
-target_sources(${CMAKE_PROJECT_NAME} PRIVATE
-    # Small, source-level integrations kept in the application tree.
-    ${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/app.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/lcd.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/Core/Src/minimp3.c
+# Pick up application sources added to this directory on the next CMake build.
+file(GLOB APPLICATION_SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/Application/Src/*.c"
+)
+target_sources(${CMAKE_PROJECT_NAME} PRIVATE ${APPLICATION_SOURCES})
+target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/Application/Inc
 )
 
 # Remove the unavailable object library from the ARM C linker defaults.

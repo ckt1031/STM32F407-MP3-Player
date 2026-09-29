@@ -13,5 +13,6 @@ run = [
 
 [tasks.format]
 run = [
-    "clang-format -i Core/Src/*.c Core/Inc/*.h"
+    "clang-format -i Core/Src/*.c Core/Inc/*.h",
+    "clang-format -i Application/Src/*.c Application/Inc/*.h",
 ]
