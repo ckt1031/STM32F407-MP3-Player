@@ -1,33 +1,41 @@
 #include "audio.h"
 
+#include <math.h>
 #include <stdio.h>
 
 #include "main.h"
 
 #define AUDIO_FRAME_COUNT 512U
+#define SINE_SAMPLE_COUNT 64U
+#define SINE_AMPLITUDE 9000.0f
 #define VOLUME_STEP_PERCENT 5
 
 extern I2S_HandleTypeDef hi2s2;
 
-/* Eight periods of a 64-sample sine wave, in interleaved left/right slots.
- * At the configured 47.619 kHz sample rate this is about 744 Hz. */
-static const int16_t sine_samples[64] = {
-    0,     882,   1756,  2613,  3444,  4243,  5000,  5710,  6364,  6957,  7483,
-    7937,  8315,  8612,  8827,  8957,  9000,  8957,  8827,  8612,  8315,  7937,
-    7483,  6957,  6364,  5710,  5000,  4243,  3444,  2613,  1756,  882,   0,
-    -882,  -1756, -2613, -3444, -4243, -5000, -5710, -6364, -6957, -7483, -7937,
-    -8315, -8612, -8827, -8957, -9000, -8957, -8827, -8612, -8315, -7937, -7483,
-    -6957, -6364, -5710, -5000, -4243, -3444, -2613, -1756, -882,
-};
+/* One 64-sample period produces a roughly 744 Hz tone at the 47.619 kHz
+ * I2S sample rate. The 9000-count amplitude leaves room for volume scaling. */
+static int16_t sine_samples[SINE_SAMPLE_COUNT];
 static uint16_t audio_buffer[AUDIO_FRAME_COUNT * 2U];
 static volatile uint8_t volume_percent = 25U;
+
+/* Generate the waveform once before starting DMA; callbacks only read it. */
+static void generate_sine_samples(void) {
+  for (uint32_t i = 0; i < SINE_SAMPLE_COUNT; i++) {
+    /* Convert the sample position to radians within one full sine cycle. */
+    float phase = 2.0f * M_PI * (float)i / (float)SINE_SAMPLE_COUNT;
+    sine_samples[i] = (int16_t)lroundf(SINE_AMPLITUDE * sinf(phase));
+  }
+}
 
 static void fill_audio_frames(uint32_t first_frame, uint32_t frame_count) {
   const uint8_t gain = volume_percent;
 
   for (uint32_t frame = first_frame; frame < first_frame + frame_count;
        frame++) {
-    int16_t sample = (int16_t)((int32_t)sine_samples[frame % 64U] * gain / 100);
+    /* Repeat the period, scale it by volume, and send it to both channels. */
+    int16_t sample =
+        (int16_t)((int32_t)sine_samples[frame % SINE_SAMPLE_COUNT] * gain /
+                  100);
     audio_buffer[2U * frame] = (uint16_t)sample;
     audio_buffer[2U * frame + 1U] = (uint16_t)sample;
   }
@@ -46,6 +54,7 @@ void HAL_I2S_TxCpltCallback(I2S_HandleTypeDef *hi2s) {
 }
 
 void audio_init(void) {
+  generate_sine_samples();
   fill_audio_frames(0U, AUDIO_FRAME_COUNT);
 
   if (HAL_I2S_Transmit_DMA(&hi2s2, audio_buffer, AUDIO_FRAME_COUNT * 2U) !=
