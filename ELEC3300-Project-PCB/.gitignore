@@ -1,2 +1,5 @@
 *.lck
 fp-lib-table
+*.pdf
+*.gbr
+*.gbrjob
