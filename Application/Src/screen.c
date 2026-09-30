@@ -12,12 +12,18 @@
 
 static char text_buffer[TEXT_LIMIT + 1];
 static lv_obj_t *volume_label;
+static lv_obj_t *playback_label;
 
 void screen_set_volume(uint8_t volume_percent) {
   char label_text[16];
   snprintf(label_text, sizeof(label_text), "Volume: %u%%",
            (unsigned int)volume_percent);
   lv_label_set_text(volume_label, label_text);
+}
+
+void screen_set_playback_paused(bool paused) {
+  lv_label_set_text(playback_label,
+                    paused ? "Playback: Paused" : "Playback: Playing");
 }
 
 void screen_init(uint8_t volume_percent) {
@@ -33,10 +39,14 @@ void screen_init(uint8_t volume_percent) {
   lv_obj_align(volume_label, LV_ALIGN_TOP_LEFT, 0, 0);
   screen_set_volume(volume_percent);
 
+  playback_label = lv_label_create(screen);
+  lv_obj_align(playback_label, LV_ALIGN_TOP_LEFT, 0, 24);
+  screen_set_playback_paused(false);
+
   lv_obj_t *label = lv_label_create(screen);
   lv_obj_set_width(label, lv_pct(100));
   lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
-  lv_obj_align(label, LV_ALIGN_TOP_LEFT, 0, 24);
+  lv_obj_align(label, LV_ALIGN_TOP_LEFT, 0, 48);
   storage_load_test_text(text_buffer, sizeof(text_buffer));
   lv_label_set_text_static(label, text_buffer);
   if (strcmp(text_buffer, "Please plug SD card") == 0) {

@@ -10,7 +10,7 @@ STM32 alternate-function names. Connect peripherals to 3.3 V logic.
 | PA5 | SPI1 SCK | Clock for the SPI display. |
 | PA6 | SPI1 MISO | SPI input; configured, but unused by the write-only display. |
 | PA7 | SPI1 MOSI | Display command and pixel data. |
-| PA15 | GPIO input | User button KEY_PA15; button connects the pin to ground when pressed. |
+| PA15 | GPIO input | Pause/resume button KEY_PA15; connects the pin to ground when pressed. |
 | PB0 | GPIO output | Display chip select (CS). |
 | PB1 | GPIO output | Display data/command (DC). |
 | PB6 | TIM4_CH1 | Rotary encoder channel A. |

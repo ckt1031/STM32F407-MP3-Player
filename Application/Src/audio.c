@@ -16,10 +16,20 @@ extern I2S_HandleTypeDef hi2s2;
 
 static uint16_t audio_buffer[AUDIO_FRAME_COUNT * 2U];
 static volatile uint8_t volume_percent = 25U;
+static volatile bool playback_paused;
 static float sine_phase;
 static uint32_t sweep_frame;
 
 static void fill_audio_frames(uint32_t first_frame, uint32_t frame_count) {
+  if (playback_paused) {
+    for (uint32_t frame = first_frame; frame < first_frame + frame_count;
+         frame++) {
+      audio_buffer[2U * frame] = 0U;
+      audio_buffer[2U * frame + 1U] = 0U;
+    }
+    return;
+  }
+
   const uint8_t gain = volume_percent;
   uint32_t sweep_position = sweep_frame;
   if (sweep_position > AUDIO_SAMPLE_RATE) {
@@ -74,6 +84,11 @@ void audio_init(void) {
     printf("I2S DMA start failed: %08lx\r\n", (unsigned long)hi2s2.ErrorCode);
     Error_Handler();
   }
+}
+
+bool audio_toggle_pause(void) {
+  playback_paused = !playback_paused;
+  return playback_paused;
 }
 
 bool audio_adjust_volume(int32_t detents) {
