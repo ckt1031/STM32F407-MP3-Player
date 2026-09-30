@@ -4252,16 +4252,6 @@
 	)
 	(wire
 		(pts
-			(xy 129.54 30.48) (xy 130.81 30.48)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "698ccc44-e76c-4587-8bb0-db95a1532bb9")
-	)
-	(wire
-		(pts
 			(xy 54.61 31.75) (xy 69.85 31.75)
 		)
 		(stroke
@@ -4329,6 +4319,16 @@
 			(type default)
 		)
 		(uuid "921a9a7c-dabd-4aad-a59f-9fdadb216d20")
+	)
+	(wire
+		(pts
+			(xy 129.54 27.94) (xy 130.81 27.94)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9eecdb8b-80ac-44ef-8cab-622426bec643")
 	)
 	(wire
 		(pts
@@ -4442,13 +4442,13 @@
 	)
 	(wire
 		(pts
-			(xy 129.54 27.94) (xy 130.81 27.94)
+			(xy 129.54 30.48) (xy 130.81 30.48)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "e4aee9a0-300f-448e-9305-81de7bb9f200")
+		(uuid "e16983fd-882f-4305-8e06-b278f3e132e4")
 	)
 	(wire
 		(pts
@@ -4801,7 +4801,7 @@
 				(justify left top)
 			)
 		)
-		(property "Footprint" "鹿小班-STM32F407ZGT6沉金核心板封装"
+		(property "Footprint" "ELEC3300:STM32F407ZGT6_Luxiaoban_Carrier"
 			(at 59.69 64.77 0)
 			(hide yes)
 			(show_name no)
@@ -5361,7 +5361,7 @@
 				)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x07_P2.54mm_Vertical"
 			(at 124.46 22.86 0)
 			(hide yes)
 			(show_name no)
@@ -5505,7 +5505,7 @@
 	)
 	(symbol
 		(lib_id "power:+5V")
-		(at 130.81 27.94 270)
+		(at 130.81 30.48 270)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -5515,7 +5515,7 @@
 		(dnp no)
 		(uuid "6c6fb442-ede6-4f0b-9d38-6ceaa6cdbdef")
 		(property "Reference" "#PWR01"
-			(at 127 27.94 0)
+			(at 127 30.48 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5526,7 +5526,7 @@
 			)
 		)
 		(property "Value" "+5V"
-			(at 135.89 27.94 90)
+			(at 135.89 30.48 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5536,7 +5536,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 130.81 27.94 0)
+			(at 130.81 30.48 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5547,7 +5547,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 130.81 27.94 0)
+			(at 130.81 30.48 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5558,7 +5558,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"+5V\""
-			(at 130.81 27.94 0)
+			(at 130.81 30.48 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6081,7 +6081,7 @@
 				)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
 			(at 153.67 33.02 0)
 			(hide yes)
 			(show_name no)
@@ -6131,7 +6131,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 130.81 30.48 90)
+		(at 130.81 27.94 90)
 		(mirror x)
 		(unit 1)
 		(body_style 1)
@@ -6142,7 +6142,7 @@
 		(dnp no)
 		(uuid "c3778eea-09c5-4cbc-b198-e395578bee07")
 		(property "Reference" "#PWR02"
-			(at 137.16 30.48 0)
+			(at 137.16 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6153,7 +6153,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 135.89 30.48 90)
+			(at 135.89 27.94 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -6163,7 +6163,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 130.81 30.48 0)
+			(at 130.81 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6174,7 +6174,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 130.81 30.48 0)
+			(at 130.81 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6185,7 +6185,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 130.81 30.48 0)
+			(at 130.81 27.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6238,7 +6238,7 @@
 				)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Connector:FanPinHeader_1x03_P2.54mm_Vertical"
 			(at 153.67 17.78 0)
 			(hide yes)
 			(show_name no)
@@ -6557,7 +6557,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Package_DFN_QFN:QFN-20-1EP_5x5mm_P0.65mm_EP3.35x3.35mm"
+		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x09_P2.54mm_Vertical"
 			(at 124.46 54.61 0)
 			(hide yes)
 			(show_name no)
