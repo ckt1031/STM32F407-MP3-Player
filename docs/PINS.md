@@ -26,7 +26,7 @@ STM32 alternate-function names. Connect peripherals to 3.3 V logic.
 | PC12 | SDIO CK | SD-card clock. |
 | PD2 | SDIO CMD | SD-card command line. |
 | PD12 | GPIO output | LED blinking test. |
-| PE6 | GPIO input | User button KEY_PE6; button connects the pin to ground when pressed. |
+| PE6 | GPIO input | Playback speed button KEY_PE6; connects the pin to ground when pressed. Cycles 0.5x, 1.0x, 1.5x, 2.0x (default 1.0x). |
 
 UART uses 115200 baud, 8 data bits, no parity, and one stop bit. The display's
 LED/backlight and supply pins are module-specific; power them according to the

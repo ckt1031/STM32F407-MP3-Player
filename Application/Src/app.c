@@ -8,45 +8,60 @@
 #include "main.h"
 #include "screen.h"
 
-#define PAUSE_BUTTON_DEBOUNCE_MS 30U
+#define BUTTON_DEBOUNCE_MS 30U
 
-static GPIO_PinState pause_button_state;
-static GPIO_PinState pause_button_candidate;
-static uint32_t pause_button_candidate_since;
+typedef struct {
+  GPIO_PinState state;
+  GPIO_PinState candidate;
+  uint32_t candidate_since;
+} Button;
 
-static void process_pause_button(void) {
-  const GPIO_PinState raw_state = HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_15);
+static Button pause_button;
+static Button speed_button;
+
+static void button_init(Button *button, GPIO_TypeDef *port, uint16_t pin) {
+  button->state = HAL_GPIO_ReadPin(port, pin);
+  button->candidate = button->state;
+  button->candidate_since = HAL_GetTick();
+}
+
+/* Report one press after a stable low input; holding the button never repeats.
+ */
+static bool button_pressed(Button *button, GPIO_TypeDef *port, uint16_t pin) {
+  const GPIO_PinState raw_state = HAL_GPIO_ReadPin(port, pin);
   const uint32_t now = HAL_GetTick();
 
-  if (raw_state != pause_button_candidate) {
-    pause_button_candidate = raw_state;
-    pause_button_candidate_since = now;
+  if (raw_state != button->candidate) {
+    button->candidate = raw_state;
+    button->candidate_since = now;
   }
 
-  if (pause_button_candidate != pause_button_state &&
-      (uint32_t)(now - pause_button_candidate_since) >=
-          PAUSE_BUTTON_DEBOUNCE_MS) {
-    pause_button_state = pause_button_candidate;
-    if (pause_button_state == GPIO_PIN_RESET) {
-      screen_set_playback_paused(audio_toggle_pause());
-    }
+  if (button->candidate != button->state &&
+      (uint32_t)(now - button->candidate_since) >= BUTTON_DEBOUNCE_MS) {
+    button->state = button->candidate;
+    return button->state == GPIO_PIN_RESET;
   }
+  return false;
 }
 
 void app_init(void) {
   encoder_init();
   audio_init();
-  screen_init(audio_get_volume());
+  screen_init(audio_get_volume(), audio_get_speed());
 
-  pause_button_state = HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_15);
-  pause_button_candidate = pause_button_state;
-  pause_button_candidate_since = HAL_GetTick();
+  button_init(&pause_button, GPIOA, GPIO_PIN_15);
+  button_init(&speed_button, GPIOE, GPIO_PIN_6);
 
   printf("__FPU_PRESENT = %d\r\n", __FPU_PRESENT);
 }
 
 void app_process(void) {
-  process_pause_button();
+  if (button_pressed(&pause_button, GPIOA, GPIO_PIN_15)) {
+    screen_set_playback_paused(audio_toggle_pause());
+  }
+  if (button_pressed(&speed_button, GPIOE, GPIO_PIN_6)) {
+    screen_set_playback_speed(audio_toggle_speed());
+  }
 
   if (audio_adjust_volume(encoder_read_detents())) {
     uint8_t volume = audio_get_volume();

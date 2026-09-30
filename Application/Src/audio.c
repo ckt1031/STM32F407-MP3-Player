@@ -17,8 +17,9 @@ extern I2S_HandleTypeDef hi2s2;
 static uint16_t audio_buffer[AUDIO_FRAME_COUNT * 2U];
 static volatile uint8_t volume_percent = 25U;
 static volatile bool playback_paused;
+static volatile uint8_t speed_percent = 100U;
 static float sine_phase;
-static uint32_t sweep_frame;
+static float sweep_frame;
 
 static void fill_audio_frames(uint32_t first_frame, uint32_t frame_count) {
   if (playback_paused) {
@@ -31,19 +32,22 @@ static void fill_audio_frames(uint32_t first_frame, uint32_t frame_count) {
   }
 
   const uint8_t gain = volume_percent;
-  uint32_t sweep_position = sweep_frame;
+  /* Snapshot the task-controlled speed once per DMA refill. Keep I2S fixed
+     and advance source time faster/slower, including fractional frames. */
+  const float speed = (float)speed_percent / 100.0f;
+  float sweep_position = sweep_frame;
   if (sweep_position > AUDIO_SAMPLE_RATE) {
     sweep_position = 2U * AUDIO_SAMPLE_RATE - sweep_position;
   }
 
-  /* Rise for one second, then fall for one second. */
-  const uint32_t frequency_hz = TONE_MIN_HZ + (TONE_MAX_HZ - TONE_MIN_HZ) *
-                                                  sweep_position /
-                                                  AUDIO_SAMPLE_RATE;
+  /* Rise for one source second, then fall for one source second. */
+  const float frequency_hz = TONE_MIN_HZ + (TONE_MAX_HZ - TONE_MIN_HZ) *
+                                               sweep_position /
+                                               AUDIO_SAMPLE_RATE;
   /* arm_sin_f32 takes radians; carry phase across DMA buffer refills. */
   const float phase_period = 2.0f * PI;
   const float phase_step =
-      phase_period * (float)frequency_hz / AUDIO_SAMPLE_RATE;
+      phase_period * frequency_hz * speed / AUDIO_SAMPLE_RATE;
   const float amplitude = SINE_AMPLITUDE * (float)gain / 100.0f;
 
   for (uint32_t frame = first_frame; frame < first_frame + frame_count;
@@ -58,7 +62,7 @@ static void fill_audio_frames(uint32_t first_frame, uint32_t frame_count) {
     }
   }
 
-  sweep_frame += frame_count;
+  sweep_frame += (float)frame_count * speed;
   if (sweep_frame >= 2U * AUDIO_SAMPLE_RATE) {
     sweep_frame -= 2U * AUDIO_SAMPLE_RATE;
   }
@@ -90,6 +94,15 @@ bool audio_toggle_pause(void) {
   playback_paused = !playback_paused;
   return playback_paused;
 }
+
+uint8_t audio_toggle_speed(void) {
+  /* 0.5x -> 1.0x -> 1.5x -> 2.0x -> 0.5x; default is 1.0x. */
+  const uint8_t next = speed_percent == 200U ? 50U : speed_percent + 50U;
+  speed_percent = next;
+  return next;
+}
+
+uint8_t audio_get_speed(void) { return speed_percent; }
 
 bool audio_adjust_volume(int32_t detents) {
   int32_t next_volume = (int32_t)volume_percent + detents * VOLUME_STEP_PERCENT;
