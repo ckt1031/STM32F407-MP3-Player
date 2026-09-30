@@ -29,6 +29,12 @@ void storage_load_test_text(char *buffer, size_t buffer_size) {
     }
   }
 
+  if (result == FR_NOT_READY) {
+    snprintf(buffer, buffer_size, "Please plug SD card");
+    printf("Please plug SD card\r\n");
+    return;
+  }
+
   snprintf(buffer, buffer_size, "SD %s: FatFs %d, HAL %08lx", stage, result,
            (unsigned long)hsd.ErrorCode);
   printf("SD %s: FatFs %d, HAL %08lx\r\n", stage, result,

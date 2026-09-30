@@ -1,6 +1,7 @@
 #include "screen.h"
 
 #include <stdio.h>
+#include <string.h>
 
 #include "lcd.h"
 #include "lvgl.h"
@@ -38,6 +39,9 @@ void screen_init(uint8_t volume_percent) {
   lv_obj_align(label, LV_ALIGN_TOP_LEFT, 0, 24);
   storage_load_test_text(text_buffer, sizeof(text_buffer));
   lv_label_set_text_static(label, text_buffer);
+  if (strcmp(text_buffer, "Please plug SD card") == 0) {
+    lv_obj_set_style_text_color(label, lv_color_hex(0xFF0000), LV_PART_MAIN);
+  }
 }
 
 void screen_process(void) { lv_timer_handler(); }
