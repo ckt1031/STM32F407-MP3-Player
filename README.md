@@ -1,5 +1,9 @@
 # ELEC3300 Project (Group 32)
 
+The firmware is a minimal FreeRTOS skeleton: one task loops with `osDelay(1)`
+and performs no application work. `Application/Src` and `Application/Inc`
+remain ready for new code; HAL, FatFs, LVGL, and minimp3 are retained.
+
 ## Hardware reference
 
 - [Pin assignments and their uses](docs/PINS.md)

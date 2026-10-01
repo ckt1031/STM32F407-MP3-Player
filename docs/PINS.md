@@ -10,7 +10,7 @@ STM32 alternate-function names. Connect peripherals to 3.3 V logic.
 | PA5 | SPI1 SCK | Clock for the SPI display. |
 | PA6 | SPI1 MISO | SPI input; configured, but unused by the write-only display. |
 | PA7 | SPI1 MOSI | Display command and pixel data. |
-| PA15 | GPIO input | Pause/resume button KEY_PA15; connects the pin to ground when pressed. |
+| PA15 | GPIO input | Button KEY_PA15; connects the pin to ground when pressed. |
 | PB0 | GPIO output | Display chip select (CS). |
 | PB1 | GPIO output | Display data/command (DC). |
 | PB6 | TIM4_CH1 | Rotary encoder channel A. |
@@ -25,8 +25,8 @@ STM32 alternate-function names. Connect peripherals to 3.3 V logic.
 | PC11 | SDIO D3 | SD-card data bit 3. |
 | PC12 | SDIO CK | SD-card clock. |
 | PD2 | SDIO CMD | SD-card command line. |
-| PD12 | GPIO output | LED blinking test. |
-| PE6 | GPIO input | Playback speed button KEY_PE6; connects the pin to ground when pressed. Cycles 0.5x, 1.0x, 1.5x, 2.0x (default 1.0x). |
+| PD12 | GPIO output | LED output. |
+| PE6 | GPIO input | Button KEY_PE6; connects the pin to ground when pressed. |
 
 UART uses 115200 baud, 8 data bits, no parity, and one stop bit. The display's
 LED/backlight and supply pins are module-specific; power them according to the
@@ -41,12 +41,13 @@ as a button input.
 
 The CubeMX pin assignments and peripheral settings are summarized in
 [`CONFIG.md`](CONFIG.md). Keep those settings and any changed pin definitions
-in the application (for example, `Application/Src/lcd.c`) in sync when rewiring.
+in future application code in sync when rewiring. The current application
+contains no peripheral behavior.
 
 For a bare EC11-style mechanical encoder, connect its **C** (common) terminal
-to MCU ground, **A** to PB6, and **B** to PB7. CubeMX configures TIM4 in encoder
-alternate-function mode and enables internal pull-ups on both signal pins;
-`Application/Src/encoder.c` initializes TIM4's encoder mode. No encoder supply
+to MCU ground, **A** to PB6, and **B** to PB7. CubeMX assigns the TIM4
+alternate functions and enables internal pull-ups on both signal pins. The
+current application does not initialize or start TIM4. No encoder supply
 connection is needed for the bare mechanical part. The optional push-switch
 terminals, if present, are separate from A/C/B. Pin layouts vary by encoder model, so follow
 the printed terminal labels or that model's datasheet.

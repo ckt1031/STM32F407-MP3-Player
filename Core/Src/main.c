@@ -420,12 +420,7 @@ static void MX_GPIO_Init(void) {
 /* USER CODE END Header_MainAppTask */
 void MainAppTask(void *argument) {
   /* USER CODE BEGIN 5 */
-  app_init();
-
-  /* Infinite loop */
-  for (;;) {
-    app_process();
-  }
+  app_run();
   /* USER CODE END 5 */
 }
 
