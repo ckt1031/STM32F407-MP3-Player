@@ -25,27 +25,25 @@ generated initialization is in `Core/Src/main.c` and
 | SDIO / FatFs | Four data pins, rising clock edge, clock bypass and power-save off, hardware flow control off, `ClockDiv=118`. SD initialization starts in 1-bit mode and switches to 4-bit mode after card setup. FatFs mutexes are enabled. | SD card and FAT filesystem. |
 | I2S2 (SPI2) | Master transmit, Philips standard, 16-bit data, 48 kHz requested, MCLK off, low polarity, PLLI2S clock, full duplex off. CubeMX reports 47.619 kHz. | MAX98357A audio output. |
 | UART4 | Asynchronous TX/RX, 115200 baud, 8-N-1, no hardware flow control, oversampling 16. | Serial console and diagnostics. |
-| TIM4 | Initialized by `Application/Src/encoder.c` in encoder mode TI12, prescaler 0, period 65535; PB6/PB7 have internal pull-ups and TIM4 alternate functions assigned in the `.ioc`. | Rotary encoder quadrature inputs (A/B). |
+| TIM4 | PB6/PB7 have internal pull-ups and TIM4 alternate functions assigned in the `.ioc`; TIM4 is not initialized or started. | Rotary encoder quadrature inputs (A/B). |
 | GPIO | PB0, PB1, and PB10 are push-pull outputs with no pulls and low speed; initial output level is low. | Display CS, DC, and reset. |
 | TIM1 | HAL 1 ms time base from the 96 MHz APB2 timer clock, interrupt priority 15. | HAL timing and delays. |
 
 ## FreeRTOS and DMA
 
 - FreeRTOS uses CMSIS-RTOS v2 with a 1 kHz SysTick. `mainAppTask` has normal
-  priority and a 4096-byte stack. It runs `app_init()` once, then repeatedly
-  calls `app_process()` to service LVGL and delay for 5 ms.
-- I2S2 TX uses DMA1 Stream 4, Channel 0, in circular mode with 16-bit transfers.
-  `audio_init()` starts DMA once, so audio continues while the application task
-  handles the display and SD card. SDIO has a separate DMA2 Stream 3 request.
-- The application and SD card initialization run inside `mainAppTask`, after
+  priority and a 4096-byte stack. It calls `app_run()`, which loops with
+  `osDelay(1)` and performs no application work.
+- I2S2 TX is configured for DMA1 Stream 4, Channel 0, in circular mode with
+  16-bit transfers. SDIO has a separate DMA2 Stream 3 request. The application
+  does not start transfers or mount the filesystem.
+- Generated peripheral initialization and FatFs driver registration run before
   the scheduler starts. SysTick drives the FreeRTOS tick; TIM1 supplies the
   separate HAL time base.
 
 Peripheral pin assignments and signal purposes are listed in
-[`PINS.md`](PINS.md). CubeMX regeneration preserves application calls placed
-inside the `main.c` user sections; `Application/Src/app.c` coordinates audio,
-encoder, screen, and storage modules. Their headers are in `Application/Inc`.
-The display driver is `Application/Src/lcd.c`. CubeMX generated the PB6/PB7
-TIM4 alternate-function GPIO setup. The `.ioc` does not enable TIM4 as a
-generated peripheral, so `Application/Src/encoder.c` initializes and starts
-encoder mode after GPIO setup.
+[`PINS.md`](PINS.md). The application skeleton is `Application/Src/app.c` with
+its public header in `Application/Inc/app.h`. `Application/Src/minimp3.c`
+retains the decoder implementation for future use. LVGL, minimp3, FatFs, and
+HAL remain available, but no display, audio, encoder, button, or storage
+application behavior runs.
