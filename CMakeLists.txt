@@ -45,6 +45,11 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(lvgl)
 target_include_directories(lvgl PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_include_directories(lvgl PRIVATE
+    "${PROJECT_SOURCE_DIR}/Middlewares/Third_Party/FreeRTOS/Source/include"
+    "${PROJECT_SOURCE_DIR}/Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2"
+    "${PROJECT_SOURCE_DIR}/Drivers/CMSIS/Include"
+)
 
 # minimp3 is a source-only, single-header MP3 decoder. Keep it as an
 # interface target so the public header is available to application sources;
