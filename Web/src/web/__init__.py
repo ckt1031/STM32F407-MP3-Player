@@ -1,9 +1,12 @@
 import os
+import shutil
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from urllib.parse import quote
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from mutagen import MutagenError
 from mutagen.mp3 import MP3
@@ -34,9 +37,18 @@ MUSIC_DIR.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(
     title="ELEC3300 Music Server",
-    openapi_tags=[{"name": "Songs", "description": "Browse local MP3 songs."}],
+    openapi_tags=[
+        {"name": "Songs", "description": "Browse and upload local MP3 songs."}
+    ],
 )
 app.mount("/v1/music", StaticFiles(directory=MUSIC_DIR), name="music")
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+@app.get("/", include_in_schema=False)
+def index() -> FileResponse:
+    return FileResponse(STATIC_DIR / "index.html")
 
 
 @app.get("/v1/api/songs", tags=["Songs"], response_model=list[Song])
@@ -52,6 +64,36 @@ def list_songs() -> list[Song]:
         and song.suffix.lower() == ".mp3"
         and song.resolve().is_relative_to(MUSIC_DIR)
     ]
+
+
+@app.post("/v1/api/songs", tags=["Songs"], response_model=Song, status_code=201)
+def upload_song(file: UploadFile) -> Song:
+    name = file.filename or ""
+    if (
+        not name
+        or "/" in name
+        or "\\" in name
+        or "\x00" in name
+        or Path(name).suffix.lower() != ".mp3"
+    ):
+        raise HTTPException(400, "Choose an MP3 file with a valid filename.")
+
+    destination = MUSIC_DIR / name
+    with NamedTemporaryFile(dir=MUSIC_DIR, suffix=".tmp") as temporary:
+        shutil.copyfileobj(file.file, temporary)
+        temporary.flush()
+        duration = read_duration(Path(temporary.name))
+        if duration is None:
+            raise HTTPException(422, "The file is not a readable MP3.")
+        try:
+            # Publish the validated file atomically without replacing an existing song.
+            os.link(temporary.name, destination)
+        except FileExistsError:
+            raise HTTPException(
+                409, "A song with this filename already exists."
+            ) from None
+
+    return Song(name=name, url=f"/v1/music/{quote(name, safe='')}", duration=duration)
 
 
 def main() -> None:
