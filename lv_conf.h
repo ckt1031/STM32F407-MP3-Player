@@ -9,7 +9,7 @@
 // Set memory size to 32KB
 #define LV_MEM_SIZE (32U * 1024U)
 
-// FreeRTOS integration
+// https://lvgl.io/docs/open/integration/rtos/freertos
 #define LV_USE_OS LV_OS_FREERTOS
 
 #endif
