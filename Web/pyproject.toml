@@ -1,0 +1,26 @@
+[project]
+name = "web"
+version = "0.1.0"
+description = "Local MP3 server for the ELEC3300 project"
+readme = "README.md"
+authors = [
+    { name = "ckt1031", email = "65409152+ckt1031@users.noreply.github.com" }
+]
+requires-python = ">=3.11.10"
+dependencies = [
+    "fastapi[standard]>=0.142.2",
+    "uvicorn>=0.54.0",
+]
+
+[project.scripts]
+web = "web:main"
+
+[build-system]
+requires = ["uv_build>=0.12.21,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "ruff>=0.16.10",
+    "ty>=0.0.84",
+]
