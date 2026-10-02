@@ -57,6 +57,18 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
+#define BTN_PREV_Pin GPIO_PIN_2
+#define BTN_PREV_GPIO_Port GPIOE
+#define BTN_PREV_EXTI_IRQn EXTI2_IRQn
+#define BTN_NEXT_Pin GPIO_PIN_3
+#define BTN_NEXT_GPIO_Port GPIOE
+#define BTN_NEXT_EXTI_IRQn EXTI3_IRQn
+#define BTN_PLAY_Pin GPIO_PIN_0
+#define BTN_PLAY_GPIO_Port GPIOE
+#define BTN_PLAY_EXTI_IRQn EXTI0_IRQn
+#define BTN_SPEED_Pin GPIO_PIN_1
+#define BTN_SPEED_GPIO_Port GPIOE
+#define BTN_SPEED_EXTI_IRQn EXTI1_IRQn
 
 /* USER CODE BEGIN Private defines */
 
