@@ -11,14 +11,17 @@ MUSIC_DIR = Path(
 ).resolve()
 MUSIC_DIR.mkdir(parents=True, exist_ok=True)
 
-app = FastAPI(title="ELEC3300 Music Server")
-app.mount("/music", StaticFiles(directory=MUSIC_DIR), name="music")
+app = FastAPI(
+    title="ELEC3300 Music Server",
+    openapi_tags=[{"name": "Songs", "description": "Browse local MP3 songs."}],
+)
+app.mount("/v1/music", StaticFiles(directory=MUSIC_DIR), name="music")
 
 
-@app.get("/api/songs")
+@app.get("/v1/api/songs", tags=["Songs"])
 def list_songs() -> list[dict[str, str]]:
     return [
-        {"name": song.name, "url": f"/music/{quote(song.name, safe='')}"}
+        {"name": song.name, "url": f"/v1/music/{quote(song.name, safe='')}"}
         for song in sorted(MUSIC_DIR.iterdir(), key=lambda path: path.name.casefold())
         if song.is_file()
         and song.suffix.lower() == ".mp3"
