@@ -2,7 +2,6 @@
 
 #include "cmsis_os2.h"
 #include "lvgl.h"
-#include "stm32f4xx_hal.h"
 
 // Run in global main initialization function
 void lcd_lvgl_init(void) {
@@ -10,7 +9,8 @@ void lcd_lvgl_init(void) {
   lv_init();
   // Set the tick callback function for LVGL
   // https://lvgl.io/docs/open/integration/chip_vendors/stm32/add_lvgl_to_your_stm32_project
-  lv_tick_set_cb(HAL_GetTick);
+  // https://lvgl.io/docs/open/integration/overview#tick-interface
+  lv_tick_set_cb(osKernelGetTickCount);
 }
 
 // Run in LCD task loop (FreeRTOS task)
