@@ -1,14 +1,15 @@
 #include "app.h"
 
-#include "cmsis_os2.h"
+#include "lcd.h"
 #include "minimp3.h"
 #include "stdio.h"
 
 extern mp3dec_t mp3d_decoder;
 
 void app_run(void) {
+  lcd_lvgl_init();
   for (;;) {
-    osDelay(1);
+    lcd_lvgl_loop();
   }
 }
 
