@@ -9,7 +9,7 @@
 // Set memory size to 32KB
 #define LV_MEM_SIZE (32U * 1024U)
 
-// Remove LVGL features to reduce memory usage
-#define LV_USE_CANVAS 0
+// FreeRTOS integration
+#define LV_USE_OS LV_OS_CMSIS_RTOS2
 
 #endif
