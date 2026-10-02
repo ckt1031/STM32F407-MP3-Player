@@ -1,21 +1,15 @@
 # STM32CubeMX configuration
 
-Configuration for the Group 32 project on **STM32F407ZGTx** (LQFP144),
-generated with STM32CubeMX 6.18.1 and STM32CubeF4 1.28.3. The source of truth
-for regeneration is [`ELEC3300-Project.ioc`](../ELEC3300-Project.ioc); the
-generated initialization is in `Core/Src/main.c` and
-`Core/Src/stm32f4xx_hal_msp.c`.
+**STM32F407ZGTx (LQFP144), Group 32.** CubeMX 6.18.1 / STM32CubeF4 1.28.3.
+[`ELEC3300-Project.ioc`](../ELEC3300-Project.ioc) is the configuration source;
+regenerate peripheral settings through CubeMX. Wiring: [`PINS.md`](PINS.md).
 
 ## Clock tree
 
-- HSI is enabled at 16 MHz; HSE is not selected.
-- SYSCLK source is PLLCLK at 96 MHz. The main PLL runs from HSI with
-  M=16, N=192, P=2, Q=4, so PLLCLK is 96 MHz and PLLQ is 48 MHz.
-- AHB prescaler is `/1`, so HCLK is 96 MHz. APB1 prescaler is `/4`, so
-  PCLK1 is 24 MHz (APB1 timers run at 48 MHz). APB2 prescaler is `/2`, so
-  PCLK2 is 48 MHz (APB2 timers run at 96 MHz). Voltage scale is 1 with
-  3 flash wait states.
-- I2S uses the separate PLLI2S: N=192, R=2 (96 MHz I2S clock source).
+- HSI 16 MHz → PLL M=16, N=192, P=2, Q=4 → SYSCLK/HCLK 96 MHz, PLLQ 48 MHz.
+- APB1 `/4`: 24 MHz bus, 48 MHz timers. APB2 `/2`: 48 MHz bus, 96 MHz timers.
+- Voltage scale 1; flash latency 3. HSE unused.
+- PLLI2S N=192, R=2 supplies a 96 MHz I2S clock.
 
 ## Peripheral settings
 
@@ -26,24 +20,45 @@ generated initialization is in `Core/Src/main.c` and
 | I2S2 (SPI2) | Master transmit, Philips standard, 16-bit data, 48 kHz requested, MCLK off, low polarity, PLLI2S clock, full duplex off. CubeMX reports 47.619 kHz. | MAX98357A audio output. |
 | UART4 | Asynchronous TX/RX, 115200 baud, 8-N-1, no hardware flow control, oversampling 16. | Serial console and diagnostics. |
 | TIM4 | PB6/PB7 have internal pull-ups and TIM4 alternate functions assigned in the `.ioc`; TIM4 is not initialized or started. | Rotary encoder quadrature inputs (A/B). |
-| GPIO | PB0, PB1, and PB10 are push-pull outputs with no pulls and low speed; initial output level is low. | Display CS, DC, and reset. |
+| Display GPIO | PB0 (CS) and PB1 (DC) are push-pull outputs at very high speed with no pulls; CS starts low and DC starts high. PB10 (RESET) is a high-speed push-pull output with a pull-up and starts low. | ILI9341 control signals. |
+| Button GPIO | PE0–PE3 have pull-ups and interrupts on both rising and falling edges, with interrupt priority 5. | Play, speed, previous, and next buttons; application actions are not implemented. |
 | TIM1 | HAL 1 ms time base from the 96 MHz APB2 timer clock, interrupt priority 15. | HAL timing and delays. |
 
 ## FreeRTOS and DMA
 
-- FreeRTOS uses CMSIS-RTOS v2 with a 1 kHz SysTick. `mainAppTask` has normal
-  priority and a 4096-byte stack. It calls `app_run()`, which loops with
-  `osDelay(1)` and performs no application work.
-- I2S2 TX is configured for DMA1 Stream 4, Channel 0, in circular mode with
-  16-bit transfers. SDIO has a separate DMA2 Stream 3 request. The application
-  does not start transfers or mount the filesystem.
-- Generated peripheral initialization and FatFs driver registration run before
-  the scheduler starts. SysTick drives the FreeRTOS tick; TIM1 supplies the
-  separate HAL time base.
+- CMSIS-RTOS2 / FreeRTOS: 1 kHz SysTick; `mainAppTask` uses normal priority
+  and a 4 KB stack. Generated peripheral setup runs before the scheduler;
+  `app_run()` initializes the LCD, then runs its LVGL loop.
+- SPI1 TX: DMA2 Stream 5 / Channel 3, memory-to-peripheral, normal mode,
+  byte alignment, memory increment on, peripheral increment off, FIFO off,
+  low DMA priority. DMA IRQ priority **5**, subpriority **0**.
+- I2S2 TX: DMA1 Stream 4 / Channel 0, circular, 16-bit. SDIO uses DMA2 Stream 3.
+- TIM1 supplies HAL's millisecond tick independently of SysTick.
 
-Peripheral pin assignments and signal purposes are listed in
-[`PINS.md`](PINS.md). The application skeleton is `Application/Src/app.c` with
-its public header in `Application/Inc/app.h`. `Application/Src/minimp3.c`
-retains the decoder implementation for future use. LVGL, minimp3, FatFs, and
-HAL remain available, but no display, audio, encoder, button, or storage
-application behavior runs.
+## LCD application
+
+[`lcd.c`](../Application/Src/lcd.c) drives a **240 × 320 ILI9341** and shows
+`Hello, LVGL!`. [`lv_conf.h`](../lv_conf.h) selects `LV_OS_FREERTOS` and a
+32 KB LVGL heap.
+
+- Two aligned RGB565 buffers: **20 rows / 9,600 bytes each**, partial rendering.
+- Commands use polling; pixels use DMA with RGB565 byte swapping and the full
+  byte count. CS stays low during transfers; DC is low for commands, high for data.
+- Completion/error IRQs release CS and signal a semaphore. The flush-wait
+  callback blocks the task, then LVGL clears flushing. New commands wait for DMA.
+- `HAL_GetTick()` supplies LVGL time. Delays yield through `osDelay()` with
+  milliseconds rounded up to ticks; the loop uses 5 ms for zero/no-timer results.
+- Missing DMA, transfer failures, or a **1-second** completion timeout enter
+  `Error_Handler()`. Logging and aborts run in task context.
+
+**Remaining CubeMX setting:** enable **SPI1 global IRQ**, priority **5**,
+subpriority **0**, and regenerate. Its handler must call
+`HAL_SPI_IRQHandler(&hspi1)` for peripheral errors. TX DMA and its completion
+IRQ are already generated; priority 5 permits RTOS semaphore signaling.
+
+Audio, encoder, button actions, and storage application behavior are not
+implemented. The MP3 decoder is retained for future use. Panel output has
+not been verified on hardware.
+
+References: [LVGL DMA driver contract](https://lvgl.io/docs/open/integration/external_display_controllers/gen_mipi#usage),
+[flush-wait callback](https://lvgl.io/docs/open/main-modules/display/setup#flush-wait-callback).
