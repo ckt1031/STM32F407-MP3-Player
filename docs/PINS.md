@@ -1,9 +1,8 @@
 # Pin assignments
 
-Physical pin assignments for the STM32F407ZG (LQFP144), taken from
-[`ELEC3300-Project.ioc`](../ELEC3300-Project.ioc). The uses below describe the
-project wiring; the `.ioc` does not label the display GPIO outputs. Connect
-peripherals to 3.3 V logic.
+**STM32F407ZG (LQFP144).** Assignments from
+[`ELEC3300-Project.ioc`](../ELEC3300-Project.ioc); use **3.3 V logic**.
+Display labels generate the HAL pin macros. Settings: [`CONFIG.md`](CONFIG.md).
 
 | STM32 pin | Signal | Use |
 | --- | --- | --- |
@@ -14,11 +13,11 @@ peripherals to 3.3 V logic.
 | PA7 | SPI1_MOSI | Display command and pixel data. |
 | PA13 | SYS_JTMS-SWDIO | SWD debug data. |
 | PA14 | SYS_JTCK-SWCLK | SWD debug clock. |
-| PB0 | GPIO_Output | Display chip select (CS). |
-| PB1 | GPIO_Output | Display data/command (DC). |
+| PB0 | LCD_CS / GPIO_Output | Display chip select (CS), active low. |
+| PB1 | LCD_DCX / GPIO_Output | Display data/command (DC): low for commands, high for data. |
 | PB6 | TIM4_CH1 | Rotary encoder channel A. |
 | PB7 | TIM4_CH2 | Rotary encoder channel B. |
-| PB10 | GPIO_Output | Display reset (RESET). |
+| PB10 | LCD_RESET / GPIO_Output | Display reset (RESET), active low. |
 | PB12 | I2S2_WS | MAX98357A LRC / left-right clock. |
 | PB13 | I2S2_CK | MAX98357A BCLK / bit clock. |
 | PB15 | I2S2_SD | MAX98357A DIN / audio data. |
@@ -28,27 +27,22 @@ peripherals to 3.3 V logic.
 | PC11 | SDIO_D3 | SD-card data bit 3. |
 | PC12 | SDIO_CK | SD-card clock. |
 | PD2 | SDIO_CMD | SD-card command line. |
+| PE0 | BTN_PLAY / EXTI0 | Play button. |
+| PE1 | BTN_SPEED / EXTI1 | Speed button. |
+| PE2 | BTN_PREV / EXTI2 | Previous button. |
+| PE3 | BTN_NEXT / EXTI3 | Next button. |
 
-UART uses 115200 baud, 8 data bits, no parity, and one stop bit. The display's
-LED/backlight and supply pins are module-specific; power them according to the
-display board's requirements. The MAX98357A SD_MODE pin is not assigned to an
-STM32 pin in this configuration. SD card, display, and amplifier grounds must
-share ground with the MCU.
+## Wiring notes
 
-PA13 and PA14 are configured for **Serial Wire** debugging. PA15, PD12, and
-PE6 have no assignments in the current `.ioc`. Virtual pins for FatFs,
-FreeRTOS, the TIM1 time base, and the DSP library are software configuration
-entries and are not physical connections.
+- UART: **115200, 8-N-1**; MCU TX → adapter RX, MCU RX → adapter TX.
+- LCD supply/backlight requirements depend on the module. All peripherals
+  must share ground with the MCU. MAX98357A SD_MODE has no assigned MCU pin.
+- Buttons PE0–PE3 use pull-ups and interrupts on both edges; actions are unimplemented.
+- Bare EC11 encoder: **C → GND, A → PB6, B → PB7**. Both signals have pull-ups;
+  TIM4 is not started. The bare encoder needs no supply; any push switch is separate.
+  Check the encoder's terminal labels before wiring.
+- PA13/PA14 use Serial Wire debugging. PA15, PD12, and PE6 are unassigned.
+  FatFs/FreeRTOS/TIM1/DSP virtual pins are software entries.
 
-The CubeMX pin assignments and peripheral settings are summarized in
-[`CONFIG.md`](CONFIG.md). Keep those settings and any changed pin definitions
-in future application code in sync when rewiring. The current application
-contains no peripheral behavior.
-
-For a bare EC11-style mechanical encoder, connect its **C** (common) terminal
-to MCU ground, **A** to PB6, and **B** to PB7. CubeMX assigns the TIM4
-alternate functions and enables internal pull-ups on both signal pins. The
-current application does not initialize or start TIM4. No encoder supply
-connection is needed for the bare mechanical part. The optional push-switch
-terminals, if present, are separate from A/C/B. Pin layouts vary by encoder model, so follow
-the printed terminal labels or that model's datasheet.
+Keep wiring, CubeMX settings, and HAL pin definitions in sync. See
+[`CONFIG.md`](CONFIG.md) for LCD DMA behavior and the remaining SPI1 IRQ setting.
