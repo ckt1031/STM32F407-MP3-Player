@@ -6,4 +6,10 @@
 #define LV_USE_GENERIC_MIPI 1
 #define LV_USE_ILI9341 1
 
+// Set memory size to 32KB
+#define LV_MEM_SIZE (32U * 1024U)
+
+// Remove LVGL features to reduce memory usage
+#define LV_USE_CANVAS 0
+
 #endif
