@@ -10,6 +10,8 @@
     :root { color-scheme: light; }
     main { max-width: 800px; }
     .song-name { overflow-wrap: anywhere; }
+    dialog { max-width: min(440px, calc(100% - 2rem)); }
+    dialog::backdrop { background: rgb(0 0 0 / 30%); }
   </style>
   <script src="/static/app.js" defer></script>
 </head>
@@ -30,8 +32,19 @@
         <button id="refresh" type="button" class="btn btn-sm btn-outline-secondary">Refresh</button>
       </div>
       <p id="library-status" class="text-secondary" role="status">Loading songs…</p>
+      <p id="delete-status" class="text-danger" role="status" aria-live="polite" hidden></p>
       <ul id="songs" class="list-group list-group-flush"></ul>
     </section>
   </main>
+  <dialog id="delete-dialog" class="border rounded p-4" aria-labelledby="delete-heading" aria-describedby="delete-description">
+    <form method="dialog">
+      <h2 id="delete-heading" class="h5">Delete song?</h2>
+      <p id="delete-description">Permanently delete <strong id="delete-name" class="song-name"></strong>?</p>
+      <div class="d-flex justify-content-end gap-2">
+        <button class="btn btn-outline-secondary" value="cancel" autofocus>Cancel</button>
+        <button class="btn btn-danger" value="delete">Delete</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

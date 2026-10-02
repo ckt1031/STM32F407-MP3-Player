@@ -5,6 +5,19 @@ const uploadStatus = document.querySelector('#upload-status');
 const libraryStatus = document.querySelector('#library-status');
 const songsList = document.querySelector('#songs');
 const refresh = document.querySelector('#refresh');
+const deleteStatus = document.querySelector('#delete-status');
+const deleteDialog = document.querySelector('#delete-dialog');
+
+function confirmDelete(name) {
+  document.querySelector('#delete-name').textContent = name;
+  deleteDialog.returnValue = 'cancel';
+  return new Promise((resolve) => {
+    deleteDialog.addEventListener('close', () => {
+      resolve(deleteDialog.returnValue === 'delete');
+    }, { once: true });
+    deleteDialog.showModal();
+  });
+}
 
 function durationLabel(seconds) {
   if (seconds === null) return 'Duration unavailable';
@@ -41,7 +54,35 @@ async function loadSongs() {
       download.download = song.name;
       download.textContent = 'Download';
       download.setAttribute('aria-label', `Download ${song.name}`);
-      row.append(info, download);
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'btn btn-sm btn-outline-danger';
+      remove.textContent = 'Delete';
+      remove.setAttribute('aria-label', `Delete ${song.name}`);
+      remove.addEventListener('click', async () => {
+        if (!await confirmDelete(song.name)) return;
+        remove.disabled = true;
+        deleteStatus.hidden = true;
+        try {
+          const response = await fetch(`/v1/api/songs/${encodeURIComponent(song.name)}`, {
+            method: 'DELETE',
+          });
+          if (!response.ok) {
+            const body = await response.json();
+            throw new Error(typeof body.detail === 'string' ? body.detail : 'Could not delete song.');
+          }
+          await loadSongs();
+        } catch (error) {
+          deleteStatus.textContent = error.message;
+          deleteStatus.hidden = false;
+        } finally {
+          remove.disabled = false;
+        }
+      });
+      const actions = document.createElement('div');
+      actions.className = 'd-flex gap-3 align-items-center flex-shrink-0';
+      actions.append(download, remove);
+      row.append(info, actions);
       songsList.append(row);
     }
   } catch (error) {

@@ -14,7 +14,8 @@ uv run web
 The server listens on port 8000 on all network interfaces. Other devices on
 the same network can use `http://<computer-lan-ip>:8000`.
 
-- `GET /`: light-mode Bootstrap music library with uploads, durations, and downloads.
+- `GET /`: light-mode Bootstrap music library with uploads, durations, downloads,
+  and deletion with confirmation.
   Bootstrap CSS loads from a CDN and needs an internet connection.
 - `GET /v1/api/songs`: sorted JSON list of local MP3 filenames, relative URLs,
   and durations in seconds. The response uses the Pydantic `Song` schema in
@@ -26,6 +27,9 @@ the same network can use `http://<computer-lan-ip>:8000`.
 - `GET /v1/music/song.mp3`: serves the file for playback or download, including
   HTTP byte-range requests for seeking. Missing files return 404.
 - `GET /docs`: interactive API documentation.
+- `DELETE /v1/api/songs/<filename>`: permanently removes the MP3 and returns 204
+  with no body. Invalid filenames return 400; missing files return 404.
+  URL-encode filenames that contain spaces or special characters.
 
 Example song list:
 
@@ -58,4 +62,5 @@ Quick checks:
 curl http://localhost:8000/v1/api/songs
 curl -F 'file=@song.mp3' http://localhost:8000/v1/api/songs
 curl -o song.mp3 http://localhost:8000/v1/music/song.mp3
+curl -X DELETE http://localhost:8000/v1/api/songs/song.mp3
 ```

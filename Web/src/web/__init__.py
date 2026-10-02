@@ -6,7 +6,7 @@ from urllib.parse import quote
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from mutagen import MutagenError
 from mutagen.mp3 import MP3
@@ -38,7 +38,7 @@ MUSIC_DIR.mkdir(parents=True, exist_ok=True)
 app = FastAPI(
     title="ELEC3300 Music Server",
     openapi_tags=[
-        {"name": "Songs", "description": "Browse and upload local MP3 songs."}
+        {"name": "Songs", "description": "Browse, upload, and delete local MP3 songs."}
     ],
 )
 app.mount("/v1/music", StaticFiles(directory=MUSIC_DIR), name="music")
@@ -94,6 +94,27 @@ def upload_song(file: UploadFile) -> Song:
             ) from None
 
     return Song(name=name, url=f"/v1/music/{quote(name, safe='')}", duration=duration)
+
+
+@app.delete("/v1/api/songs/{name:path}", tags=["Songs"], status_code=204)
+def delete_song(name: str) -> Response:
+    if (
+        not name
+        or "/" in name
+        or "\\" in name
+        or "\x00" in name
+        or Path(name).suffix.lower() != ".mp3"
+    ):
+        raise HTTPException(400, "Choose an MP3 file with a valid filename.")
+
+    song = MUSIC_DIR / name
+    if not song.resolve().is_relative_to(MUSIC_DIR) or not song.is_file():
+        raise HTTPException(404, "Song not found.")
+    try:
+        song.unlink()
+    except FileNotFoundError:
+        raise HTTPException(404, "Song not found.") from None
+    return Response(status_code=204)
 
 
 def main() -> None:
