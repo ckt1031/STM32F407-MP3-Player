@@ -96,5 +96,5 @@ void lcd_lvgl_loop(void) {
   uint32_t time_till_next = lv_timer_handler();
 
   /* Dynamic sleep based on LVGL's internal requirements */
-  osDelay(time_till_next == 0 ? 1 : time_till_next);
+  osDelay(time_till_next == 0 ? 5 : time_till_next);
 }
