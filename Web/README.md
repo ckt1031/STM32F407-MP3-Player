@@ -14,7 +14,9 @@ uv run web
 The server listens on port 8000 on all network interfaces. Other devices on
 the same network can use `http://<computer-lan-ip>:8000`.
 
-- `GET /v1/api/songs`: sorted JSON list of local MP3 filenames and relative URLs.
+- `GET /v1/api/songs`: sorted JSON list of local MP3 filenames, relative URLs,
+  and durations in seconds. The response uses the Pydantic `Song` schema in
+  OpenAPI. Duration is `null` for unreadable or invalid MP3 files.
 - `GET /v1/music/song.mp3`: serves the file for playback or download, including
   HTTP byte-range requests for seeking. Missing files return 404.
 - `GET /docs`: interactive API documentation.
@@ -23,8 +25,8 @@ Example song list:
 
 ```json
 [
-  {"name": "song.mp3", "url": "/v1/music/song.mp3"},
-  {"name": "My Song.mp3", "url": "/v1/music/My%20Song.mp3"}
+  {"name": "song.mp3", "url": "/v1/music/song.mp3", "duration": 183.5},
+  {"name": "My Song.mp3", "url": "/v1/music/My%20Song.mp3", "duration": 240.0}
 ]
 ```
 
