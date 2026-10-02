@@ -10,6 +10,6 @@
 #define LV_MEM_SIZE (32U * 1024U)
 
 // FreeRTOS integration
-#define LV_USE_OS LV_OS_CMSIS_RTOS2
+#define LV_USE_OS LV_OS_FREERTOS
 
 #endif
