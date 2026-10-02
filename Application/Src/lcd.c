@@ -4,6 +4,7 @@
 #include "lvgl.h"
 #include "main.h"
 #include "stm32f4xx_hal.h"
+#include <stdio.h>
 
 #define LCD_H_RES 240
 #define LCD_V_RES 320
@@ -61,6 +62,7 @@ void lcd_send_color(lv_display_t *disp, const uint8_t *cmd, size_t cmd_size,
 void lcd_lvgl_init(void) {
   // Initialize the LCD display
   lv_init();
+  printf("Initialized LVGL (version: %s)\n", lv_version_info());
   // Set the tick callback function for LVGL
   // https://lvgl.io/docs/open/integration/chip_vendors/stm32/add_lvgl_to_your_stm32_project
   // https://lvgl.io/docs/open/integration/overview#tick-interface
@@ -77,6 +79,8 @@ void lcd_lvgl_init(void) {
   HAL_GPIO_WritePin(LCD_CS_GPIO_Port, LCD_CS_Pin, GPIO_PIN_SET);
   HAL_GPIO_WritePin(LCD_DCX_GPIO_Port, LCD_DCX_Pin, GPIO_PIN_SET);
 
+  printf("Initialized LCD display pins\n");
+
   // Setup the display:
   // https://lvgl.io/docs/open/integration/external_display_controllers/ili9341
 
@@ -88,6 +92,8 @@ void lcd_lvgl_init(void) {
   if (display == NULL) {
     Error_Handler();
   }
+
+  printf("Created LVGL display\n");
 }
 
 // Run in LCD task loop (FreeRTOS task)
