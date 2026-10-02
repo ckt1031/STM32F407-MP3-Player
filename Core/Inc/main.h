@@ -63,6 +63,12 @@ void Error_Handler(void);
 #define BTN_NEXT_Pin GPIO_PIN_3
 #define BTN_NEXT_GPIO_Port GPIOE
 #define BTN_NEXT_EXTI_IRQn EXTI3_IRQn
+#define LCD_CS_Pin GPIO_PIN_0
+#define LCD_CS_GPIO_Port GPIOB
+#define LCD_DCX_Pin GPIO_PIN_1
+#define LCD_DCX_GPIO_Port GPIOB
+#define LCD_RESET_Pin GPIO_PIN_10
+#define LCD_RESET_GPIO_Port GPIOB
 #define BTN_PLAY_Pin GPIO_PIN_0
 #define BTN_PLAY_GPIO_Port GPIOE
 #define BTN_PLAY_EXTI_IRQn EXTI0_IRQn
