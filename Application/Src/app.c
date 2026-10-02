@@ -7,6 +7,7 @@
 extern mp3dec_t mp3d_decoder;
 
 void app_run(void) {
+  // All application LVGL calls run in this task.
   lcd_lvgl_init();
   for (;;) {
     lcd_lvgl_loop();

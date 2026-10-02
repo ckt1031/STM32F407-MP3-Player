@@ -45,6 +45,7 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(lvgl)
 target_include_directories(lvgl PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+# Supply FreeRTOS config, port headers, and MCU definitions to LVGL.
 target_link_libraries(lvgl PRIVATE stm32cubemx)
 
 # minimp3 is a source-only, single-header MP3 decoder. Keep it as an

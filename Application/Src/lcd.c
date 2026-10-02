@@ -13,9 +13,12 @@
 #define BUS_SPI1_POLL_TIMEOUT 0x1000U
 #define LCD_DMA_TIMEOUT_MS 1000U
 
+// Double-buffered DMA-accessible SRAM.
+// https://lvgl.io/docs/open/main-modules/display/setup#two-buffers
 _Alignas(LV_DRAW_BUF_ALIGN) static uint8_t
     lcd_draw_buffer[2][LCD_H_RES * LCD_DRAW_LINES * 2];
 
+// One transfer at a time; the ISR signals completion to the task.
 static osSemaphoreId_t lcd_dma_done;
 static bool lcd_dma_pending;
 static volatile HAL_StatusTypeDef lcd_dma_status;
@@ -24,6 +27,8 @@ static volatile HAL_StatusTypeDef lcd_dma_status;
 // This is used to send commands and pixel data to the display.
 extern SPI_HandleTypeDef hspi1;
 
+// Round milliseconds up to RTOS ticks.
+// https://arm-software.github.io/CMSIS_6/latest/RTOS2/group__CMSIS__RTOS__Wait.html
 static uint32_t lcd_ms_to_ticks(uint32_t ms) {
   return (uint32_t)(((uint64_t)ms * osKernelGetTickFreq() + 999U) / 1000U);
 }
@@ -34,7 +39,7 @@ static void lcd_delay_ms(uint32_t ms) {
   }
 }
 
-/* Wait in task context; the DMA IRQ only releases the semaphore. */
+// Block until DMA completes before reusing the SPI bus.
 static void lcd_wait_transfer(void) {
   if (!lcd_dma_pending) {
     return;
@@ -52,12 +57,15 @@ static void lcd_wait_transfer(void) {
   }
 }
 
+// LVGL clears flushing when this semaphore wait returns.
+// https://lvgl.io/docs/open/main-modules/display/setup#flush-wait-callback
 static void lcd_flush_wait(lv_display_t *disp) {
   (void)disp;
   lcd_wait_transfer();
-  /* LVGL clears the flushing state after this wait callback returns. */
 }
 
+// ISR-safe semaphore release; IRQ priority must be >= 5 here.
+// https://arm-software.github.io/CMSIS_6/latest/RTOS2/group__CMSIS__RTOS__SemaphoreMgmt.html
 static void lcd_dma_complete(HAL_StatusTypeDef status) {
   HAL_GPIO_WritePin(LCD_CS_GPIO_Port, LCD_CS_Pin, GPIO_PIN_SET);
   lcd_dma_status = status;
@@ -66,6 +74,8 @@ static void lcd_dma_complete(HAL_StatusTypeDef status) {
   }
 }
 
+// HAL waits for SPI completion before this callback (SPI_DMATransmitCplt).
+// https://github.com/STMicroelectronics/stm32f4xx-hal-driver/blob/master/Src/stm32f4xx_hal_spi.c
 void HAL_SPI_TxCpltCallback(SPI_HandleTypeDef *hspi) {
   if (hspi == &hspi1) {
     lcd_dma_complete(HAL_OK);
@@ -78,7 +88,7 @@ void HAL_SPI_ErrorCallback(SPI_HandleTypeDef *hspi) {
   }
 }
 
-/* HAL counts bytes with the configured 8-bit SPI data size. */
+// HAL uses a uint16_t byte count in 8-bit SPI mode.
 static HAL_StatusTypeDef lcd_spi_write(const uint8_t *data, size_t size) {
   while (size > 0) {
     uint16_t count = size > UINT16_MAX ? UINT16_MAX : (uint16_t)size;
@@ -93,7 +103,8 @@ static HAL_StatusTypeDef lcd_spi_write(const uint8_t *data, size_t size) {
   return HAL_OK;
 }
 
-/* Keep CS asserted across the command and its optional data. */
+// Commands are synchronous; pixels use DMA.
+// https://lvgl.io/docs/open/integration/external_display_controllers/gen_mipi#usage
 static void lcd_send_cmd(lv_display_t *disp, const uint8_t *cmd,
                          size_t cmd_size, const uint8_t *param,
                          size_t param_size) {
@@ -118,7 +129,7 @@ static void lcd_send_cmd(lv_display_t *disp, const uint8_t *cmd,
   }
 }
 
-/* Keep CS low until HAL reports that the SPI DMA transaction has completed. */
+// CS stays low until DMA completion.
 static void lcd_send_color(lv_display_t *disp, const uint8_t *cmd,
                            size_t cmd_size, uint8_t *param, size_t param_size) {
   (void)disp;
@@ -135,6 +146,7 @@ static void lcd_send_color(lv_display_t *disp, const uint8_t *cmd,
   if (status == HAL_OK) {
     HAL_GPIO_WritePin(LCD_DCX_GPIO_Port, LCD_DCX_Pin, GPIO_PIN_SET);
     lcd_dma_status = HAL_OK;
+    // Set before starting DMA: completion may arrive immediately.
     lcd_dma_pending = true;
     status = HAL_SPI_Transmit_DMA(&hspi1, param, (uint16_t)param_size);
   }
@@ -146,13 +158,14 @@ static void lcd_send_color(lv_display_t *disp, const uint8_t *cmd,
   }
 }
 
-// Run once at the start of the application task.
+// Initialize in task context; CubeMX must configure SPI1 TX DMA.
 void lcd_lvgl_init(void) {
   if (hspi1.hdmatx == NULL) {
     printf("LCD requires SPI1_TX DMA configuration in CubeMX\n");
     Error_Handler();
     return;
   }
+  /* Start empty: only the completion/error IRQ supplies a token. */
   lcd_dma_done = osSemaphoreNew(1, 0, NULL);
   if (lcd_dma_done == NULL) {
     Error_Handler();
@@ -161,15 +174,12 @@ void lcd_lvgl_init(void) {
   // Initialize the LCD display
   lv_init();
   printf("Initialized LVGL (version: %s)\n", lv_version_info());
-  // Set the tick callback function for LVGL
-  // https://lvgl.io/docs/open/integration/chip_vendors/stm32/add_lvgl_to_your_stm32_project
+  // LVGL ticks are milliseconds; delays yield to FreeRTOS.
   // https://lvgl.io/docs/open/integration/overview#tick-interface
   lv_tick_set_cb(HAL_GetTick);
   lv_delay_set_cb(lcd_delay_ms);
 
-  /* Reset LCD
-   * https://lvgl.io/docs/open/9.2/integration/driver/display/lcd_stm32_guide
-   */
+  // Pulse active-low reset with CS inactive.
   HAL_GPIO_WritePin(LCD_CS_GPIO_Port, LCD_CS_Pin, GPIO_PIN_SET);
   HAL_GPIO_WritePin(LCD_DCX_GPIO_Port, LCD_DCX_Pin, GPIO_PIN_SET);
   HAL_GPIO_WritePin(LCD_RESET_GPIO_Port, LCD_RESET_Pin, GPIO_PIN_RESET);
@@ -185,8 +195,6 @@ void lcd_lvgl_init(void) {
   // Setup the display:
   // https://lvgl.io/docs/open/integration/external_display_controllers/ili9341
 
-  /* Creates the LVGL display and installs the ILI9341 flush callback.
-   * Only the command and pixel SPI callbacks are platform-specific. */
   lv_display_t *display = lv_ili9341_create(
       LCD_H_RES, LCD_V_RES, LV_LCD_FLAG_NONE, lcd_send_cmd, lcd_send_color);
 
@@ -195,6 +203,7 @@ void lcd_lvgl_init(void) {
   }
 
   lv_display_set_color_format(display, LV_COLOR_FORMAT_RGB565);
+  /* buf_size is per buffer, not the combined size of both array elements. */
   lv_display_set_buffers(display, lcd_draw_buffer[0], lcd_draw_buffer[1],
                          sizeof(lcd_draw_buffer[0]),
                          LV_DISPLAY_RENDER_MODE_PARTIAL);
@@ -208,12 +217,12 @@ void lcd_lvgl_init(void) {
   printf("Created LVGL display\n");
 }
 
-// Run in LCD task loop (FreeRTOS task)
+// https://lvgl.io/docs/open/integration/overview#operating-systems-and-threads
 void lcd_lvgl_loop(void) {
   /* Periodically call the LVGL timer handler */
   uint32_t time_till_next = lv_timer_handler();
 
-  /* Dynamic sleep based on LVGL's internal requirements */
+  // Yield briefly for zero or LVGL's no-timer sentinel.
   if (time_till_next == LV_NO_TIMER_READY || time_till_next == 0) {
     time_till_next = 5;
   }
