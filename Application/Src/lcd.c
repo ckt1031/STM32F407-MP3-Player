@@ -97,6 +97,9 @@ static HAL_StatusTypeDef lcd_spi_write(const uint8_t *data, size_t size) {
     if (status != HAL_OK) {
       return status;
     }
+    // HAL's 8-bit transmit loop advances one byte per transfer count.
+    // https://github.com/STMicroelectronics/stm32f4xx-hal-driver/blob/master/Src/stm32f4xx_hal_spi.c
+    // https://github.com/STMicroelectronics/stm32f4xx-hal-driver/blob/master/Src/stm32f4xx_hal_spi.c#L799
     data += count;
     size -= count;
   }
