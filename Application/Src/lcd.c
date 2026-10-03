@@ -215,7 +215,8 @@ void lcd_lvgl_init(void) {
   // Add testing word
   // https://lvgl.io/docs/open/widgets/label
   lv_obj_t *label = lv_label_create(lv_scr_act());
-  lv_label_set_text(label, "Hello, LVGL!");
+  lv_label_set_text(label, "Cool Music Player");
+  lv_obj_set_pos(label, 8, 8);
 
   printf("Created LVGL display\n");
 }
