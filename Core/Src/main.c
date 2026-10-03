@@ -25,6 +25,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "app.h"
+#include "lcd.h"
 
 /* USER CODE END Includes */
 
@@ -57,12 +58,12 @@ TIM_HandleTypeDef htim4;
 
 UART_HandleTypeDef huart4;
 
-/* Definitions for mainAppTask */
-osThreadId_t mainAppTaskHandle;
-const osThreadAttr_t mainAppTask_attributes = {
-    .name = "mainAppTask",
+/* Definitions for UserInterface */
+osThreadId_t UserInterfaceHandle;
+const osThreadAttr_t UserInterface_attributes = {
+    .name = "UserInterface",
     .stack_size = 1024 * 4,
-    .priority = (osPriority_t)osPriorityNormal,
+    .priority = (osPriority_t)osPriorityHigh,
 };
 /* USER CODE BEGIN PV */
 
@@ -77,7 +78,7 @@ static void MX_SPI1_Init(void);
 static void MX_I2S2_Init(void);
 static void MX_SDIO_SD_Init(void);
 static void MX_TIM4_Init(void);
-void MainAppTask(void *argument);
+void UserInterfaceTask(void *argument);
 
 /* USER CODE BEGIN PFP */
 
@@ -149,8 +150,9 @@ int main(void) {
   /* USER CODE END RTOS_QUEUES */
 
   /* Create the thread(s) */
-  /* creation of mainAppTask */
-  mainAppTaskHandle = osThreadNew(MainAppTask, NULL, &mainAppTask_attributes);
+  /* creation of UserInterface */
+  UserInterfaceHandle =
+      osThreadNew(UserInterfaceTask, NULL, &UserInterface_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
@@ -475,16 +477,19 @@ static void MX_GPIO_Init(void) {
 
 /* USER CODE END 4 */
 
-/* USER CODE BEGIN Header_MainAppTask */
+/* USER CODE BEGIN Header_UserInterfaceTask */
 /**
- * @brief  Function implementing the mainAppTask thread.
+ * @brief  Function implementing the UserInterface thread.
  * @param  argument: Not used
  * @retval None
  */
-/* USER CODE END Header_MainAppTask */
-void MainAppTask(void *argument) {
+/* USER CODE END Header_UserInterfaceTask */
+void UserInterfaceTask(void *argument) {
   /* USER CODE BEGIN 5 */
-  app_run();
+  lcd_lvgl_init();
+  for (;;) {
+    lcd_lvgl_loop();
+  }
   /* USER CODE END 5 */
 }
 
