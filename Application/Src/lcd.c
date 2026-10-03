@@ -51,7 +51,7 @@ static void lcd_wait_transfer(void) {
   if (status != osOK || lcd_dma_status != HAL_OK) {
     HAL_StatusTypeDef abort_status = HAL_SPI_Abort(&hspi1);
     HAL_GPIO_WritePin(LCD_CS_GPIO_Port, LCD_CS_Pin, GPIO_PIN_SET);
-    printf("LCD DMA failed: wait=%d, transfer=%d, abort=%d\n", (int)status,
+    printf("LCD DMA failed: wait=%d, transfer=%d, abort=%d\r\n", (int)status,
            (int)lcd_dma_status, (int)abort_status);
     Error_Handler();
   }
@@ -127,7 +127,7 @@ static void lcd_send_cmd(lv_display_t *disp, const uint8_t *cmd,
   /* Release CS even if a transfer fails. */
   HAL_GPIO_WritePin(LCD_CS_GPIO_Port, LCD_CS_Pin, GPIO_PIN_SET);
   if (status != HAL_OK) {
-    printf("LCD SPI transfer failed: %d\n", (int)status);
+    printf("LCD SPI transfer failed: %d\r\n", (int)status);
     Error_Handler();
   }
 }
@@ -156,7 +156,7 @@ static void lcd_send_color(lv_display_t *disp, const uint8_t *cmd,
   if (status != HAL_OK) {
     lcd_dma_pending = false;
     HAL_GPIO_WritePin(LCD_CS_GPIO_Port, LCD_CS_Pin, GPIO_PIN_SET);
-    printf("LCD DMA start failed: %d\n", (int)status);
+    printf("LCD DMA start failed: %d\r\n", (int)status);
     Error_Handler();
   }
 }
@@ -164,7 +164,7 @@ static void lcd_send_color(lv_display_t *disp, const uint8_t *cmd,
 // Initialize in task context; CubeMX must configure SPI1 TX DMA.
 void lcd_lvgl_init(void) {
   if (hspi1.hdmatx == NULL) {
-    printf("LCD requires SPI1_TX DMA configuration in CubeMX\n");
+    printf("LCD requires SPI1_TX DMA configuration in CubeMX\r\n");
     Error_Handler();
     return;
   }
@@ -176,7 +176,7 @@ void lcd_lvgl_init(void) {
   }
   // Initialize the LCD display
   lv_init();
-  printf("Initialized LVGL (version: %s)\n", lv_version_info());
+  printf("Initialized LVGL\r\n");
   // LVGL ticks are milliseconds; delays yield to FreeRTOS.
   // https://lvgl.io/docs/open/integration/overview#tick-interface
   lv_tick_set_cb(HAL_GetTick);
@@ -193,7 +193,7 @@ void lcd_lvgl_init(void) {
   HAL_GPIO_WritePin(LCD_CS_GPIO_Port, LCD_CS_Pin, GPIO_PIN_SET);
   HAL_GPIO_WritePin(LCD_DCX_GPIO_Port, LCD_DCX_Pin, GPIO_PIN_SET);
 
-  printf("Initialized LCD display pins\n");
+  printf("Initialized LCD display pins\r\n");
 
   // Setup the display:
   // https://lvgl.io/docs/open/integration/external_display_controllers/ili9341
@@ -218,7 +218,7 @@ void lcd_lvgl_init(void) {
   lv_label_set_text(label, "Cool Music Player");
   lv_obj_set_pos(label, 8, 8);
 
-  printf("Created LVGL display\n");
+  printf("Created LVGL display\r\n");
 }
 
 // https://lvgl.io/docs/open/integration/overview#operating-systems-and-threads
