@@ -25,7 +25,6 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "app.h"
-#include "rotary_encoder.h"
 
 /* USER CODE END Includes */
 
@@ -126,7 +125,7 @@ int main(void) {
   MX_FATFS_Init();
   MX_TIM4_Init();
   /* USER CODE BEGIN 2 */
-  rotary_encoder_init();
+  initialize_app();
 
   /* USER CODE END 2 */
 
