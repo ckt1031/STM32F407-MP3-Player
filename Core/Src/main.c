@@ -63,6 +63,20 @@ osThreadId_t UserInterfaceHandle;
 const osThreadAttr_t UserInterface_attributes = {
     .name = "UserInterface",
     .stack_size = 1024 * 4,
+    .priority = (osPriority_t)osPriorityNormal,
+};
+/* Definitions for Storage */
+osThreadId_t StorageHandle;
+const osThreadAttr_t Storage_attributes = {
+    .name = "Storage",
+    .stack_size = 1024 * 4,
+    .priority = (osPriority_t)osPriorityAboveNormal,
+};
+/* Definitions for Audio */
+osThreadId_t AudioHandle;
+const osThreadAttr_t Audio_attributes = {
+    .name = "Audio",
+    .stack_size = 6144 * 4,
     .priority = (osPriority_t)osPriorityHigh,
 };
 /* USER CODE BEGIN PV */
@@ -79,6 +93,8 @@ static void MX_I2S2_Init(void);
 static void MX_SDIO_SD_Init(void);
 static void MX_TIM4_Init(void);
 void UserInterfaceTask(void *argument);
+void StorageTask(void *argument);
+void AudioTask(void *argument);
 
 /* USER CODE BEGIN PFP */
 
@@ -153,6 +169,12 @@ int main(void) {
   /* creation of UserInterface */
   UserInterfaceHandle =
       osThreadNew(UserInterfaceTask, NULL, &UserInterface_attributes);
+
+  /* creation of Storage */
+  StorageHandle = osThreadNew(StorageTask, NULL, &Storage_attributes);
+
+  /* creation of Audio */
+  AudioHandle = osThreadNew(AudioTask, NULL, &Audio_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
@@ -491,6 +513,38 @@ void UserInterfaceTask(void *argument) {
     lcd_lvgl_loop();
   }
   /* USER CODE END 5 */
+}
+
+/* USER CODE BEGIN Header_StorageTask */
+/**
+ * @brief Function implementing the Storage thread.
+ * @param argument: Not used
+ * @retval None
+ */
+/* USER CODE END Header_StorageTask */
+void StorageTask(void *argument) {
+  /* USER CODE BEGIN StorageTask */
+  /* Infinite loop */
+  for (;;) {
+    osDelay(1);
+  }
+  /* USER CODE END StorageTask */
+}
+
+/* USER CODE BEGIN Header_AudioTask */
+/**
+ * @brief Function implementing the Audio thread.
+ * @param argument: Not used
+ * @retval None
+ */
+/* USER CODE END Header_AudioTask */
+void AudioTask(void *argument) {
+  /* USER CODE BEGIN AudioTask */
+  /* Infinite loop */
+  for (;;) {
+    osDelay(1);
+  }
+  /* USER CODE END AudioTask */
 }
 
 /**
