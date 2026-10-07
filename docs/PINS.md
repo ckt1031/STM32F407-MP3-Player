@@ -1,48 +1,64 @@
 # Pin assignments
 
-**STM32F407ZG (LQFP144).** Assignments from
-[`ELEC3300-Project.ioc`](../ELEC3300-Project.ioc); use **3.3 V logic**.
-Display labels generate the HAL pin macros. Settings: [`CONFIG.md`](CONFIG.md).
+**STM32F407ZG (LQFP144), 3.3 V logic.** Existing assignments come from
+[`ELEC3300-Project.ioc`](../ELEC3300-Project.ioc). † marks proposed additions
+that still need CubeMX configuration. See [`CONFIG.md`](CONFIG.md) for settings.
 
 | STM32 pin | Signal | Use |
 | --- | --- | --- |
-| PA0 | UART4_TX | UART output to the USB-to-serial adapter's RX. |
-| PA1 | UART4_RX | UART input from the adapter's TX. |
-| PA5 | SPI1_SCK | Clock for the SPI display. |
-| PA6 | SPI1_MISO | SPI input; configured, but unused by the write-only display. |
-| PA7 | SPI1_MOSI | Display command and pixel data. |
+| PA0 | UART4_TX | USB-to-serial adapter RX. |
+| PA1 | UART4_RX | USB-to-serial adapter TX. |
+| PA2† | USART2_TX | **ESP32-C6** UART RX (GPIO6 on the discussed AT build). |
+| PA3† | USART2_RX | **ESP32-C6** UART TX (GPIO7 on the discussed AT build). |
+| PA5 | SPI1_SCK | LCD SCK and **XPT2046** T_CLK†. |
+| PA6 | SPI1_MISO | **XPT2046** T_DO†. |
+| PA7 | SPI1_MOSI | LCD MOSI and **XPT2046** T_DIN†. |
 | PA13 | SYS_JTMS-SWDIO | SWD debug data. |
 | PA14 | SYS_JTCK-SWCLK | SWD debug clock. |
-| PB0 | LCD_CS / GPIO_Output | Display chip select (CS), active low. |
-| PB1 | LCD_DCX / GPIO_Output | Display data/command (DC): low for commands, high for data. |
-| PB6 | TIM4_CH1 | Rotary encoder channel A. |
-| PB7 | TIM4_CH2 | Rotary encoder channel B. |
-| PB10 | LCD_RESET / GPIO_Output | Display reset (RESET), active low. |
-| PB12 | I2S2_WS | MAX98357A LRC / left-right clock. |
-| PB13 | I2S2_CK | MAX98357A BCLK / bit clock. |
-| PB15 | I2S2_SD | MAX98357A DIN / audio data. |
-| PC8 | SDIO_D0 | SD-card data bit 0. |
-| PC9 | SDIO_D1 | SD-card data bit 1. |
-| PC10 | SDIO_D2 | SD-card data bit 2. |
-| PC11 | SDIO_D3 | SD-card data bit 3. |
-| PC12 | SDIO_CK | SD-card clock. |
-| PD2 | SDIO_CMD | SD-card command line. |
+| PA15† | GPIO | **XPT2046** T_CS, active low. |
+| PB0 | LCD_CS / GPIO_Output | LCD chip select, active low. |
+| PB1 | LCD_DCX / GPIO_Output | LCD data/command. |
+| PB6 | TIM4_CH1 | Rotary encoder A. |
+| PB7 | TIM4_CH2 | Rotary encoder B. |
+| PB10 | LCD_RESET / GPIO_Output | LCD reset, active low. |
+| PB12 | I2S2_WS | **MAX98357A** LRC and shared **PCM5102A** LCK†. |
+| PB13 | I2S2_CK | **MAX98357A** BCLK and shared **PCM5102A** BCK†. |
+| PB15 | I2S2_SD | **MAX98357A** DIN and shared **PCM5102A** DIN†. |
+| PD12† | GPIO | **MAX98357A** SD_MODE for speaker shutdown control. |
 | PE0 | BTN_PLAY / EXTI0 | Play button. |
 | PE1 | BTN_SPEED / EXTI1 | Speed button. |
 | PE2 | BTN_PREV / EXTI2 | Previous button. |
 | PE3 | BTN_NEXT / EXTI3 | Next button. |
+| PE6† | GPIO | **XPT2046** T_IRQ. |
+
+## Onboard SD-card slot
+
+The board schematic routes these SDIO pins directly to the onboard TF-card
+socket. No jumper wiring is needed for that slot.
+
+| STM32 pin | Signal | SD-card connection |
+| --- | --- | --- |
+| PC8 | SDIO_D0 | Data 0. |
+| PC9 | SDIO_D1 | Data 1. |
+| PC10 | SDIO_D2 | Data 2. |
+| PC11 | SDIO_D3 | Data 3. |
+| PC12 | SDIO_CK | Clock. |
+| PD2 | SDIO_CMD | Command. |
 
 ## Wiring notes
 
-- UART: **115200, 8-N-1**; MCU TX → adapter RX, MCU RX → adapter TX.
-- LCD supply/backlight requirements depend on the module. All peripherals
-  must share ground with the MCU. MAX98357A SD_MODE has no assigned MCU pin.
-- Buttons PE0–PE3 use pull-ups and interrupts on both edges; actions are unimplemented.
-- Bare EC11 encoder: **C → GND, A → PB6, B → PB7**. Both signals have pull-ups;
-  TIM4 is not started. The bare encoder needs no supply; any push switch is separate.
-  Check the encoder's terminal labels before wiring.
-- PA13/PA14 use Serial Wire debugging. PA15, PD12, and PE6 are unassigned.
-  FatFs/FreeRTOS/TIM1/DSP virtual pins are software entries.
-
-Keep wiring, CubeMX settings, and HAL pin definitions in sync. See
-[`CONFIG.md`](CONFIG.md) for LCD DMA behavior and the remaining SPI1 IRQ setting.
+- The LCD and **XPT2046** share SPI1. Keep each device's CS inactive while using
+  the other. PA15 and PE6 need CubeMX setup. SPI mode and clock must suit both.
+- The **PCM5102A** and **MAX98357A** are I2S receivers and can share PB12/PB13/PB15.
+  Both then play the same audio. Leave **PCM5102A** SCK unconnected if supported by
+  the breakout. Check its supply requirements. Line out needs an amplifier or
+  powered speaker.
+- **ESP32-C6** UART pin numbers depend on the board and AT firmware. Connect grounds
+  and verify its configured UART pins. PA0/PA1 remain the debug UART.
+- Buttons PE0–PE3 use pull-ups and interrupts on both edges. EC11: C → GND,
+  A → PB6, B → PB7. TIM4 is not started. Button actions are unimplemented.
+- All modules need common ground. LCD supply/backlight and module supply ranges
+  depend on the breakout. Verify the **MAX98357A** board's SD_MODE wiring before
+  connecting PD12.
+- FatFs/FreeRTOS/TIM1/DSP virtual pins are software entries. Keep wiring,
+  CubeMX settings, and HAL pin definitions in sync.
