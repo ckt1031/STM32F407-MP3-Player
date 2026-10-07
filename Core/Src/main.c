@@ -28,7 +28,6 @@
 #include "esp_at.h"
 #include "lcd.h"
 #include "ui_status.h"
-#include <stdbool.h>
 
 /* USER CODE END Includes */
 
@@ -607,25 +606,13 @@ void AudioTask(void *argument) {
 
 /* USER CODE BEGIN Header_EspAtTask */
 /**
- * @brief Polls the ESP-AT module and posts connection changes to the UI
- * queue.
+ * @brief Runs LwESP and posts module communication status to the UI queue.
  */
 /* USER CODE END Header_EspAtTask */
 void EspAtTask(void *argument) {
   /* USER CODE BEGIN EspAtTask */
-  bool previous_status = false;
-  bool have_status = false;
-
   (void)argument;
-  for (;;) {
-    bool connected = esp_at_check_connection();
-    if (!have_status || connected != previous_status) {
-      ui_post_esp_connection_status(connected);
-      previous_status = connected;
-      have_status = true;
-    }
-    osDelay(2000U);
-  }
+  esp_at_run();
   /* USER CODE END EspAtTask */
 }
 

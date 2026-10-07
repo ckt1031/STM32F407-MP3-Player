@@ -28,8 +28,16 @@ regenerate peripheral settings through CubeMX. Wiring: [`PINS.md`](PINS.md).
 ## FreeRTOS and DMA
 
 - CMSIS-RTOS2 / FreeRTOS: 1 kHz SysTick. `UserInterface` runs LVGL and applies
-  queued status updates; `EspAT` probes USART2 every 2 seconds and posts status
-  changes through `UserInterfaceQueue`.
+  queued status updates; `EspAT` initializes LwESP, resets/configures the module,
+  then queries its Wi-Fi mode every 2 seconds and posts communication status
+  through `UserInterfaceQueue`.
+  A failed command triggers another reset on the next iteration. This status
+  indicates ESP-AT communication, not a Wi-Fi or internet connection.
+- LwESP uses its CMSIS-RTOS2 port and two internal worker tasks. USART2 receives
+  one byte per interrupt into LwESP's 1 KB input buffer; parsing and blocking
+  UART transmission run in tasks. The library has a separate 4 KB memory pool.
+  No credentials or automatic Wi-Fi join are configured, and factory restore
+  is disabled. The module must run official ESP-AT firmware at 115200 baud.
 - SPI1 TX: DMA2 Stream 5 / Channel 3, memory-to-peripheral, normal mode,
   byte alignment, memory increment on, peripheral increment off, FIFO off,
   low DMA priority. DMA IRQ priority **5**, subpriority **0**.
@@ -62,4 +70,5 @@ implemented. The MP3 decoder is retained for future use. Panel output has
 not been verified on hardware.
 
 References: [LVGL DMA driver contract](https://lvgl.io/docs/open/integration/external_display_controllers/gen_mipi#usage),
-[flush-wait callback](https://lvgl.io/docs/open/main-modules/display/setup#flush-wait-callback).
+[flush-wait callback](https://lvgl.io/docs/open/main-modules/display/setup#flush-wait-callback),
+[LwESP documentation](https://docs.majerle.eu/projects/lwesp/en/latest/).

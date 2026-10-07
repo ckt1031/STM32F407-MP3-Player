@@ -1,56 +1,76 @@
 #include "esp_at.h"
 
+#include "cmsis_os2.h"
+#include "lwesp/lwesp.h"
+#include "lwesp/lwesp_input.h"
+#include "lwesp/lwesp_mem.h"
 #include "main.h"
-#include "stm32f4xx_hal.h"
-#include <string.h>
-
-#define ESP_AT_RESPONSE_TIMEOUT_MS 500U
-#define ESP_AT_LINE_CAPACITY 16U
+#include "system/lwesp_ll.h"
+#include "ui_status.h"
+#include <stdbool.h>
 
 extern UART_HandleTypeDef huart2;
+static uint8_t rx_byte;
 
-static bool esp_at_send_command(const char *command, uint32_t timeout_ms) {
-  char line[ESP_AT_LINE_CAPACITY];
-  size_t line_length = 0U;
-  uint8_t stale_byte;
-  uint32_t started;
-
-  /* Ignore any delayed response left by the previous command. */
-  while (HAL_UART_Receive(&huart2, &stale_byte, 1U, 0U) == HAL_OK) {
+static void start_receive(void) {
+  if (HAL_UART_Receive_IT(&huart2, &rx_byte, 1U) != HAL_OK) {
+    Error_Handler();
   }
-
-  if (HAL_UART_Transmit(&huart2, (uint8_t *)command, strlen(command), 100U) !=
-      HAL_OK) {
-    return false;
-  }
-
-  started = HAL_GetTick();
-  while ((uint32_t)(HAL_GetTick() - started) < timeout_ms) {
-    uint8_t byte;
-    if (HAL_UART_Receive(&huart2, &byte, 1U, 20U) != HAL_OK) {
-      continue;
-    }
-
-    if (byte == '\n') {
-      if (line_length == 2U && memcmp(line, "OK", 2U) == 0) {
-        return true;
-      }
-      if (line_length == 5U && memcmp(line, "ERROR", 5U) == 0) {
-        return false;
-      }
-      line_length = 0U;
-    } else if (byte != '\r') {
-      if (line_length < sizeof(line)) {
-        line[line_length++] = (char)byte;
-      } else {
-        line_length = 0U;
-      }
-    }
-  }
-
-  return false;
 }
 
-bool esp_at_check_connection(void) {
-  return esp_at_send_command("AT\r\n", ESP_AT_RESPONSE_TIMEOUT_MS);
+static size_t send_data(const void *data, size_t length) {
+  if (length == 0U) {
+    return 0U;
+  }
+  if (length > UINT16_MAX ||
+      HAL_UART_Transmit(&huart2, (uint8_t *)data, (uint16_t)length, 1000U) !=
+          HAL_OK) {
+    return 0U;
+  }
+  return length;
+}
+
+lwespr_t lwesp_ll_init(lwesp_ll_t *ll) {
+  /* USART2 is configured by CubeMX; this application keeps 115200 baud. */
+  ll->send_fn = send_data;
+  return ll->uart.baudrate == huart2.Init.BaudRate ? lwespOK : lwespERR;
+}
+
+lwespr_t lwesp_ll_deinit(lwesp_ll_t *ll) {
+  (void)ll;
+  return HAL_UART_AbortReceive_IT(&huart2) == HAL_OK ? lwespOK : lwespERR;
+}
+
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *uart) {
+  if (uart == &huart2) {
+    /* LwESP buffers bytes and wakes its parser; parsing runs in a task. */
+    (void)lwesp_input(&rx_byte, 1U);
+    start_receive();
+  }
+}
+
+void HAL_UART_ErrorCallback(UART_HandleTypeDef *uart) {
+  if (uart == &huart2 && uart->RxState == HAL_UART_STATE_READY) {
+    start_receive();
+  }
+}
+
+void esp_at_run(void) {
+  static uint32_t memory[1024];
+  const lwesp_mem_region_t region = {memory, sizeof(memory)};
+  bool ready = false;
+
+  if (!lwesp_mem_assignmemory(&region, 1U) || lwesp_init(NULL, 1U) != lwespOK) {
+    Error_Handler();
+  }
+  start_receive();
+
+  for (;;) {
+    lwesp_mode_t mode;
+    /* Reset also identifies the module and configures the ESP-AT interface. */
+    ready = (ready ? lwesp_get_wifi_mode(&mode, NULL, NULL, 1U)
+                   : lwesp_reset(NULL, NULL, 1U)) == lwespOK;
+    ui_post_esp_connection_status(ready);
+    osDelay(2000U);
+  }
 }
