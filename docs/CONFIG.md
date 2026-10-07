@@ -28,16 +28,20 @@ regenerate peripheral settings through CubeMX. Wiring: [`PINS.md`](PINS.md).
 ## FreeRTOS and DMA
 
 - CMSIS-RTOS2 / FreeRTOS: 1 kHz SysTick. `UserInterface` runs LVGL and applies
-  queued status updates; `EspAT` initializes LwESP, resets/configures the module,
-  then queries its Wi-Fi mode every 2 seconds and posts communication status
-  through `UserInterfaceQueue`.
-  A failed command triggers another reset on the next iteration. This status
-  indicates ESP-AT communication, not a Wi-Fi or internet connection.
-- LwESP uses its CMSIS-RTOS2 port and two internal worker tasks. USART2 receives
-  one byte per interrupt into LwESP's 1 KB input buffer; parsing and blocking
-  UART transmission run in tasks. The library has a separate 4 KB memory pool.
-  No credentials or automatic Wi-Fi join are configured, and factory restore
-  is disabled. The module must run official ESP-AT firmware at 115200 baud.
+  queued status updates; `EspAT` sends explicit commands over USART2:
+  `AT+RST` (wait for `ready`), `ATE0`, then the BLE advertising sequence in
+  [`esp_ble.c`](../Application/Src/esp_ble.c). It probes with `AT` every 2 seconds
+  and posts communication status through `UserInterfaceQueue`. A failed command
+  triggers another reset on the next iteration. This status indicates ESP-AT
+  communication, not a Wi-Fi or internet connection.
+- [`esp_at.c`](../Application/Src/esp_at.c) receives one byte per interrupt into
+  a static 512-byte ring buffer. Only `EspAT` transmits and parses complete
+  response lines: `OK`, `ERROR`, `FAIL`, `busy...`, and reset's `ready`.
+  Commands wait up to 2 seconds (10 seconds for reboot), yielding between reads.
+  UART errors and buffer overflow fail the current command. There are no extra
+  UART worker tasks or dynamic allocations. Wi-Fi settings are left as saved;
+  no credentials, automatic Wi-Fi join, or factory restore are configured.
+  The module must run official ESP-AT firmware at 115200 baud.
 - SPI1 TX: DMA2 Stream 5 / Channel 3, memory-to-peripheral, normal mode,
   byte alignment, memory increment on, peripheral increment off, FIFO off,
   low DMA priority. DMA IRQ priority **5**, subpriority **0**.
@@ -71,4 +75,4 @@ not been verified on hardware.
 
 References: [LVGL DMA driver contract](https://lvgl.io/docs/open/integration/external_display_controllers/gen_mipi#usage),
 [flush-wait callback](https://lvgl.io/docs/open/main-modules/display/setup#flush-wait-callback),
-[LwESP documentation](https://docs.majerle.eu/projects/lwesp/en/latest/).
+[ESP-AT basic commands](https://docs.espressif.com/projects/esp-at/en/latest/esp32c6/AT_Command_Set/Basic_AT_Commands.html).

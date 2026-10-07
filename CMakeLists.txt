@@ -65,23 +65,6 @@ target_include_directories(minimp3
         "${minimp3_SOURCE_DIR}"
 )
 
-# LwESP core and its CMSIS-RTOS2 port; optional apps are not built.
-FetchContent_Declare(
-    lwesp
-    GIT_REPOSITORY https://github.com/MaJerle/lwesp.git
-    GIT_TAG 93c630ea86c360345e50aee94054a9b9c2dabf2c
-    GIT_SHALLOW TRUE
-    SOURCE_SUBDIR lwesp
-)
-set(LWESP_SYS_PORT cmsis_os)
-set(LWESP_OPTS_FILE "${CMAKE_CURRENT_SOURCE_DIR}/Application/Inc/lwesp_opts.h")
-FetchContent_MakeAvailable(lwesp)
-target_include_directories(lwesp BEFORE PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/Application/Inc/lwesp_port"
-)
-target_link_libraries(lwesp PRIVATE stm32cubemx)
-set_target_properties(lwesp_api lwesp_apps PROPERTIES EXCLUDE_FROM_ALL TRUE)
-
 # Pick up application sources added to this directory on the next CMake build.
 file(GLOB APPLICATION_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/Application/Src/*.c"
@@ -100,7 +83,6 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
     stm32cubemx
     lvgl::lvgl
     minimp3::minimp3
-    lwesp
 )
 
 # Produce the formats accepted by STM32CubeProgrammer alongside the ELF.

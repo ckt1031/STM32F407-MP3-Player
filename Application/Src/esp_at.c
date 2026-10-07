@@ -1,105 +1,139 @@
 #include "esp_at.h"
 #include "esp_ble.h"
 
+#include "FreeRTOS.h"
 #include "cmsis_os2.h"
-#include "lwesp/lwesp.h"
-#include "lwesp/lwesp_input.h"
-#include "lwesp/lwesp_mem.h"
 #include "main.h"
-#include "system/lwesp_ll.h"
+#include "task.h"
 #include "ui_status.h"
-#include <stdbool.h>
 #include <stdio.h>
+#include <string.h>
 
-/*
- * LwESP handles AT commands and responses, but needs a board-specific UART port.
- * The functions below connect it to CubeMX's USART2 using HAL callbacks.
- * esp_at_run() contains the application's initialization and status loop.
- */
 extern UART_HandleTypeDef huart2;
-/* HAL writes each received byte here before calling RxCpltCallback. */
-static uint8_t rx_byte;
 
-/* Arm one-byte reception. HAL must be rearmed after every completed receive. */
+/* The ISR writes bytes; only EspAT reads them and sends commands. No heap or
+ * worker tasks are needed. Keep receiving during TX so command echoes are safe.
+ */
+static uint8_t rx_byte;
+static volatile uint8_t rx_buffer[512];
+static volatile uint16_t rx_head;
+static volatile uint16_t rx_tail;
+static volatile bool rx_failed;
+
 static void start_receive(void) {
   if (HAL_UART_Receive_IT(&huart2, &rx_byte, 1U) != HAL_OK) {
     Error_Handler();
   }
 }
 
-/* LwESP calls this from a task to transmit commands and data. */
-static size_t send_data(const void *data, size_t length) {
-  /* A zero-length call requests a flush; blocking HAL TX is already complete. */
-  if (length == 0U) {
-    return 0U;
-  }
-  /* HAL accepts a 16-bit length. Report failed transfers as zero bytes sent. */
-  if (length > UINT16_MAX ||
-      HAL_UART_Transmit(&huart2, (uint8_t *)data, (uint16_t)length, 1000U) !=
-          HAL_OK) {
-    return 0U;
-  }
-  return length;
-}
-
-/* Required LwESP hook: supply its transmit function and check the baud rate. */
-lwespr_t lwesp_ll_init(lwesp_ll_t *ll) {
-  /* USART2 is configured by CubeMX; this application keeps 115200 baud. */
-  ll->send_fn = send_data;
-  return ll->uart.baudrate == huart2.Init.BaudRate ? lwespOK : lwespERR;
-}
-
-/* Required LwESP hook: stop reception when the UART port is released. */
-lwespr_t lwesp_ll_deinit(lwesp_ll_t *ll) {
-  (void)ll;
-  return HAL_UART_AbortReceive_IT(&huart2) == HAL_OK ? lwespOK : lwespERR;
-}
-
-/* Runs in the USART2 ISR: queue the byte, then receive the next one. */
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *uart) {
   if (uart == &huart2) {
-    /* LwESP buffers bytes and wakes its parser; parsing runs in a task. */
-    (void)lwesp_input(&rx_byte, 1U);
+    uint16_t next = (rx_head + 1U) % sizeof(rx_buffer);
+    if (next == rx_tail) {
+      rx_failed = true;
+    } else {
+      rx_buffer[rx_head] = rx_byte;
+      rx_head = next;
+    }
     start_receive();
   }
 }
 
-/* Restart reception if a UART error stopped it; leave an active receive alone. */
 void HAL_UART_ErrorCallback(UART_HandleTypeDef *uart) {
-  if (uart == &huart2 && uart->RxState == HAL_UART_STATE_READY) {
-    start_receive();
+  if (uart == &huart2) {
+    rx_failed = true;
+    if (uart->RxState == HAL_UART_STATE_READY) {
+      start_receive();
+    }
   }
+}
+
+static bool wait_response(const char *expected, uint32_t timeout_ms) {
+  char line[128];
+  size_t length = 0U;
+  bool line_overflow = false;
+  uint32_t started = HAL_GetTick();
+
+  while ((uint32_t)(HAL_GetTick() - started) < timeout_ms) {
+    if (rx_failed) {
+      printf("ESP-AT: UART error or RX buffer full\r\n");
+      return false;
+    }
+    if (rx_tail == rx_head) {
+      osDelay(1U);
+      continue;
+    }
+    char byte = (char)rx_buffer[rx_tail];
+    rx_tail = (rx_tail + 1U) % sizeof(rx_buffer);
+    if (byte == '\r') {
+      continue;
+    }
+    if (byte != '\n') {
+      if (length < sizeof(line) - 1U) {
+        line[length++] = byte;
+      } else {
+        line_overflow = true;
+      }
+      continue;
+    }
+    line[length] = '\0';
+    /* Match complete lines, never an OK substring in an echo or notification.
+     * Ignore boot banners, command echoes, and unrelated module messages. */
+    if (!line_overflow) {
+      if (strcmp(line, expected) == 0) {
+        return !rx_failed;
+      }
+      if (strcmp(line, "ERROR") == 0 || strcmp(line, "FAIL") == 0 ||
+          strncmp(line, "busy", 4U) == 0 || strcmp(line, "ready") == 0) {
+        printf("ESP-AT: %s\r\n", line);
+        return false;
+      }
+    }
+    length = 0U;
+    line_overflow = false;
+  }
+  printf("ESP-AT: timeout waiting for %s\r\n", expected);
+  return false;
+}
+
+static bool send_command(const char *command, const char *expected,
+                         uint32_t timeout_ms) {
+  size_t length = strlen(command);
+  if (length > UINT16_MAX) {
+    return false;
+  }
+  /* Discard old notifications/errors before starting a new transaction.
+   * Only these shared indices/flag are touched with interrupts masked. */
+  taskENTER_CRITICAL();
+  rx_tail = rx_head;
+  rx_failed = false;
+  taskEXIT_CRITICAL();
+
+  HAL_StatusTypeDef status =
+      HAL_UART_Transmit(&huart2, (uint8_t *)command, (uint16_t)length, 1000U);
+  bool ok = status == HAL_OK && wait_response(expected, timeout_ms);
+  printf("ESP-AT: %.*s -> %s\r\n", (int)length - 2, command,
+         ok ? "OK" : "FAILED");
+  return ok;
+}
+
+bool esp_at_command(const char *command) {
+  return send_command(command, "OK", 2000U);
 }
 
 void esp_at_run(void) {
-  /* A separate, word-aligned 4 KB pool for LwESP's internal allocations. */
-  static uint32_t memory[1024];
-  const lwesp_mem_region_t region = {memory, sizeof(memory)};
-  /* Tracks successful module setup/communication, not Wi-Fi association. */
   bool ready = false;
-
-  /* Initialize once. LwESP creates its own command and response worker tasks.
-   * Automatic reset is disabled in lwesp_opts.h so RX starts before commands. */
-  if (!lwesp_mem_assignmemory(&region, 1U) || lwesp_init(NULL, 1U) != lwespOK) {
-    Error_Handler();
-  }
   start_receive();
 
   for (;;) {
-    lwesp_mode_t mode;
-    /* First connection or a failed probe: reset, configure ESP-AT, and advertise.
-     * Otherwise query Wi-Fi mode as a harmless communication check.
-     * NULL arguments omit command callbacks; 1U waits for the result. */
     if (ready) {
-      ready = lwesp_get_wifi_mode(&mode, NULL, NULL, 1U) == lwespOK;
+      ready = esp_at_command("AT\r\n");
     } else {
-      lwespr_t result = lwesp_reset(NULL, NULL, 1U);
-      printf("ESP-AT: reset/setup -> %s (%d)\r\n",
-             result == lwespOK ? "OK" : result == lwespTIMEOUT ? "TIMEOUT" : "ERROR",
-             (int)result);
-      ready = result == lwespOK && esp_ble_start_advertising();
+      /* Reset acknowledges with OK before rebooting; wait for ready instead.
+       * No implicit Wi-Fi configuration, credentials, or factory restore. */
+      ready = send_command("AT+RST\r\n", "ready", 10000U) &&
+              esp_at_command("ATE0\r\n") && esp_ble_start_advertising();
     }
-    /* Send the result to the UI task, which owns LVGL and the display. */
     ui_post_esp_connection_status(ready);
     osDelay(2000U);
   }

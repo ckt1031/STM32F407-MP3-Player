@@ -3,7 +3,8 @@
 
 #include <stdbool.h>
 
-/* Start the BLE server and advertise its name. Call after a successful reset. */
+/* Start the BLE server and advertise its name. Call after a successful reset.
+ */
 bool esp_ble_start_advertising(void);
 
 #endif

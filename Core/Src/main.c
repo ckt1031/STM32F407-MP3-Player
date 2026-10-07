@@ -606,7 +606,8 @@ void AudioTask(void *argument) {
 
 /* USER CODE BEGIN Header_EspAtTask */
 /**
- * @brief Runs LwESP and posts module communication status to the UI queue.
+ * @brief Runs ESP-AT UART commands and posts module communication status to the
+ * UI queue.
  */
 /* USER CODE END Header_EspAtTask */
 void EspAtTask(void *argument) {
