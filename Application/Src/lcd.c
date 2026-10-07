@@ -22,6 +22,7 @@ _Alignas(LV_DRAW_BUF_ALIGN) static uint8_t
 static osSemaphoreId_t lcd_dma_done;
 static bool lcd_dma_pending;
 static volatile HAL_StatusTypeDef lcd_dma_status;
+static lv_obj_t *connection_label;
 
 // SPI handle for the LCD.
 // This is used to send commands and pixel data to the display.
@@ -212,13 +213,23 @@ void lcd_lvgl_init(void) {
                          LV_DISPLAY_RENDER_MODE_PARTIAL);
   lv_display_set_flush_wait_cb(display, lcd_flush_wait);
 
-  // Add testing word
-  // https://lvgl.io/docs/open/widgets/label
-  lv_obj_t *label = lv_label_create(lv_scr_act());
-  lv_label_set_text(label, "Cool Music Player");
-  lv_obj_set_pos(label, 8, 8);
+  lv_obj_t *title_label = lv_label_create(lv_scr_act());
+  lv_label_set_text(title_label, "Cool Music Player");
+  lv_obj_set_pos(title_label, 8, 8);
+
+  connection_label = lv_label_create(lv_scr_act());
+  lv_label_set_text(connection_label, "ESP32-C6 Connection: FAILED");
+  lv_obj_set_pos(connection_label, 8, 32);
 
   printf("Created LVGL display\r\n");
+}
+
+void lcd_set_esp_connection_status(bool connected) {
+  if (connection_label != NULL) {
+    lv_label_set_text(connection_label, connected
+                                            ? "ESP32-C6 Connection: OK"
+                                            : "ESP32-C6 Connection: FAILED");
+  }
 }
 
 // https://lvgl.io/docs/open/integration/overview#operating-systems-and-threads

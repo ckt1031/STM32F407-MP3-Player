@@ -19,6 +19,7 @@ regenerate peripheral settings through CubeMX. Wiring: [`PINS.md`](PINS.md).
 | SDIO / FatFs | Four data pins, rising clock edge, clock bypass and power-save off, hardware flow control off, `ClockDiv=118`. SD initialization starts in 1-bit mode and switches to 4-bit mode after card setup. FatFs mutexes are enabled. | SD card and FAT filesystem. |
 | I2S2 (SPI2) | Master transmit, Philips standard, 16-bit data, 48 kHz requested, MCLK off, low polarity, PLLI2S clock, full duplex off. CubeMX reports 47.619 kHz. | MAX98357A audio output. |
 | UART4 | Asynchronous TX/RX, 115200 baud, 8-N-1, no hardware flow control, oversampling 16. | Serial console and diagnostics. |
+| USART2 | Asynchronous TX/RX, 115200 baud, 8-N-1, no hardware flow control, oversampling 16. | ESP32-C6 ESP-AT command interface. |
 | TIM4 | PB6/PB7 have internal pull-ups and TIM4 alternate functions assigned in the `.ioc`; TIM4 is not initialized or started. | Rotary encoder quadrature inputs (A/B). |
 | Display GPIO | PB0 (CS) and PB1 (DC) are push-pull outputs at very high speed with no pulls; CS starts low and DC starts high. PB10 (RESET) is a high-speed push-pull output with a pull-up and starts low. | ILI9341 control signals. |
 | Button GPIO | PE0–PE3 have pull-ups and interrupts on both rising and falling edges, with interrupt priority 5. | Play, speed, previous, and next buttons; application actions are not implemented. |
@@ -26,9 +27,9 @@ regenerate peripheral settings through CubeMX. Wiring: [`PINS.md`](PINS.md).
 
 ## FreeRTOS and DMA
 
-- CMSIS-RTOS2 / FreeRTOS: 1 kHz SysTick; `mainAppTask` uses normal priority
-  and a 4 KB stack. Generated peripheral setup runs before the scheduler;
-  `app_run()` initializes the LCD, then runs its LVGL loop.
+- CMSIS-RTOS2 / FreeRTOS: 1 kHz SysTick. `UserInterface` runs LVGL and applies
+  queued status updates; `EspAT` probes USART2 every 2 seconds and posts status
+  changes through `UserInterfaceQueue`.
 - SPI1 TX: DMA2 Stream 5 / Channel 3, memory-to-peripheral, normal mode,
   byte alignment, memory increment on, peripheral increment off, FIFO off,
   low DMA priority. DMA IRQ priority **5**, subpriority **0**.
@@ -38,8 +39,8 @@ regenerate peripheral settings through CubeMX. Wiring: [`PINS.md`](PINS.md).
 ## LCD application
 
 [`lcd.c`](../Application/Src/lcd.c) drives a **240 × 320 ILI9341** and shows
-`Hello, LVGL!`. [`lv_conf.h`](../lv_conf.h) selects `LV_OS_FREERTOS` and a
-32 KB LVGL heap.
+the player title with the ESP32-C6 ESP-AT response status below it.
+[`lv_conf.h`](../lv_conf.h) selects `LV_OS_FREERTOS` and a 32 KB LVGL heap.
 
 - Two aligned RGB565 buffers: **20 rows / 9,600 bytes each**, partial rendering.
 - Commands use polling; pixels use DMA with RGB565 byte swapping and the full

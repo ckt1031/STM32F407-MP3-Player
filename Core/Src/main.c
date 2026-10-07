@@ -25,7 +25,10 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "app.h"
+#include "esp_at.h"
 #include "lcd.h"
+#include "ui_status.h"
+#include <stdbool.h>
 
 /* USER CODE END Includes */
 
@@ -80,6 +83,17 @@ const osThreadAttr_t Audio_attributes = {
     .stack_size = 6144 * 4,
     .priority = (osPriority_t)osPriorityHigh,
 };
+/* Definitions for EspAT */
+osThreadId_t EspATHandle;
+const osThreadAttr_t EspAT_attributes = {
+    .name = "EspAT",
+    .stack_size = 512 * 4,
+    .priority = (osPriority_t)osPriorityNormal,
+};
+/* Definitions for UserInterfaceQueue */
+osMessageQueueId_t UserInterfaceQueueHandle;
+const osMessageQueueAttr_t UserInterfaceQueue_attributes = {
+    .name = "UserInterfaceQueue"};
 /* USER CODE BEGIN PV */
 
 /* USER CODE END PV */
@@ -99,6 +113,7 @@ void StorageTask(void *argument);
 void AudioTask(void *argument);
 
 /* USER CODE BEGIN PFP */
+void EspAtTask(void *argument);
 
 /* USER CODE END PFP */
 
@@ -164,6 +179,11 @@ int main(void) {
   /* start timers, add new ones, ... */
   /* USER CODE END RTOS_TIMERS */
 
+  /* Create the queue(s) */
+  /* creation of UserInterfaceQueue */
+  UserInterfaceQueueHandle =
+      osMessageQueueNew(16, sizeof(uint16_t), &UserInterfaceQueue_attributes);
+
   /* USER CODE BEGIN RTOS_QUEUES */
   /* add queues, ... */
   /* USER CODE END RTOS_QUEUES */
@@ -178,6 +198,9 @@ int main(void) {
 
   /* creation of Audio */
   AudioHandle = osThreadNew(AudioTask, NULL, &Audio_attributes);
+
+  /* creation of EspAT */
+  EspATHandle = osThreadNew(EspAtTask, NULL, &EspAT_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
@@ -541,8 +564,10 @@ static void MX_GPIO_Init(void) {
 /* USER CODE END Header_UserInterfaceTask */
 void UserInterfaceTask(void *argument) {
   /* USER CODE BEGIN 5 */
+  (void)argument;
   lcd_lvgl_init();
   for (;;) {
+    ui_process_messages();
     lcd_lvgl_loop();
   }
   /* USER CODE END 5 */
@@ -578,6 +603,30 @@ void AudioTask(void *argument) {
     osDelay(1);
   }
   /* USER CODE END AudioTask */
+}
+
+/* USER CODE BEGIN Header_EspAtTask */
+/**
+ * @brief Polls the ESP-AT module and posts connection changes to the UI
+ * queue.
+ */
+/* USER CODE END Header_EspAtTask */
+void EspAtTask(void *argument) {
+  /* USER CODE BEGIN EspAtTask */
+  bool previous_status = false;
+  bool have_status = false;
+
+  (void)argument;
+  for (;;) {
+    bool connected = esp_at_check_connection();
+    if (!have_status || connected != previous_status) {
+      ui_post_esp_connection_status(connected);
+      previous_status = connected;
+      have_status = true;
+    }
+    osDelay(2000U);
+  }
+  /* USER CODE END EspAtTask */
 }
 
 /**
