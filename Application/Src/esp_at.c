@@ -1,4 +1,5 @@
 #include "esp_at.h"
+#include "esp_ble.h"
 
 #include "cmsis_os2.h"
 #include "lwesp/lwesp.h"
@@ -8,6 +9,7 @@
 #include "system/lwesp_ll.h"
 #include "ui_status.h"
 #include <stdbool.h>
+#include <stdio.h>
 
 /*
  * LwESP handles AT commands and responses, but needs a board-specific UART port.
@@ -85,11 +87,18 @@ void esp_at_run(void) {
 
   for (;;) {
     lwesp_mode_t mode;
-    /* First connection or a failed probe: reset, identify, and configure ESP-AT.
+    /* First connection or a failed probe: reset, configure ESP-AT, and advertise.
      * Otherwise query Wi-Fi mode as a harmless communication check.
      * NULL arguments omit command callbacks; 1U waits for the result. */
-    ready = (ready ? lwesp_get_wifi_mode(&mode, NULL, NULL, 1U)
-                   : lwesp_reset(NULL, NULL, 1U)) == lwespOK;
+    if (ready) {
+      ready = lwesp_get_wifi_mode(&mode, NULL, NULL, 1U) == lwespOK;
+    } else {
+      lwespr_t result = lwesp_reset(NULL, NULL, 1U);
+      printf("ESP-AT: reset/setup -> %s (%d)\r\n",
+             result == lwespOK ? "OK" : result == lwespTIMEOUT ? "TIMEOUT" : "ERROR",
+             (int)result);
+      ready = result == lwespOK && esp_ble_start_advertising();
+    }
     /* Send the result to the UI task, which owns LVGL and the display. */
     ui_post_esp_connection_status(ready);
     osDelay(2000U);
