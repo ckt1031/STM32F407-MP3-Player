@@ -110,6 +110,7 @@ static void MX_USART2_UART_Init(void);
 void UserInterfaceTask(void *argument);
 void StorageTask(void *argument);
 void AudioTask(void *argument);
+void EspAtTask(void *argument);
 
 /* USER CODE BEGIN PFP */
 void EspAtTask(void *argument);

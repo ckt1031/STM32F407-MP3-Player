@@ -30,6 +30,15 @@ cmake --preset Debug
 cmake --build --preset Debug
 ```
 
+Generate a local STM32CubeMX command script from the project root:
+
+```bash
+python scripts/generate-cubemx-script.py
+```
+
+This writes the ignored `cube32-script.txt` with the local path to
+`ELEC3300-Project.ioc`; the generator works on Windows and macOS.
+
 UART Communication:
 
 ```bash

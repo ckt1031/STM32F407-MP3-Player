@@ -16,3 +16,10 @@ run = [
     "clang-format -i Core/Src/*.c Core/Inc/*.h",
     "clang-format -i Application/Src/*.c Application/Inc/*.h",
 ]
+
+[tasks.cubemx-generate]
+run = """
+/Applications/STMicroelectronics/STM32CubeMX.app/Contents/MacOs/STM32CubeMX -q "$MISE_ORIGINAL_CWD/cube32-script.txt"
+clang-format -i Core/Src/*.c Core/Inc/*.h
+"""
+dir = "{{cwd}}"
