@@ -6,70 +6,89 @@ on:
 
 permissions:
   contents: read
+  actions: write
 
 jobs:
   build:
-    name: Build STM32 firmware
+    name: Build STM32 firmware (${{ matrix.config }})
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        config: [Debug, Release]
+
+    env:
+      CCACHE_DIR: ~/.cache/ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
 
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
 
-      - name: Cache APT archives
-        uses: actions/cache@v6
+      - name: Restore FetchContent sources
+        uses: actions/cache@v4
         with:
-          path: ${{ runner.temp }}/apt-cache
-          key: ${{ runner.os }}-apt-${{ hashFiles('.github/workflows/firmware.yml') }}
+          path: build/_fc/${{ matrix.config }}
+          key: fetchcontent-${{ runner.os }}-${{ matrix.config }}-${{ hashFiles('CMakeLists.txt', 'CMakePresets.json', 'cmake/**/*.cmake') }}
           restore-keys: |
-            ${{ runner.os }}-apt-
+            fetchcontent-${{ runner.os }}-${{ matrix.config }}-
+
+      - name: Restore ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-${{ runner.os }}-${{ matrix.config }}-${{ github.run_id }}
+          restore-keys: |
+            ccache-${{ runner.os }}-${{ matrix.config }}-
+            ccache-${{ runner.os }}-
 
       - name: Install ARM GNU tooling
         run: |
-          mkdir -p "$RUNNER_TEMP/apt-cache/archives/partial"
-          echo "Dir::Cache::archives \"$RUNNER_TEMP/apt-cache/archives\";" \
-            | sudo tee /etc/apt/apt.conf.d/99github-actions-cache >/dev/null
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
             binutils-arm-none-eabi \
+            ccache \
             cmake \
             gcc-arm-none-eabi \
             libnewlib-arm-none-eabi \
             ninja-build
+          ccache --max-size=500M
+          ccache --set-config=compression=true
 
       - name: Show tool versions
         run: |
           cmake --version
           ninja --version
           arm-none-eabi-gcc --version
+          ccache --version
+          ccache --show-stats
           printf '#include <stdio.h>\n' \
             | arm-none-eabi-gcc -E -x c -o /dev/null -
 
-      - name: Configure and build Debug
+      - name: Configure and build ${{ matrix.config }}
         run: |
-          cmake --preset Debug
-          cmake --build --preset Debug --parallel
-
-      - name: Configure and build Release
-        run: |
-          cmake --preset Release
-          cmake --build --preset Release --parallel
+          cmake --preset ${{ matrix.config }} \
+            -D "FETCHCONTENT_BASE_DIR=$GITHUB_WORKSPACE/build/_fc/${{ matrix.config }}" \
+            -D CMAKE_C_COMPILER_LAUNCHER=ccache \
+            -D CMAKE_ASM_COMPILER_LAUNCHER=ccache \
+            -D CMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build --preset ${{ matrix.config }} --parallel
+          ccache --show-stats
 
       - name: Check firmware outputs
         run: |
-          for config in Debug Release; do
-            arm-none-eabi-size "build/$config/ELEC3300-Project.elf"
-            test -s "build/$config/ELEC3300-Project.elf"
-            test -s "build/$config/ELEC3300-Project.hex"
-            test -s "build/$config/ELEC3300-Project.bin"
-          done
+          arm-none-eabi-size "build/${{ matrix.config }}/ELEC3300-Project.elf"
+          test -s "build/${{ matrix.config }}/ELEC3300-Project.elf"
+          test -s "build/${{ matrix.config }}/ELEC3300-Project.hex"
+          test -s "build/${{ matrix.config }}/ELEC3300-Project.bin"
 
       - name: Check patch whitespace
+        if: matrix.config == 'Debug'
         run: git diff --check
 
-      - name: Prepare APT cache for saving
+      - name: Save ccache
         if: always()
-        run: |
-          if [ -d "$RUNNER_TEMP/apt-cache" ]; then
-            sudo chown -R "$(id -u):$(id -g)" "$RUNNER_TEMP/apt-cache"
-          fi
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-${{ runner.os }}-${{ matrix.config }}-${{ github.run_id }}
