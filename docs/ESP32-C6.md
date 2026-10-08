@@ -4,6 +4,9 @@ The STM32F407 controls the ESP32-C6 over USART2 using Espressif ESP-AT
 firmware. UART: **115200 baud, 8-N-1**. Connect STM32 PA2 to ESP RX, PA3 to
 ESP TX, and join grounds. See [`PINS.md`](PINS.md).
 
+ESP-AT custom repository: https://github.com/ckt1031/esp-at/tree/product/v4.2.0.0
+Branch: `product/v4.2.0.0` (ESP32-C6 support).
+
 ## Commands
 
 On startup, the STM32 sends these CRLF-terminated commands. The comments explain
@@ -30,6 +33,8 @@ AT+BLEADVSTART
 checks the module with `AT` every two seconds.
 
 ## GATT
+
+CSV file ref: https://github.com/ckt1031/esp-at/blob/product/v4.2.0.0/components/customized_partitions/raw_data/ble_data/gatts_data.csv
 
 ESP-AT creates its configured GATT table in server mode. Query it with:
 
