@@ -45,6 +45,11 @@ socket. No jumper wiring is needed for that slot.
 | PC12 | SDIO_CK | Clock. |
 | PD2 | SDIO_CMD | Command. |
 
+The socket's CD contact is marked not connected in the schematic. PF1 is assigned
+in CubeMX as a software-only FatFs detect placeholder; its internal pull-down
+makes the driver always report “card present.” PF1 is **not wired to the socket's
+CD contact**, so this configuration does not detect card insertion or removal.
+
 ## Wiring notes
 
 - The LCD and **XPT2046** share SPI1. Keep each device's CS inactive while using
