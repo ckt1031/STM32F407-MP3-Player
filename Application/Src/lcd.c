@@ -9,7 +9,7 @@
 
 #define LCD_H_RES 240
 #define LCD_V_RES 320
-#define LCD_DRAW_LINES 20
+#define LCD_DRAW_LINES 10
 #define BUS_SPI1_POLL_TIMEOUT 0x1000U
 #define LCD_DMA_TIMEOUT_MS 1000U
 

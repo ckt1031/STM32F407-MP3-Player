@@ -79,7 +79,7 @@ const osThreadAttr_t Storage_attributes = {
 osThreadId_t AudioHandle;
 const osThreadAttr_t Audio_attributes = {
     .name = "Audio",
-    .stack_size = 6144 * 4,
+    .stack_size = 2048 * 4,
     .priority = (osPriority_t)osPriorityHigh,
 };
 /* Definitions for EspAT */
