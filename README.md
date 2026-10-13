@@ -16,7 +16,8 @@ ARM GNU toolchain (`arm-none-eabi-gcc`) using the checked-in CMake presets.
 Each build produces an ELF, Intel HEX, and raw binary image.
 
 A separate job builds the ESP32-S3 Arduino firmware with PlatformIO and checks
-its ELF and binary outputs. Run the same build locally with:
+its ELF and binary outputs only when files under `ESP32-S3/` change.
+Run the same build locally with:
 
 ```bash
 pio run --project-dir ESP32-S3

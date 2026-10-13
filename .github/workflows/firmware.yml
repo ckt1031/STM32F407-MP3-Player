@@ -10,8 +10,32 @@ permissions:
   actions: write
 
 jobs:
+  changes:
+    name: Check ESP32-S3 changes
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      esp32: ${{ steps.filter.outputs.esp32 }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Detect ESP32-S3 changes
+        id: filter
+        uses: dorny/paths-filter@v4
+        with:
+          base: ${{ github.ref }}
+          filters: |
+            esp32:
+              - 'ESP32-S3/**'
+
   build-esp32:
     name: Build ESP32-S3 Arduino firmware (PlatformIO)
+    needs: changes
+    if: needs.changes.outputs.esp32 == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
