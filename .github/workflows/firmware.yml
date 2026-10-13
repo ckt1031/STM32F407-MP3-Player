@@ -12,6 +12,7 @@ jobs:
   build-esp32:
     name: Build ESP32-S3 Arduino firmware (PlatformIO)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
 
