@@ -15,6 +15,13 @@ The GitHub Actions workflow builds both Debug and Release firmware with the
 ARM GNU toolchain (`arm-none-eabi-gcc`) using the checked-in CMake presets.
 Each build produces an ELF, Intel HEX, and raw binary image.
 
+A separate job builds the ESP32-S3 Arduino firmware with PlatformIO and checks
+its ELF and binary outputs. Run the same build locally with:
+
+```bash
+pio run --project-dir ESP32-S3
+```
+
 On the first configure, CMake downloads pinned revisions of LVGL and minimp3
 into the build directory's `_deps` folder. FatFs is supplied by the CubeMX
 generated project files.
