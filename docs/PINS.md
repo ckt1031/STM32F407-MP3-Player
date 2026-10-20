@@ -8,8 +8,8 @@ that still need CubeMX configuration. See [`CONFIG.md`](CONFIG.md) for settings.
 | --- | --- | --- |
 | PA0 | UART4_TX | USB-to-serial adapter RX. |
 | PA1 | UART4_RX | USB-to-serial adapter TX. |
-| PA2 | USART2_TX | **ESP32-C6** UART RX (GPIO6 on the discussed AT build). |
-| PA3 | USART2_RX | **ESP32-C6** UART TX (GPIO7 on the discussed AT build). |
+| PA2 | USART2_TX | USART2 serial interface TX. |
+| PA3 | USART2_RX | USART2 serial interface RX. |
 | PA5 | SPI1_SCK | LCD SCK and **XPT2046** T_CLK†. |
 | PA6 | SPI1_MISO | **XPT2046** T_DO†. |
 | PA7 | SPI1_MOSI | LCD MOSI and **XPT2046** T_DIN†. |
@@ -58,8 +58,7 @@ CD contact**, so this configuration does not detect card insertion or removal.
   Both then play the same audio. Leave **PCM5102A** SCK unconnected if supported by
   the breakout. Check its supply requirements. Line out needs an amplifier or
   powered speaker.
-- **ESP32-C6** UART pin numbers depend on the board and AT firmware. Connect grounds
-  and verify its configured UART pins. PA0/PA1 remain the debug UART.
+- PA2/PA3 remain configured for USART2. PA0/PA1 remain the debug UART.
 - Buttons PE0–PE3 use pull-ups and interrupts on both edges. EC11: C → GND,
   A → PB6, B → PB7. TIM4 is not started. Button actions are unimplemented.
 - All modules need common ground. LCD supply/backlight and module supply ranges

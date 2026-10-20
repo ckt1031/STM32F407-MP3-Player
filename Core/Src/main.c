@@ -25,9 +25,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "app.h"
-#include "esp_at.h"
 #include "lcd.h"
-#include "ui_status.h"
 
 /* USER CODE END Includes */
 
@@ -82,17 +80,6 @@ const osThreadAttr_t Audio_attributes = {
     .stack_size = 2048 * 4,
     .priority = (osPriority_t)osPriorityHigh,
 };
-/* Definitions for EspAT */
-osThreadId_t EspATHandle;
-const osThreadAttr_t EspAT_attributes = {
-    .name = "EspAT",
-    .stack_size = 512 * 4,
-    .priority = (osPriority_t)osPriorityNormal,
-};
-/* Definitions for UserInterfaceQueue */
-osMessageQueueId_t UserInterfaceQueueHandle;
-const osMessageQueueAttr_t UserInterfaceQueue_attributes = {
-    .name = "UserInterfaceQueue"};
 /* USER CODE BEGIN PV */
 
 /* USER CODE END PV */
@@ -110,11 +97,8 @@ static void MX_USART2_UART_Init(void);
 void UserInterfaceTask(void *argument);
 void StorageTask(void *argument);
 void AudioTask(void *argument);
-void EspAtTask(void *argument);
 
 /* USER CODE BEGIN PFP */
-void EspAtTask(void *argument);
-
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -179,11 +163,6 @@ int main(void) {
   /* start timers, add new ones, ... */
   /* USER CODE END RTOS_TIMERS */
 
-  /* Create the queue(s) */
-  /* creation of UserInterfaceQueue */
-  UserInterfaceQueueHandle =
-      osMessageQueueNew(16, sizeof(uint16_t), &UserInterfaceQueue_attributes);
-
   /* USER CODE BEGIN RTOS_QUEUES */
   /* add queues, ... */
   /* USER CODE END RTOS_QUEUES */
@@ -198,9 +177,6 @@ int main(void) {
 
   /* creation of Audio */
   AudioHandle = osThreadNew(AudioTask, NULL, &Audio_attributes);
-
-  /* creation of EspAT */
-  EspATHandle = osThreadNew(EspAtTask, NULL, &EspAT_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
@@ -574,7 +550,6 @@ void UserInterfaceTask(void *argument) {
   (void)argument;
   lcd_lvgl_init();
   for (;;) {
-    ui_process_messages();
     lcd_lvgl_loop();
   }
   /* USER CODE END 5 */
@@ -610,19 +585,6 @@ void AudioTask(void *argument) {
     osDelay(1);
   }
   /* USER CODE END AudioTask */
-}
-
-/* USER CODE BEGIN Header_EspAtTask */
-/**
- * @brief Runs ESP-AT UART commands and posts module communication status to the
- * UI queue.
- */
-/* USER CODE END Header_EspAtTask */
-void EspAtTask(void *argument) {
-  /* USER CODE BEGIN EspAtTask */
-  (void)argument;
-  esp_at_run();
-  /* USER CODE END EspAtTask */
 }
 
 /**
