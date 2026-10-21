@@ -1,0 +1,7 @@
+(sym_lib_table (version 7)
+ (lib (name "ELEC3300") (type "KiCad") (uri "${KIPRJMOD}/../../docs/symbols/ELEC3300.kicad_sym") (options "") (descr "ELEC3300 project symbols"))
+ (lib (name "ELEC3300_PCM5102") (type "KiCad") (uri "${KIPRJMOD}/../../docs/symbols/ELEC3300_PCM5102.kicad_sym") (options "") (descr "ELEC3300 project symbols"))
+ (lib (name "ELEC3300_TPA6132") (type "KiCad") (uri "${KIPRJMOD}/../../docs/symbols/ELEC3300_TPA6132.kicad_sym") (options "") (descr "ELEC3300 project symbols"))
+ (lib (name "ELEC3300_E11") (type "KiCad") (uri "${KIPRJMOD}/../../docs/symbols/ELEC3300_E11.kicad_sym") (options "") (descr "ELEC3300 project symbols"))
+ (lib (name "Espressif") (type "KiCad") (uri "${KIPRJMOD}/../../docs/symbols/Espressif.kicad_sym") (options "") (descr "Imported Espressif symbols"))
+)

@@ -6,10 +6,10 @@ that still need CubeMX configuration. See [`CONFIG.md`](CONFIG.md) for settings.
 
 | STM32 pin | Signal | Use |
 | --- | --- | --- |
-| PA0 | UART4_TX | USB-to-serial adapter RX. |
-| PA1 | UART4_RX | USB-to-serial adapter TX. |
-| PA2 | USART2_TX | USART2 serial interface TX. |
-| PA3 | USART2_RX | USART2 serial interface RX. |
+| PA0 | UART4_TX | Debug UART TX; no carrier PCB debug header. |
+| PA1 | UART4_RX | Debug UART RX; no carrier PCB debug header. |
+| PA2 | USART2_TX | ESP32-S3 GPIO6, configured as UART RX. |
+| PA3 | USART2_RX | ESP32-S3 GPIO7, configured as UART TX. |
 | PA5 | SPI1_SCK | LCD SCK and **XPT2046** T_CLK†. |
 | PA6 | SPI1_MISO | **XPT2046** T_DO†. |
 | PA7 | SPI1_MOSI | LCD MOSI and **XPT2046** T_DIN†. |
@@ -55,10 +55,16 @@ CD contact**, so this configuration does not detect card insertion or removal.
 - The LCD and **XPT2046** share SPI1. Keep each device's CS inactive while using
   the other. PA15 and PE6 need CubeMX setup. SPI mode and clock must suit both.
 - The **PCM5102A** and **MAX98357A** are I2S receivers and can share PB12/PB13/PB15.
-  Both then play the same audio. Leave **PCM5102A** SCK unconnected if supported by
-  the breakout. Check its supply requirements. Line out needs an amplifier or
-  powered speaker.
-- PA2/PA3 remain configured for USART2. PA0/PA1 remain the debug UART.
+  Both then play the same audio. The KiCad carrier connects the GY-PCM5102A
+  module's SCK to GND for three-wire I2S, VIN to +5V, and both AGND pads to GND.
+  Set the module straps to FMT=L, DEMP=L, FLT=L, XSMT=H. Its L/R line outputs feed
+  the TPA6132 module, powered from +3.3V, which drives the headphone jack. See
+  [module pad maps and physical checks](footprints/ELEC3300-Group32.pretty/README.md).
+- PA2/PA3 remain configured for USART2. The carrier uses the ESP32-S3-DevKitC
+  module (U4): GPIO6=ESP RX and GPIO7=ESP TX, requiring that mapping in ESP
+  firmware. U4 gets +5V on pad 21 and common GND on pads 22/23/24/44; its 3V3
+  header pads are unconnected. PA0/PA1 remain the debug UART in STM32 firmware,
+  but J7 UART_DEBUG is excluded from the carrier PCB and BOM.
 - Buttons PE0–PE3 use pull-ups and interrupts on both edges. EC11: C → GND,
   A → PB6, B → PB7. TIM4 is not started. Button actions are unimplemented.
 - All modules need common ground. LCD supply/backlight and module supply ranges
