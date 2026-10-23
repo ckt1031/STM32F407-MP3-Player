@@ -9,8 +9,8 @@ for settings. Touchscreen and amplifier-control actions are not implemented.
 | --- | --- | --- |
 | PA0 | UART4_TX | USB-to-serial adapter RX. |
 | PA1 | UART4_RX | USB-to-serial adapter TX. |
-| PA2 | USART2_TX | Proposed **ESP32-S3** RXD0 / GPIO44 (module pin 36); see below. |
-| PA3 | USART2_RX | Proposed **ESP32-S3** TXD0 / GPIO43 (module pin 37); see below. |
+| PA2 | USART2_TX | Proposed **ESP32-S3-DevKitC-1** RX / GPIO44 (J3 pin 3); see below. |
+| PA3 | USART2_RX | Proposed **ESP32-S3-DevKitC-1** TX / GPIO43 (J3 pin 2); see below. |
 | PA5 | SPI1_SCK | LCD SCK and **XPT2046** T_CLK. |
 | PA6 | SPI1_MISO | **XPT2046** T_DO. |
 | PA7 | SPI1_MOSI | LCD MOSI and **XPT2046** T_DIN. |
@@ -51,39 +51,37 @@ in CubeMX as a software-only FatFs detect placeholder; its internal pull-down
 makes the driver always report “card present.” PF1 is **not wired to the socket's
 CD contact**, so this configuration does not detect card insertion or removal.
 
-## ESP32-S3-WROOM-1
+## ESP32-S3-DevKitC-1 v1.1
 
-Reference: [module datasheet](datasheets/ESP32-S3-WROOM-1.pdf), v1.8,
-Table 3-1 (pages 11-12), boot configuration (pages 13-15), and supply
-requirements (page 27). Pin numbers below are **module pads**, not DevKit
-header positions; use the board's GPIO labels when wiring a DevKit.
+Reference: [board user guide](datasheets/ESP32-S3-DevKitC-1_v1.1.pdf),
+section 1.1, especially Header Block (printed pages 7-8). Pin numbers below
+refer to the board's **J1/J3 headers**.
 
-| Module pin | Signal / GPIO | Connection or purpose |
+| Board header | Signal / GPIO | Connection or purpose |
 | --- | --- | --- |
-| 2 | 3V3 | Regulated 3.3 V supply (3.0-3.6 V), capable of at least 500 mA. |
-| 1, 40, 41 | GND / exposed pad | Common ground with STM32 and USB adapter. |
-| 3 | EN | High enables the chip; low resets/powers it off. Do not leave floating. |
-| 36 | RXD0 / GPIO44 | Proposed UART0 RX from STM32 PA2 (USART2_TX). |
-| 37 | TXD0 / GPIO43 | Proposed UART0 TX to STM32 PA3 (USART2_RX). |
-| 13 | IO19 / GPIO19 | Native USB D- for flashing and USB CDC console. |
-| 14 | IO20 / GPIO20 | Native USB D+ for flashing and USB CDC console. |
-| 27 | IO0 / GPIO0 | BOOT: low during reset for download mode; high for normal boot. |
-| 16 | IO46 / GPIO46 | Must be low during reset to enter download mode with GPIO0 low. |
+| J1 pins 1, 2 | 3V3 | 3.3 V rail; do not connect 5 V here. |
+| J1 pin 21 | 5V | 5 V supply input when not powered over USB. |
+| J1 pin 22; J3 pins 1, 21, 22 | G / GND | Common ground with STM32. |
+| J1 pin 3 | RST / EN | Reset; the onboard RESET button pulls this low. |
+| J3 pin 3 | RX / GPIO44 | Proposed UART0 RX from STM32 PA2 (USART2_TX). |
+| J3 pin 2 | TX / GPIO43 | Proposed UART0 TX to STM32 PA3 (USART2_RX). |
+| J3 pin 20 | GPIO19 / USB D- | Routed to the native USB port for flashing and USB CDC. |
+| J3 pin 19 | GPIO20 / USB D+ | Routed to the native USB port for flashing and USB CDC. |
+| J3 pin 14 | GPIO0 | Onboard BOOT button for download-mode entry. |
+| J3 pin 10 | GPIO38 | Onboard RGB LED on v1.1. |
 
 The STM32 USART2 pins are configured at **115200 baud, 8-N-1**, without flow
-control. The proposed S3 link uses UART0's default pins from the datasheet.
+control. The proposed S3 link uses the board's TX/RX header pins.
 `ESP32-S3/src/main.cpp` currently uses USB CDC `Serial` only; it does not
 configure UART0 or implement a command protocol. STM32 USART2 is initialized,
 but the application has no ESP32 communication task. Firmware support on both
-MCUs is required before this link can work. Avoid connecting an active USB-to-UART
-bridge and STM32 PA2 to RXD0 simultaneously.
+MCUs is required before this link can work. The onboard USB-to-UART bridge shares
+TX/RX; avoid simultaneous driving of RX by the bridge and STM32 PA2.
 
-- Use 3.3 V UART logic and common ground. The bare module's 3V3 pin must not
-  receive 5 V; DevKit USB power goes through the board's regulator.
-- GPIO0, GPIO3, GPIO45, and GPIO46 are strapping pins; preserve their required
-  reset levels. The DevKit BOOT/RESET buttons handle download-mode entry.
-- GPIO35-GPIO37 are unavailable on modules with Octal SPI PSRAM (R8/R16V).
-  GPIO47/GPIO48 use 1.8 V logic on R16V variants. Check the module suffix.
+- Power the board over USB for normal use; use 3.3 V UART logic and common ground.
+  Do not combine USB power with an external supply on the 5V or 3V3 headers.
+- Use the onboard BOOT/RESET buttons to enter download mode.
+- GPIO35-GPIO37 are reserved on board variants with Octal SPI flash/PSRAM.
 
 ## Wiring notes
 
