@@ -20,7 +20,7 @@ regenerate peripheral settings through CubeMX. Wiring: [`PINS.md`](PINS.md).
 | I2S2 (SPI2) | Master transmit, Philips standard, 16-bit data, 48 kHz requested, MCLK off, low polarity, PLLI2S clock, full duplex off. CubeMX reports 47.619 kHz. | MAX98357A audio output. |
 | UART4 | Asynchronous TX/RX, 115200 baud, 8-N-1, no hardware flow control, oversampling 16. | Serial console and diagnostics. |
 | USART2 | Asynchronous TX/RX, 115200 baud, 8-N-1, no hardware flow control, oversampling 16. | PA2/PA3 serial interface; pin configuration retained. |
-| TIM4 | PB6/PB7 have internal pull-ups and TIM4 alternate functions assigned in the `.ioc`; TIM4 is not initialized or started. | Rotary encoder quadrature inputs (A/B). |
+| TIM4 | Quadrature encoder mode on PB6/PB7 with internal pull-ups and input filters of 15. Initialized by CubeMX code and started during application initialization. | Rotary encoder quadrature inputs (A/B); application actions are not implemented. |
 | Display GPIO | PB0 (CS) and PB1 (DC) are push-pull outputs at very high speed with no pulls; CS starts low and DC starts high. PB10 (RESET) is a high-speed push-pull output with a pull-up and starts low. | ILI9341 control signals. |
 | Button GPIO | PE0–PE3 have pull-ups and interrupts on both rising and falling edges, with interrupt priority 5. | Play, speed, previous, and next buttons; application actions are not implemented. |
 | TIM1 | HAL 1 ms time base from the 96 MHz APB2 timer clock, interrupt priority 15. | HAL timing and delays. |
@@ -28,6 +28,9 @@ regenerate peripheral settings through CubeMX. Wiring: [`PINS.md`](PINS.md).
 ## FreeRTOS and DMA
 
 - CMSIS-RTOS2 / FreeRTOS: 1 kHz SysTick. `UserInterface` runs LVGL.
+- `Storage` and `Audio` are placeholders that currently call `osDelay(1)`.
+  Their stack allocations are 4 KiB and 24 KiB; `UserInterface` has 4 KiB.
+  The FreeRTOS heap is 48 KiB.
 - SPI1 TX: DMA2 Stream 5 / Channel 3, memory-to-peripheral, normal mode,
   byte alignment, memory increment on, peripheral increment off, FIFO off,
   low DMA priority. DMA IRQ priority **5**, subpriority **0**.
@@ -56,9 +59,10 @@ peripheral errors reach `HAL_SPI_ErrorCallback`. TX DMA and its completion IRQ
 are generated separately; priority 5 permits the callback to release the RTOS
 semaphore.
 
-Audio, encoder, button actions, and storage application behavior are not
-implemented. The MP3 decoder is retained for future use. Panel output has
-not been verified on hardware.
+Playback, encoder/button actions, and storage application behavior are not
+implemented. `audio_init()` explicitly clears and initializes the private
+decoder state in CCMRAM. TIM4 is started but its count is not yet consumed.
+Panel output has not been verified on hardware.
 
 References: [LVGL DMA driver contract](https://lvgl.io/docs/open/integration/external_display_controllers/gen_mipi#usage),
 [flush-wait callback](https://lvgl.io/docs/open/main-modules/display/setup#flush-wait-callback).

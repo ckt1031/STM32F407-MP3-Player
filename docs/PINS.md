@@ -60,7 +60,8 @@ CD contact**, so this configuration does not detect card insertion or removal.
   powered speaker.
 - PA2/PA3 remain configured for USART2. PA0/PA1 remain the debug UART.
 - Buttons PE0–PE3 use pull-ups and interrupts on both edges. EC11: C → GND,
-  A → PB6, B → PB7. TIM4 is not started. Button actions are unimplemented.
+  A → PB6, B → PB7. TIM4 starts during application initialization; encoder
+  and button actions are unimplemented.
 - All modules need common ground. LCD supply/backlight and module supply ranges
   depend on the breakout. Verify the **MAX98357A** board's SD_MODE wiring before
   connecting PD12.

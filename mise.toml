@@ -19,6 +19,7 @@ run = [
 
 [tasks.cubemx-generate]
 run = """
+python3 scripts/generate-cubemx-script.py
 /Applications/STMicroelectronics/STM32CubeMX.app/Contents/MacOs/STM32CubeMX -q "$MISE_ORIGINAL_CWD/cube32-script.txt"
 clang-format -i Core/Src/*.c Core/Inc/*.h
 """
