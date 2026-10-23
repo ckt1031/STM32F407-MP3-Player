@@ -160,6 +160,8 @@ const char *ble_service_add(const String &serviceUuid) {
   entry.service = service;
   entry.characteristicCount = 0;
   entry.callbacks.service = service;
+  // Advertise the UART-supplied UUID for Web Bluetooth service filters.
+  BLEDevice::getAdvertising()->addServiceUUID(BLEUUID(serviceUuid));
   return "OK BLE_SERVICE_ADD";
 }
 
