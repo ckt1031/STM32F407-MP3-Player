@@ -1,11 +1,42 @@
+#include "led.h"
 #include <Arduino.h>
 
+#define RX_PIN 44
+#define TX_PIN 43
+
 void setup() {
+  // Initialize the LED strip
+  setupLED();
+  ledcWrite(LED_PIN, 0); // Start with the LED strip turned off
+
+  // Initialize USB-Serial communication
   Serial.begin(115200);
-  Serial.println("ESP32-S3 initialized!");
+
+  // Initialize TX/RX pins for serial communication
+  Serial1.begin(115200, SERIAL_8N1, RX_PIN, TX_PIN);
+
+  // Print a message to indicate that the ESP32-S3 is ready
+  Serial.println("ESP32-S3 is ready!");
 }
 
 void loop() {
-  Serial.println("Hello from ESP32-S3!");
-  delay(1000);
+  // Listen for incoming data on TX/RX pins
+  if (Serial1.available() > 0) {
+    // Read the line up to the '\n' character
+    String incoming = Serial1.readStringUntil('\n');
+
+    if (incoming.length() > 0) {
+      if (incoming == "LED_ON") {
+        // Turn on the LED strip
+        setLEDBrightness(128);
+        Serial.println("LED ON");
+      } else if (incoming == "LED_OFF") {
+        // Turn off the LED strip
+        shutdownLED();
+        Serial.println("LED OFF");
+      } else {
+        Serial.println("Unknown command: " + incoming);
+      }
+    }
+  }
 }
