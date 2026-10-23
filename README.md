@@ -3,6 +3,13 @@
 STM32F407ZG audio-player firmware using FreeRTOS, HAL, FatFs, LVGL, and
 minimp3, with a separate ESP32-S3 Arduino project in `ESP32-S3/`.
 
+The STM32 firmware initializes the MP3 decoder and TIM4 rotary encoder, then
+starts three FreeRTOS tasks. `UserInterface` runs the LVGL display and shows the
+player title; `Storage` and `Audio` are placeholders that currently loop with
+`osDelay(1)`. File reading, playback, and control actions are not implemented.
+Application code lives in `Application/Src` with public headers in
+`Application/Inc`.
+
 ## Hardware reference
 
 - [Pin assignments and their uses](docs/PINS.md)
@@ -50,7 +57,8 @@ Use `pio device list` to find ports; add `--upload-port <port>` to upload or
 `--port <port>` to monitor if detection fails. If needed, hold BOOT, press and
 release RESET, then release BOOT before uploading. Reset after upload to run.
 The current ESP32-S3 firmware prints over USB CDC; STM32 UART communication
-still requires ESP-side firmware support (see [wiring notes](docs/PINS.md#esp32-s3-wroom-1)).
+still requires firmware support on both MCUs (see
+[wiring notes](docs/PINS.md#esp32-s3-wroom-1)).
 
 STM32 UART4 console (PA0 TX / PA1 RX, 3.3 V USB-to-serial adapter):
 
@@ -58,13 +66,24 @@ STM32 UART4 console (PA0 TX / PA1 RX, 3.3 V USB-to-serial adapter):
 picocom -b 115200 /dev/cu.usbserial-1130
 ```
 
+`printf` uses polling on UART4 with a 100 ms timeout per write and returns UART
+errors to the C library. Log from task context or startup with interrupts enabled;
+keep logging out of interrupts and audio refill paths.
+
 Replace the example port with your adapter's port. Exit picocom with Ctrl-A,
 Ctrl-X; exit the PlatformIO monitor with Ctrl-C.
 
 ## CubeMX
 
-To regenerate hardware configuration, install STM32CubeMX and generate its
-local command script:
+To regenerate hardware configuration with STM32CubeMX on macOS:
+
+```sh
+mise run cubemx-generate
+```
+
+This generates the local command script, invokes CubeMX, and formats the generated
+Core sources. Review regenerated files before keeping them. To generate only the
+local command script on Windows or macOS:
 
 ```sh
 python3 scripts/generate-cubemx-script.py

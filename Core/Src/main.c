@@ -25,9 +25,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "app.h"
-#include "esp_at.h"
 #include "lcd.h"
-#include "ui_status.h"
 
 /* USER CODE END Includes */
 
@@ -79,20 +77,9 @@ const osThreadAttr_t Storage_attributes = {
 osThreadId_t AudioHandle;
 const osThreadAttr_t Audio_attributes = {
     .name = "Audio",
-    .stack_size = 2048 * 4,
+    .stack_size = 6144 * 4,
     .priority = (osPriority_t)osPriorityHigh,
 };
-/* Definitions for EspAT */
-osThreadId_t EspATHandle;
-const osThreadAttr_t EspAT_attributes = {
-    .name = "EspAT",
-    .stack_size = 512 * 4,
-    .priority = (osPriority_t)osPriorityNormal,
-};
-/* Definitions for UserInterfaceQueue */
-osMessageQueueId_t UserInterfaceQueueHandle;
-const osMessageQueueAttr_t UserInterfaceQueue_attributes = {
-    .name = "UserInterfaceQueue"};
 /* USER CODE BEGIN PV */
 
 /* USER CODE END PV */
@@ -110,11 +97,8 @@ static void MX_USART2_UART_Init(void);
 void UserInterfaceTask(void *argument);
 void StorageTask(void *argument);
 void AudioTask(void *argument);
-void EspAtTask(void *argument);
 
 /* USER CODE BEGIN PFP */
-void EspAtTask(void *argument);
-
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -179,11 +163,6 @@ int main(void) {
   /* start timers, add new ones, ... */
   /* USER CODE END RTOS_TIMERS */
 
-  /* Create the queue(s) */
-  /* creation of UserInterfaceQueue */
-  UserInterfaceQueueHandle =
-      osMessageQueueNew(16, sizeof(uint16_t), &UserInterfaceQueue_attributes);
-
   /* USER CODE BEGIN RTOS_QUEUES */
   /* add queues, ... */
   /* USER CODE END RTOS_QUEUES */
@@ -198,9 +177,6 @@ int main(void) {
 
   /* creation of Audio */
   AudioHandle = osThreadNew(AudioTask, NULL, &Audio_attributes);
-
-  /* creation of EspAT */
-  EspATHandle = osThreadNew(EspAtTask, NULL, &EspAT_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
@@ -503,14 +479,20 @@ static void MX_GPIO_Init(void) {
   __HAL_RCC_GPIOF_CLK_ENABLE();
   __HAL_RCC_GPIOA_CLK_ENABLE();
   __HAL_RCC_GPIOB_CLK_ENABLE();
-  __HAL_RCC_GPIOC_CLK_ENABLE();
   __HAL_RCC_GPIOD_CLK_ENABLE();
+  __HAL_RCC_GPIOC_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOB, LCD_CS_Pin | LCD_RESET_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(LCD_DCX_GPIO_Port, LCD_DCX_Pin, GPIO_PIN_SET);
+
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(AMP_SD_MODE_GPIO_Port, AMP_SD_MODE_Pin, GPIO_PIN_RESET);
+
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(TOUCH_CS_GPIO_Port, TOUCH_CS_Pin, GPIO_PIN_SET);
 
   /*Configure GPIO pins : BTN_PREV_Pin BTN_NEXT_Pin BTN_PLAY_Pin BTN_SPEED_Pin
    */
@@ -519,6 +501,12 @@ static void MX_GPIO_Init(void) {
   GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING_FALLING;
   GPIO_InitStruct.Pull = GPIO_PULLUP;
   HAL_GPIO_Init(GPIOE, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : TOUCH_IRQ_Pin */
+  GPIO_InitStruct.Pin = TOUCH_IRQ_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_IT_FALLING;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(TOUCH_IRQ_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pin : PF1 */
   GPIO_InitStruct.Pin = GPIO_PIN_1;
@@ -540,6 +528,20 @@ static void MX_GPIO_Init(void) {
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
   HAL_GPIO_Init(LCD_RESET_GPIO_Port, &GPIO_InitStruct);
 
+  /*Configure GPIO pin : AMP_SD_MODE_Pin */
+  GPIO_InitStruct.Pin = AMP_SD_MODE_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_OD;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(AMP_SD_MODE_GPIO_Port, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : TOUCH_CS_Pin */
+  GPIO_InitStruct.Pin = TOUCH_CS_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(TOUCH_CS_GPIO_Port, &GPIO_InitStruct);
+
   /* EXTI interrupt init*/
   HAL_NVIC_SetPriority(EXTI0_IRQn, 5, 0);
   HAL_NVIC_EnableIRQ(EXTI0_IRQn);
@@ -552,6 +554,9 @@ static void MX_GPIO_Init(void) {
 
   HAL_NVIC_SetPriority(EXTI3_IRQn, 5, 0);
   HAL_NVIC_EnableIRQ(EXTI3_IRQn);
+
+  HAL_NVIC_SetPriority(EXTI9_5_IRQn, 5, 0);
+  HAL_NVIC_EnableIRQ(EXTI9_5_IRQn);
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */
 
@@ -574,7 +579,6 @@ void UserInterfaceTask(void *argument) {
   (void)argument;
   lcd_lvgl_init();
   for (;;) {
-    ui_process_messages();
     lcd_lvgl_loop();
   }
   /* USER CODE END 5 */
@@ -610,19 +614,6 @@ void AudioTask(void *argument) {
     osDelay(1);
   }
   /* USER CODE END AudioTask */
-}
-
-/* USER CODE BEGIN Header_EspAtTask */
-/**
- * @brief Runs ESP-AT UART commands and posts module communication status to the
- * UI queue.
- */
-/* USER CODE END Header_EspAtTask */
-void EspAtTask(void *argument) {
-  /* USER CODE BEGIN EspAtTask */
-  (void)argument;
-  esp_at_run();
-  /* USER CODE END EspAtTask */
 }
 
 /**
