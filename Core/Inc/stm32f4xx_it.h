@@ -57,6 +57,7 @@ void EXTI1_IRQHandler(void);
 void EXTI2_IRQHandler(void);
 void EXTI3_IRQHandler(void);
 void DMA1_Stream4_IRQHandler(void);
+void EXTI9_5_IRQHandler(void);
 void TIM1_UP_TIM10_IRQHandler(void);
 void SPI1_IRQHandler(void);
 void USART2_IRQHandler(void);

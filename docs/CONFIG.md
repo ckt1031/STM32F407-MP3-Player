@@ -22,6 +22,8 @@ regenerate peripheral settings through CubeMX. Wiring: [`PINS.md`](PINS.md).
 | USART2 | Asynchronous TX/RX, 115200 baud, 8-N-1, no hardware flow control, oversampling 16. | PA2/PA3 serial interface; pin configuration retained. |
 | TIM4 | Quadrature encoder mode on PB6/PB7 with internal pull-ups and input filters of 15. Initialized by CubeMX code and started during application initialization. | Rotary encoder quadrature inputs (A/B); application actions are not implemented. |
 | Display GPIO | PB0 (CS) and PB1 (DC) are push-pull outputs at very high speed with no pulls; CS starts low and DC starts high. PB10 (RESET) is a high-speed push-pull output with a pull-up and starts low. | ILI9341 control signals. |
+| Touch GPIO | PA15 (`TOUCH_CS`) is a low-speed push-pull output with pull-up, initially high. PE6 (`TOUCH_IRQ`) is a pull-up input with a falling-edge interrupt through EXTI9_5, priority 5, subpriority 0. | XPT2046 selection and touch interrupt; application driver is not implemented. |
+| Amplifier GPIO | PD12 (`AMP_SD_MODE`) is a low-speed open-drain output with no internal pull, initially low. | MAX98357A shutdown. Driving low holds shutdown; releasing the pin leaves channel selection to external module resistors. |
 | Button GPIO | PE0–PE3 have pull-ups and interrupts on both rising and falling edges, with interrupt priority 5. | Play, speed, previous, and next buttons; application actions are not implemented. |
 | TIM1 | HAL 1 ms time base from the 96 MHz APB2 timer clock, interrupt priority 15. | HAL timing and delays. |
 
@@ -66,3 +68,7 @@ Panel output has not been verified on hardware.
 
 References: [LVGL DMA driver contract](https://lvgl.io/docs/open/integration/external_display_controllers/gen_mipi#usage),
 [flush-wait callback](https://lvgl.io/docs/open/main-modules/display/setup#flush-wait-callback).
+GPIO behavior: [XPT2046 datasheet](https://files.waveshare.com/wiki/common/XPT2046_Datasheet.pdf)
+(2007.5, pin descriptions and PENIRQ output, pp. 9 and 24-25),
+[MAX98357A datasheet](datasheets/MAX98357A.pdf)
+(Rev 16, SD_MODE and Shutdown Operation, Table 5 and Figure 4, pp. 17-18).
