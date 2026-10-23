@@ -19,15 +19,30 @@ static constexpr size_t MAX_NOTIFICATION_LENGTH = 20;
 static constexpr uint32_t SERVICE_HANDLE_COUNT =
     1 + 3 * MAX_CHARACTERISTICS_PER_SERVICE;
 
-// Each service owns a callback with its UUID context for debug messages.
+// Each service owns a callback so writes include their service UUID.
 class CharacteristicCallbacks : public BLECharacteristicCallbacks {
 public:
   BLEService *service = nullptr;
 
   void onWrite(BLECharacteristic *characteristic) override {
-    Serial.println("BLE_WRITE " + service->getUUID().toString() + " " +
-                   characteristic->getUUID().toString() + " " +
-                   characteristic->getValue());
+    static constexpr char HEX_DIGITS[] = "0123456789ABCDEF";
+    String value = characteristic->getValue();
+    String line = "BLE_WRITE " + service->getUUID().toString() + " " +
+                  characteristic->getUUID().toString() + " ";
+    if (!line.reserve(line.length() + value.length() * 2 + 2)) {
+      Serial.println("BLE_WRITE forwarding failed: out of memory.");
+      return;
+    }
+    // Hex keeps binary bytes and newlines inside one UART event.
+    for (size_t i = 0; i < value.length(); ++i) {
+      uint8_t byte = static_cast<uint8_t>(value[i]);
+      line += HEX_DIGITS[byte >> 4];   // Upper 4 bits become the first hex digit.
+      line += HEX_DIGITS[byte & 0x0F]; // Lower 4 bits become the second hex digit.
+    }
+    line += "\r\n";
+    // One write per complete line; Arduino serializes UART writes internally.
+    Serial1.print(line);
+    Serial.print(line);
   }
 };
 
@@ -37,7 +52,7 @@ struct ServiceEntry {
   CharacteristicCallbacks callbacks;
 };
 
-// Configuration is owned by the UART command handler. Callbacks only log data.
+// UART owns configuration; callbacks only forward phone writes.
 static BLEServer *server = nullptr;
 static ServiceEntry services[MAX_SERVICES] = {};
 static size_t serviceCount = 0;

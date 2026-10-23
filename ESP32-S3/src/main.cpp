@@ -29,7 +29,8 @@ void loop() {
 
     if (command.length() > 0) {
       const char *reply = commands_handle(command);
-      Serial1.println(reply); // Reply to STM32 over UART
+      // One UART write keeps the reply intact alongside BLE events.
+      Serial1.print(String(reply) + "\r\n");
     }
   }
 }
