@@ -3,17 +3,18 @@
 
 #include <Arduino.h>
 
-// Define the GPIO pin used for the LED
-//
-// LED strip is used for debugging purposes,
-// it will be used to indicate the status of the ESP32-S3
+// Original ESP32-S3-DevKitC-1 onboard addressable RGB LED.
+// It receives color data on GPIO48; it is not controlled with LEDC PWM.
 #define LED_PIN 48
-#define LED_FREQ 5000    // 5 kHz frequency
-#define LED_RESOLUTION 8 // 8-bit resolution (values from 0-255)
+#define LED_OFF_BRIGHTNESS 0
+#define LED_ON_BRIGHTNESS 128 // Approximately 50% of the 0-255 color range
 
-// Declare the functions so other files can see them
+// Send an all-zero color frame to turn the LED off at startup.
 void setupLED();
+// Set equal red/green/blue levels: 0 is off, 255 is full white.
+// Arduino's rgbLedWrite() does not return a success/failure status.
 void setLEDBrightness(uint8_t brightness);
+// Send the off color; no PWM or GPIO detach is needed.
 void shutdownLED();
 
 #endif

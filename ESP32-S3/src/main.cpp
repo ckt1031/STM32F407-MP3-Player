@@ -1,3 +1,4 @@
+#include "commands.h"
 #include "led.h"
 #include <Arduino.h>
 
@@ -5,9 +6,8 @@
 #define TX_PIN 43
 
 void setup() {
-  // Initialize the LED strip
+  // Send the RGB LED an off color before initializing either serial connection.
   setupLED();
-  ledcWrite(LED_PIN, 0); // Start with the LED strip turned off
 
   // Initialize USB-Serial communication
   Serial.begin(115200);
@@ -23,26 +23,13 @@ void loop() {
   // Listen for incoming data on TX/RX pins
   if (Serial1.available() > 0) {
     // Read the line up to the '\n' character
-    String incoming = Serial1.readStringUntil('\n');
+    String command = Serial1.readStringUntil('\n');
+    command.trim();            // Also removes '\r' when the sender uses CRLF
+    command.replace("\0", ""); // Remove any null characters that may be present
 
-    if (incoming.length() > 0) {
-      if (incoming == "LED_ON") {
-        // Turn on the LED strip
-        setLEDBrightness(128);
-        Serial.println("LED ON");
-
-        // Send back a confirmation message to STM32
-        Serial1.println("OK LED_ON");
-      } else if (incoming == "LED_OFF") {
-        // Turn off the LED strip
-        shutdownLED();
-        Serial.println("LED OFF");
-
-        // Send back a confirmation message to STM32
-        Serial1.println("OK LED_OFF");
-      } else {
-        Serial.println("Unknown command: " + incoming);
-      }
+    if (command.length() > 0) {
+      const char *reply = commands_handle(command);
+      Serial1.println(reply); // Reply to STM32 over UART
     }
   }
 }

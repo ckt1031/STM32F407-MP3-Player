@@ -1,13 +1,14 @@
 #include "led.h"
 
-// Initialize the LEDC peripheral on our pin
-void setupLED() { ledcAttach(LED_PIN, LED_FREQ, LED_RESOLUTION); }
+void setupLED() {
+  setLEDBrightness(LED_OFF_BRIGHTNESS);
+}
 
-// Change the brightness (0 to 255)
-void setLEDBrightness(uint8_t brightness) { ledcWrite(LED_PIN, brightness); }
+void setLEDBrightness(uint8_t brightness) {
+  // White uses equal red, green, and blue values. Zero sends an off frame.
+  rgbLedWrite(LED_PIN, brightness, brightness, brightness);
+}
 
-// Shut down LEDC completely and turn off the light
 void shutdownLED() {
-  ledcWrite(LED_PIN, 0); // Drop voltage to zero
-  ledcDetach(LED_PIN);   // Disconnect hardware PWM timer
+  setLEDBrightness(LED_OFF_BRIGHTNESS);
 }
