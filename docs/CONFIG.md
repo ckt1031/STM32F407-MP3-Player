@@ -38,9 +38,9 @@ regenerate peripheral settings through CubeMX. Wiring: [`PINS.md`](PINS.md).
 
 [`lcd.c`](../Application/Src/lcd.c) drives a **240 × 320 ILI9341** and shows
 the player title.
-[`lv_conf.h`](../lv_conf.h) selects `LV_OS_FREERTOS` and a 32 KB LVGL heap.
+[`lv_conf.h`](../lv_conf.h) selects `LV_OS_FREERTOS` and a 16 KiB LVGL heap.
 
-- Two aligned RGB565 buffers: **20 rows / 9,600 bytes each**, partial rendering.
+- Two aligned RGB565 buffers: **10 rows / 4,800 bytes each**, partial rendering.
 - Commands use polling; pixels use DMA with RGB565 byte swapping and the full
   byte count. CS stays low during transfers; DC is low for commands, high for data.
 - Completion/error IRQs release CS and signal a semaphore. The flush-wait
@@ -50,10 +50,11 @@ the player title.
 - Missing DMA, transfer failures, or a **1-second** completion timeout enter
   `Error_Handler()`. Logging and aborts run in task context.
 
-**Remaining CubeMX setting:** enable **SPI1 global IRQ**, priority **5**,
-subpriority **0**, and regenerate. Its handler must call
-`HAL_SPI_IRQHandler(&hspi1)` for peripheral errors. TX DMA and its completion
-IRQ are already generated; priority 5 permits RTOS semaphore signaling.
+**SPI1 error path:** **SPI1 global IRQ** is enabled at priority **5**,
+subpriority **0**. `SPI1_IRQHandler` calls `HAL_SPI_IRQHandler(&hspi1)` so
+peripheral errors reach `HAL_SPI_ErrorCallback`. TX DMA and its completion IRQ
+are generated separately; priority 5 permits the callback to release the RTOS
+semaphore.
 
 Audio, encoder, button actions, and storage application behavior are not
 implemented. The MP3 decoder is retained for future use. Panel output has
