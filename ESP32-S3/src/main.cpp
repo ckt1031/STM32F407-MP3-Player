@@ -2,8 +2,8 @@
 #include "led.h"
 #include <Arduino.h>
 
-#define RX_PIN 44
-#define TX_PIN 43
+static constexpr int RX_PIN = 44; // RX pin for serial communication
+static constexpr int TX_PIN = 43; // TX pin for serial communication
 
 void setup() {
   // Send the RGB LED an off color before initializing either serial connection.

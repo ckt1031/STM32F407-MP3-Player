@@ -8,12 +8,12 @@ const char *commands_handle(const String &command) {
   }
 
   if (command == "LED_ON") {
-    setLEDBrightness(LED_ON_BRIGHTNESS);
+    setLEDBrightness(ConfigLED::OnBrightness);
     return "OK LED_ON";
   }
 
   if (command == "LED_OFF") {
-    setLEDBrightness(LED_OFF_BRIGHTNESS);
+    setLEDBrightness(ConfigLED::OffBrightness);
     return "OK LED_OFF";
   }
 

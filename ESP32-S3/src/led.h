@@ -5,9 +5,12 @@
 
 // Original ESP32-S3-DevKitC-1 onboard addressable RGB LED.
 // It receives color data on GPIO48; it is not controlled with LEDC PWM.
-#define LED_PIN 48
-#define LED_OFF_BRIGHTNESS 0
-#define LED_ON_BRIGHTNESS 128 // Approximately 50% of the 0-255 color range
+namespace ConfigLED {
+inline constexpr int Pin = 48;              // GPIO pin for the onboard RGB LED
+inline constexpr uint8_t OffBrightness = 0; // LED off
+inline constexpr uint8_t OnBrightness =
+    128; // Approximately 50% of the 0-255 color range
+} // namespace ConfigLED
 
 // Send an all-zero color frame to turn the LED off at startup.
 void setupLED();
