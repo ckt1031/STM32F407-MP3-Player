@@ -30,10 +30,16 @@ void loop() {
         // Turn on the LED strip
         setLEDBrightness(128);
         Serial.println("LED ON");
+
+        // Send back a confirmation message to STM32
+        Serial1.println("OK LED_ON");
       } else if (incoming == "LED_OFF") {
         // Turn off the LED strip
         shutdownLED();
         Serial.println("LED OFF");
+
+        // Send back a confirmation message to STM32
+        Serial1.println("OK LED_OFF");
       } else {
         Serial.println("Unknown command: " + incoming);
       }
