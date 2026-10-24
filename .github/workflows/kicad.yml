@@ -1,0 +1,63 @@
+name: KiCad checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'KiCAD/**'
+      - 'docs/symbols/**'
+      - 'docs/footprints/**'
+      - '.github/workflows/kicad.yml'
+  pull_request:
+    paths:
+      - 'KiCAD/**'
+      - 'docs/symbols/**'
+      - 'docs/footprints/**'
+      - '.github/workflows/kicad.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cli-checks:
+    name: ERC, DRC, connectivity, and schematic parity
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: ghcr.io/kicad/kicad:10.0.7-full
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Show KiCad CLI version
+        run: kicad-cli version
+
+      - name: Run ERC, DRC, and exclusion report
+        working-directory: KiCAD/ELEC3300-Project-PCB
+        run: |
+          mkdir -p reports
+          kicad-cli sch erc \
+            --exit-code-violations \
+            -o reports/erc.rpt \
+            ELEC3300-Project-PCB.kicad_sch
+          kicad-cli pcb drc \
+            --refill-zones \
+            --schematic-parity \
+            --exit-code-violations \
+            -o reports/drc.rpt \
+            ELEC3300-Project-PCB.kicad_pcb
+          kicad-cli pcb drc \
+            --severity-exclusions \
+            -o reports/drc-exclusions.rpt \
+            ELEC3300-Project-PCB.kicad_pcb
+
+      # - name: Upload KiCad reports
+      #   if: always()
+      #   uses: actions/upload-artifact@v6
+      #   with:
+      #     name: kicad-reports
+      #     path: KiCAD/ELEC3300-Project-PCB/reports/*.rpt
+      #     if-no-files-found: ignore
+      #     retention-days: 14
