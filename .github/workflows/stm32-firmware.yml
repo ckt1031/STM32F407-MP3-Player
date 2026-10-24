@@ -1,91 +1,49 @@
-name: Firmware checks
+name: STM32 firmware
 
 on:
   push:
     branches: [main]
+    paths:
+      - 'Application/**'
+      - 'Core/**'
+      - 'Drivers/**'
+      - 'Middlewares/**'
+      - 'FATFS/**'
+      - 'cmake/**'
+      - 'CMakeLists.txt'
+      - 'CMakePresets.json'
+      - '*.ioc'
+      - '*.ld'
+      - 'startup_*.s'
+      - 'lv_conf.h'
+      - '.mxproject'
+      - 'mise.toml'
+      - 'scripts/generate-cubemx-script.py'
+      - '.github/workflows/stm32-firmware.yml'
   pull_request:
+    paths:
+      - 'Application/**'
+      - 'Core/**'
+      - 'Drivers/**'
+      - 'Middlewares/**'
+      - 'FATFS/**'
+      - 'cmake/**'
+      - 'CMakeLists.txt'
+      - 'CMakePresets.json'
+      - '*.ioc'
+      - '*.ld'
+      - 'startup_*.s'
+      - 'lv_conf.h'
+      - '.mxproject'
+      - 'mise.toml'
+      - 'scripts/generate-cubemx-script.py'
+      - '.github/workflows/stm32-firmware.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
-  actions: write
 
 jobs:
-  changes:
-    name: Check ESP32-S3 changes
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: read
-    outputs:
-      esp32: ${{ steps.filter.outputs.esp32 }}
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-
-      - name: Detect ESP32-S3 changes
-        id: filter
-        uses: dorny/paths-filter@v4
-        with:
-          # PRs use the API; pushes compare with the previous commit on this branch.
-          base: ${{ github.event_name == 'push' && github.ref || '' }}
-          filters: |
-            esp32:
-              - 'ESP32-S3/**'
-              - '.github/workflows/firmware.yml'
-
-  build-esp32:
-    name: Build ESP32-S3 Arduino firmware (PlatformIO)
-    needs: changes
-    if: needs.changes.outputs.esp32 == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-
-    env:
-      PLATFORMIO_BUILD_CACHE_DIR: ${{ github.workspace }}/.cache/platformio-build
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-
-      - name: Restore PlatformIO downloads
-        uses: actions/cache@v6
-        with:
-          path: ~/.platformio/.cache
-          key: platformio-${{ runner.os }}-${{ hashFiles('ESP32-S3/platformio.ini') }}
-          restore-keys: |
-            platformio-${{ runner.os }}-
-
-      - name: Restore PlatformIO build cache
-        uses: actions/cache@v6
-        with:
-          path: ${{ env.PLATFORMIO_BUILD_CACHE_DIR }}
-          key: platformio-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ESP32-S3/platformio.ini', '.github/workflows/firmware.yml') }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            platformio-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ESP32-S3/platformio.ini', '.github/workflows/firmware.yml') }}-
-
-      - name: Install PlatformIO Core
-        run: python -m pip install --upgrade platformio
-
-      - name: Test ESP32-S3 application logic on host
-        run: pio test --project-dir ESP32-S3 -e native -e native-bluedroid
-
-      - name: Build ESP32-S3 Arduino firmware
-        run: pio run --project-dir ESP32-S3
-
-      - name: Check firmware outputs
-        run: |
-          test -s ESP32-S3/.pio/build/esp32-s3-devkitc-1/firmware.elf
-          test -s ESP32-S3/.pio/build/esp32-s3-devkitc-1/firmware.bin
-
   build:
     name: Build STM32 firmware (${{ matrix.config }})
     runs-on: ubuntu-latest
