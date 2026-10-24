@@ -3,7 +3,17 @@
 Python 3.11+ scripts managed by [uv](https://docs.astral.sh/uv/).
 `uv run` installs dependencies automatically on Windows, macOS, and Linux.
 
-## Initialize a BLE service
+Run the demos on **two computers**, each from `ESP32-S3/demo`:
+
+| Computer | Connection | Command |
+| --- | --- | --- |
+| A | UART adapter wired to ESP32 | `uv run test_init_ble_service.py` |
+| B | Bluetooth to ESP32 | `uv run test_ble_tui.py` |
+
+Computer B needs Bluetooth, but no UART adapter. The ESP32 relays BLE writes to
+computer A over UART; computer A can update the BLE value and notify computer B.
+
+## Computer A: UART setup and control
 
 Upload the firmware and reset the ESP32 before each run. Connect a **3.3 V UART
 adapter**: TX to GPIO44 (RX), RX to GPIO43 (TX), and common GND. Disconnect any
@@ -34,8 +44,9 @@ uv run test_init_ble_service.py /dev/ttyUSB0
 ```
 
 The script checks `PING`, initializes **ELEC3300 Music 32**, creates the standard
-**Device Information service (180A)**, then starts advertising and exits.
-UART uses 115200 baud, 8-N-1, no flow control, and five-second timeouts.
+**Device Information service (180A)** and a demo `READ,WRITE,NOTIFY` characteristic,
+then starts advertising and keeps UART open in a Textual TUI.
+UART uses 115200 baud, 8-N-1, no flow control, and five-second command timeouts.
 Each command must receive its matching reply; a failure stops setup. Reset the
 ESP32 before retrying.
 
@@ -43,15 +54,35 @@ ESP32 before retrying.
 | --- | --- | --- |
 | Manufacturer name | 2A29 | ELEC3300 |
 | Model number | 2A24 | Music 32 |
-| Hardware revision | 2A27 | demo |
-| Firmware revision | 2A26 | demo |
-| Software revision | 2A28 | demo |
+| Hardware revision | 2A27 | STM32F407ZGT6 + ESP32-S3 |
+| Firmware revision | 2A26 | CubeMX + Arduino ESP32 |
+| Software revision | 2A28 | v0.0.01 |
 
-Revision strings are placeholders, not detected hardware or firmware versions.
+These are hard-coded demo strings, not detected hardware or firmware versions.
 
-## Read over Bluetooth
+### Exchange messages
 
-After UART setup, run:
+The demo uses these custom UUIDs on both computers:
+
+- Service: `8f330001-6bc0-4c2d-9f38-135d81c01a00`
+- Characteristic: `8f330002-6bc0-4c2d-9f38-135d81c01a00`
+
+Enter a message of **1–20 UTF-8 bytes** in the UART TUI:
+
+- **Set value** updates the characteristic; computer B can read it.
+- **Set + notify** updates it and requests a notification, shown in computer B's
+  log. Wait for computer B to show **notifications enabled** first.
+  `OK BLE_CHAR_NOTIFY` confirms the request, not delivery.
+- **Advertise again** sends `BLE_START`, useful after computer B disconnects.
+
+Computer B can also write to the characteristic. The UART TUI's live log shows the
+resulting `BLE_WRITE` UART events, command replies, and errors. Use **Ctrl+Q** to
+close UART and quit; BLE stays running. Set/notify errors leave the TUI usable;
+a UART failure or command timeout requires restarting the demo.
+
+## Computer B: BLE client
+
+After computer A finishes BLE initialization, run on computer B:
 
 ```sh
 uv run test_ble_tui.py
@@ -59,13 +90,24 @@ uv run test_ble_tui.py
 
 The [Textual](https://textual.textualize.io/) app uses
 [Bleak](https://github.com/hbldh/bleak) on Windows, macOS, and Linux. It waits for
-the exact advertised name **ELEC3300 Music 32**, connects, and enables **Read
-device information**. Click the button (or focus it and press Enter) to read the
-strings. Press **q** to quit and disconnect. Bluetooth must be enabled; allow
-Bluetooth access if the OS asks. Linux requires BlueZ.
+the exact advertised name **ELEC3300 Music 32**, connects, and automatically
+subscribes to the demo characteristic. Controls stay disabled until subscription
+succeeds:
+
+- **Send to UART** writes the message (1–20 UTF-8 bytes) to the ESP32; computer A
+  sees a `BLE_WRITE` event containing its hex bytes.
+- **Read value** reads the current demo characteristic value.
+- **Device information** reads the five standard strings.
+
+Notifications from computer A appear automatically as `Notification: <message>`
+in the BLE TUI's log. Press **Ctrl+Q** to quit and disconnect. Bluetooth must be
+enabled; allow Bluetooth access if the OS asks. Linux requires BlueZ.
 
 After a disconnect, the firmware needs `BLE_START` over UART to advertise again,
-or reset the board and rerun initialization. This basic reader does not reconnect.
+or reset the board and rerun initialization. This basic client does not reconnect.
+
+A phone BLE scanner can be used instead of computer B. Connect to the device and
+subscribe to the custom characteristic above to receive notifications.
 
 ## Chrome sample
 
