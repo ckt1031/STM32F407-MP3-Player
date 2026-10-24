@@ -28,7 +28,8 @@ jobs:
         id: filter
         uses: dorny/paths-filter@v4
         with:
-          base: ${{ github.ref }}
+          # PRs use the API; pushes compare with the previous commit on this branch.
+          base: ${{ github.event_name == 'push' && github.ref || '' }}
           filters: |
             esp32:
               - 'ESP32-S3/**'
@@ -42,6 +43,9 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+
+    env:
+      PLATFORMIO_BUILD_CACHE_DIR: ${{ github.workspace }}/.cache/platformio-build
 
     steps:
       - name: Check out repository
@@ -59,6 +63,14 @@ jobs:
           key: platformio-${{ runner.os }}-${{ hashFiles('ESP32-S3/platformio.ini') }}
           restore-keys: |
             platformio-${{ runner.os }}-
+
+      - name: Restore PlatformIO build cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.PLATFORMIO_BUILD_CACHE_DIR }}
+          key: platformio-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ESP32-S3/platformio.ini', '.github/workflows/firmware.yml') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            platformio-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ESP32-S3/platformio.ini', '.github/workflows/firmware.yml') }}-
 
       - name: Install PlatformIO Core
         run: python -m pip install --upgrade platformio
@@ -84,7 +96,7 @@ jobs:
         config: [Debug, Release]
 
     env:
-      CCACHE_DIR: ~/.cache/ccache
+      CCACHE_DIR: ${{ github.workspace }}/build/.ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
 
     steps:
@@ -102,13 +114,14 @@ jobs:
       - name: Restore ccache
         uses: actions/cache/restore@v6
         with:
-          path: ~/.cache/ccache
-          key: ccache-${{ runner.os }}-${{ matrix.config }}-${{ github.run_id }}
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-${{ runner.os }}-${{ matrix.config }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             ccache-${{ runner.os }}-${{ matrix.config }}-
             ccache-${{ runner.os }}-
 
       - name: Install ARM GNU tooling
+        id: arm-tools
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
@@ -136,7 +149,6 @@ jobs:
           cmake --preset ${{ matrix.config }} \
             -D "FETCHCONTENT_BASE_DIR=$GITHUB_WORKSPACE/build/_fc/${{ matrix.config }}" \
             -D CMAKE_C_COMPILER_LAUNCHER=ccache \
-            -D CMAKE_ASM_COMPILER_LAUNCHER=ccache \
             -D CMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build --preset ${{ matrix.config }} --parallel
           ccache --show-stats
@@ -153,8 +165,8 @@ jobs:
         run: git diff --check
 
       - name: Save ccache
-        if: always()
+        if: always() && steps.arm-tools.outcome == 'success'
         uses: actions/cache/save@v6
         with:
-          path: ~/.cache/ccache
-          key: ccache-${{ runner.os }}-${{ matrix.config }}-${{ github.run_id }}
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-${{ runner.os }}-${{ matrix.config }}-${{ github.run_id }}-${{ github.run_attempt }}
