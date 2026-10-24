@@ -70,7 +70,340 @@
         }
       },
       "diff_pair_dimensions": [],
-      "drc_exclusions": [],
+      "drc_exclusions": [
+        [
+          "npth_inside_courtyard|51451400|56185400|df5d1109-3d27-4f94-ab0b-fd9f1a421adb|c04b4efd-ba61-4853-8d00-533fafda609f",
+          "Bare U1 alignment hole beneath opposite-side U3; no screw or standoff may project into the upper module's clearance."
+        ],
+        [
+          "npth_inside_courtyard|55750100|59208000|a0f3d20c-d94f-4c5c-a820-31e9cd8d2715|c04b4efd-ba61-4853-8d00-533fafda609f",
+          "Bare U1 alignment hole beneath opposite-side U3; no screw or standoff may project into the upper module's clearance."
+        ],
+        [
+          "pth_inside_courtyard|102498600|63830800|1ddca401-5ec2-48ab-9e10-7a9d1e57ee8b|9cce5933-bca6-44bc-8d67-a4cf5de97149",
+          "Intentional opposite-side assembly: U1 through-hole beneath J6. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|102498600|66370800|f3b3ad45-950c-413a-8a11-297bc92b62f9|9cce5933-bca6-44bc-8d67-a4cf5de97149",
+          "Intentional opposite-side assembly: U1 through-hole beneath J6. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|102641700|85500000|7fd52f1a-7e61-41da-8369-153e913d5caf|d9b4b511-fe27-4e7f-a19a-1bada08f6675",
+          "Intentional opposite-side assembly: SW4 through-hole beneath U4. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|102641700|90000000|834a39ec-e967-46e0-8892-cbafa659a624|d9b4b511-fe27-4e7f-a19a-1bada08f6675",
+          "Intentional opposite-side assembly: SW4 through-hole beneath U4. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|109000000|39300000|5825c6e9-d6d9-4fc3-8f6c-ea75c444a8f9|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J1 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|109000000|41840000|3b68f125-0343-4b1f-b961-f047a854fed6|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J1 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|109000000|44380000|516fefa0-4949-4676-bd81-b516d5100639|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J1 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|109000000|46920000|550dae75-0ae4-4075-b27a-6c57ada523cd|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J1 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|109000000|49460000|90cd3d0d-c340-4fa4-aa95-73dd6d9868ac|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J1 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|109000000|52000000|f60d16cb-b07d-4ae4-8fea-75d330cbf447|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J1 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|109000000|54540000|bc9cd05f-5a17-4139-a697-005aa9ca4ad7|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J1 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|109141700|85500000|c1e53177-ad43-4757-94e4-9bcdb2962961|d9b4b511-fe27-4e7f-a19a-1bada08f6675",
+          "Intentional opposite-side assembly: SW4 through-hole beneath U4. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|109141700|90000000|c91e19e1-02cb-4f57-9dcc-2991a9fbd052|d9b4b511-fe27-4e7f-a19a-1bada08f6675",
+          "Intentional opposite-side assembly: SW4 through-hole beneath U4. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|37695000|44150000|4cb5314b-0ce5-47b6-b051-502f2375316b|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: U3 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|37695000|46690000|6dff29c7-5c77-4840-99da-0e76c623f247|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: U3 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|37695000|49230000|d552d507-cd8a-49a8-af56-7bfc69dcf36a|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: U3 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|37695000|51770000|6f06b529-f860-4831-ac61-0d0df98c7aec|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: U3 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|37695000|54310000|b2d9733e-c746-418c-843b-b89b53bf3c6c|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: U3 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|37695000|56850000|0ee95f0e-55e5-43f4-843f-fd707e40e810|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: U3 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|44045000|43515000|487ab201-3f9f-4c3e-bf5e-c66635c618b7|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: U3 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|46585000|43515000|2cdd7b83-5c91-4b88-bdd1-36a247d93d6c|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: U3 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|49125000|43515000|7f6e3fcb-041e-4723-929a-84aa592120bd|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: U3 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|51665000|43515000|0b490014-5520-418c-bf12-160837c8f524|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: U3 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|54205000|43515000|cc1f0851-febf-4e88-959a-6ae25c60dc86|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: U3 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|56745000|43515000|187d364e-be84-43fe-b02b-f4c60d8a1b55|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: U3 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|57966700|85500000|bad06171-5a87-4e2a-9cbd-acb1058ba5fe|d9b4b511-fe27-4e7f-a19a-1bada08f6675",
+          "Intentional opposite-side assembly: SW1 through-hole beneath U4. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|57966700|90000000|87d68621-0db7-4f2d-85f1-9d21a87a4179|d9b4b511-fe27-4e7f-a19a-1bada08f6675",
+          "Intentional opposite-side assembly: SW1 through-hole beneath U4. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|59285000|43515000|98d848a4-bfdf-4783-a944-0f5b17d6910b|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: U3 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|61825000|43515000|fbc88aab-d634-49cb-a3a5-ed922e56ad04|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: U3 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|63760000|37000000|5c8d78fd-74e8-489d-8df9-cffca128409f|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J2 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|64365000|43515000|7cc29915-ea82-4e01-b2ce-56533dc0448e|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: U3 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|64466700|85500000|b10106db-72ab-408b-9dd0-2376e4c77e48|d9b4b511-fe27-4e7f-a19a-1bada08f6675",
+          "Intentional opposite-side assembly: SW1 through-hole beneath U4. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|64466700|90000000|3e2a2c6c-d2c3-41ad-90ea-61161287ec5e|d9b4b511-fe27-4e7f-a19a-1bada08f6675",
+          "Intentional opposite-side assembly: SW1 through-hole beneath U4. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|66300000|37000000|eec3ec40-6dd8-42e8-9ae8-013f4737087f|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J2 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|68840000|37000000|809b3c56-9f73-4809-b2d9-8b57be0721d5|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J2 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|71380000|37000000|1b78adb5-2532-45c1-b333-ee087d14dd30|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J2 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|72858300|85500000|5f8a544a-c01e-4da2-a49a-d3fe9a74f397|d9b4b511-fe27-4e7f-a19a-1bada08f6675",
+          "Intentional opposite-side assembly: SW2 through-hole beneath U4. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|72858300|90000000|1f39d48f-d6d5-4177-9a26-fcfecfac3365|d9b4b511-fe27-4e7f-a19a-1bada08f6675",
+          "Intentional opposite-side assembly: SW2 through-hole beneath U4. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|73920000|37000000|0c66ba3c-2a27-444e-b00b-1c8a8cae60a7|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J2 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|74558600|63830800|4863cbdf-f624-4a8b-b691-bbf9c26b4b26|9cce5933-bca6-44bc-8d67-a4cf5de97149",
+          "Intentional opposite-side assembly: U1 through-hole beneath J6. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|74558600|66370800|fc57e49b-c334-4436-b40a-6a0af333cda0|9cce5933-bca6-44bc-8d67-a4cf5de97149",
+          "Intentional opposite-side assembly: U1 through-hole beneath J6. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|76460000|37000000|a7668628-8730-4382-ae99-090bade467f4|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J2 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|77000000|52460000|664b1a58-296e-42eb-a2e9-666367575abd|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J6 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|77000000|55000000|a52aaadc-4e7a-44ad-964f-dbe255a5f1d7|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J6 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|77000000|57540000|e4762de3-d487-437f-ab81-038d8cf90d14|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J6 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|77098600|63830800|abd2df1e-d94f-4b8b-ba35-65391aa43175|9cce5933-bca6-44bc-8d67-a4cf5de97149",
+          "Intentional opposite-side assembly: U1 through-hole beneath J6. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|77098600|66370800|28ed9612-a9e0-4abc-b889-2ae81c2d5bab|9cce5933-bca6-44bc-8d67-a4cf5de97149",
+          "Intentional opposite-side assembly: U1 through-hole beneath J6. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|79000000|37000000|561f9232-5ebc-4c54-a90b-540f83e14a15|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J2 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|79358300|85500000|04d5676c-02a8-4f4a-ae53-f07766137d3d|d9b4b511-fe27-4e7f-a19a-1bada08f6675",
+          "Intentional opposite-side assembly: SW2 through-hole beneath U4. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|79358300|90000000|9267d36c-a517-49db-a6f3-9036fb991539|d9b4b511-fe27-4e7f-a19a-1bada08f6675",
+          "Intentional opposite-side assembly: SW2 through-hole beneath U4. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|79638600|63830800|dc05dcca-031e-4256-9c84-5591e777b31d|9cce5933-bca6-44bc-8d67-a4cf5de97149",
+          "Intentional opposite-side assembly: U1 through-hole beneath J6. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|79638600|66370800|c9035c56-1485-4274-9a5e-4126d348680d|9cce5933-bca6-44bc-8d67-a4cf5de97149",
+          "Intentional opposite-side assembly: U1 through-hole beneath J6. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|81540000|37000000|b960e97b-e47f-429f-9b1e-a19727313d03|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J2 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|82178600|63830800|20caf712-35fe-4bed-92cc-728fd652326a|9cce5933-bca6-44bc-8d67-a4cf5de97149",
+          "Intentional opposite-side assembly: U1 through-hole beneath J6. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|82178600|66370800|04f3336a-e2b5-40e5-bfed-a8fefc0fd93e|9cce5933-bca6-44bc-8d67-a4cf5de97149",
+          "Intentional opposite-side assembly: U1 through-hole beneath J6. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|84080000|37000000|b70529c0-b160-421d-a2b2-3a4a8deed34a|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J2 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|84718600|63830800|a3ecee23-6783-40d0-a6ba-696953627240|9cce5933-bca6-44bc-8d67-a4cf5de97149",
+          "Intentional opposite-side assembly: U1 through-hole beneath J6. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|84718600|66370800|1f1991c2-6bc1-49c1-bf88-a4eee8f67872|9cce5933-bca6-44bc-8d67-a4cf5de97149",
+          "Intentional opposite-side assembly: U1 through-hole beneath J6. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|86620000|37000000|7f43fd37-c0b5-4e3c-8ce3-8ee4371cfa52|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J2 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|87258600|63830800|30d776f0-091b-4e8e-a856-6786d1cfd8ec|9cce5933-bca6-44bc-8d67-a4cf5de97149",
+          "Intentional opposite-side assembly: U1 through-hole beneath J6. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|87258600|66370800|0a698b69-f620-4428-bca4-4483443038bb|9cce5933-bca6-44bc-8d67-a4cf5de97149",
+          "Intentional opposite-side assembly: U1 through-hole beneath J6. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|87750000|85500000|d918b393-2fe8-4e0a-98b4-f237db9b879e|d9b4b511-fe27-4e7f-a19a-1bada08f6675",
+          "Intentional opposite-side assembly: SW3 through-hole beneath U4. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|87750000|90000000|b95f725f-0bfa-43c3-beb1-9f883b6ac13f|d9b4b511-fe27-4e7f-a19a-1bada08f6675",
+          "Intentional opposite-side assembly: SW3 through-hole beneath U4. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|89160000|37000000|b2d8f488-1a9a-4e9e-b0a9-4639b0b1b88a|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J2 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|89798600|63830800|595abf5c-4924-494c-8367-b295df7e3901|9cce5933-bca6-44bc-8d67-a4cf5de97149",
+          "Intentional opposite-side assembly: U1 through-hole beneath J6. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|89798600|66370800|707f2465-f886-4570-a43f-fd6d2b6a204d|9cce5933-bca6-44bc-8d67-a4cf5de97149",
+          "Intentional opposite-side assembly: U1 through-hole beneath J6. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|91700000|37000000|9772dad7-7e44-436f-b289-2c03f426d969|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J2 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|92338600|63830800|fc6fdd04-37bd-422d-a3fc-d88a53208824|9cce5933-bca6-44bc-8d67-a4cf5de97149",
+          "Intentional opposite-side assembly: U1 through-hole beneath J6. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|92338600|66370800|71bef6b3-ba76-4f4d-818b-500ed044f1cc|9cce5933-bca6-44bc-8d67-a4cf5de97149",
+          "Intentional opposite-side assembly: U1 through-hole beneath J6. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|94240000|37000000|c2283ef9-a260-4f52-95fc-fcffe4a95109|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J2 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|94250000|85500000|978d898d-42db-498c-a3a7-4dae3f9921f3|d9b4b511-fe27-4e7f-a19a-1bada08f6675",
+          "Intentional opposite-side assembly: SW3 through-hole beneath U4. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|94250000|90000000|40485bab-a14f-42e5-bec8-cad7e5897f44|d9b4b511-fe27-4e7f-a19a-1bada08f6675",
+          "Intentional opposite-side assembly: SW3 through-hole beneath U4. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|94878600|63830800|7f2cd3a0-d787-41cf-84cb-eec785bed4bd|9cce5933-bca6-44bc-8d67-a4cf5de97149",
+          "Intentional opposite-side assembly: U1 through-hole beneath J6. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|94878600|66370800|147a3cb6-458f-4bf0-99f8-367d2f451449|9cce5933-bca6-44bc-8d67-a4cf5de97149",
+          "Intentional opposite-side assembly: U1 through-hole beneath J6. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|96780000|37000000|7d2babfb-4df1-4c03-b6f6-697a4428da77|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J2 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|97418600|63830800|e51d12a5-63e4-4328-af0b-9883dfb6af85|9cce5933-bca6-44bc-8d67-a4cf5de97149",
+          "Intentional opposite-side assembly: U1 through-hole beneath J6. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|97418600|66370800|2a6cb98f-bb7e-4f1f-a0ea-2b3d9617c3a7|9cce5933-bca6-44bc-8d67-a4cf5de97149",
+          "Intentional opposite-side assembly: U1 through-hole beneath J6. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|98120000|53460000|8395c783-1d18-4e12-8804-4affd3a92506|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J6 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|98120000|56000000|ab978666-b556-4f1e-9b6a-93ca8d2edfe9|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J6 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|99958600|63830800|cb21fd44-5cbd-45be-9632-a33a8ab12fb1|9cce5933-bca6-44bc-8d67-a4cf5de97149",
+          "Intentional opposite-side assembly: U1 through-hole beneath J6. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ],
+        [
+          "pth_inside_courtyard|99958600|66370800|4e72d1d1-ceb7-4d0a-9e08-dc6a6ab9e12a|9cce5933-bca6-44bc-8d67-a4cf5de97149",
+          "Intentional opposite-side assembly: U1 through-hole beneath J6. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+        ]
+      ],
       "meta": {
         "version": 2
       },

@@ -5034,7 +5034,7 @@
 		)
 		(uuid "2571994e-409b-4046-bbaf-6c5e457fd44b")
 	)
-	(text "USART2_TX -> GPIO6 (ESP RX)\nUSART2_RX <- GPIO7 (ESP TX)\nConfigure UART RX=6 / TX=7 in ESP32-S3 firmware.\n5V input used; 3V3 header pads left unconnected."
+	(text "USART2_TX -> GPIO44 (ESP RX)\nUSART2_RX <- GPIO43 (ESP TX)\nConfigure UART RX=44 / TX=43 in ESP32-S3 firmware.\n5V input used; 3V3 header pads left unconnected."
 		(exclude_from_sim no)
 		(at 115.57 153.67 0)
 		(effects
