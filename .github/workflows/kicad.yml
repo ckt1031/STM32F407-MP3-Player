@@ -30,7 +30,7 @@ jobs:
       options: --user 0:0
 
     env:
-      KICAD_CONFIG_HOME: ${{ runner.temp }}/kicad-config
+      KICAD_CONFIG_HOME: /tmp/kicad-config
 
     steps:
       - name: Check out repository
