@@ -29,12 +29,22 @@ jobs:
       # The image's default user cannot write GitHub's mounted runner state files.
       options: --user 0:0
 
+    env:
+      KICAD_CONFIG_HOME: ${{ runner.temp }}/kicad-config
+
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
 
-      - name: Show KiCad CLI version
-        run: kicad-cli version
+      - name: Initialize KiCad library configuration
+        run: |
+          kicad-cli version
+          # GitHub replaces HOME, hiding the image's preconfigured global tables.
+          kicad_version="$(kicad-cli version | cut -d . -f 1,2)"
+          kicad_config_dir="$KICAD_CONFIG_HOME/$kicad_version"
+          mkdir -p "$kicad_config_dir"
+          cp /usr/share/kicad/template/sym-lib-table "$kicad_config_dir/"
+          cp /usr/share/kicad/template/fp-lib-table "$kicad_config_dir/"
 
       - name: Validate custom symbol and footprint libraries
         run: |
@@ -42,15 +52,24 @@ jobs:
           mkdir -p KiCAD/ELEC3300-Project-PCB/reports/footprints
           for library in docs/symbols/*.kicad_sym; do
             name="$(basename "$library" .kicad_sym)"
+            output_dir="KiCAD/ELEC3300-Project-PCB/reports/symbols/$name"
+            mkdir -p "$output_dir"
             kicad-cli sym export svg \
-              --output "KiCAD/ELEC3300-Project-PCB/reports/symbols/$name" \
+              --output "$output_dir" \
               "$library"
           done
           for library in docs/footprints/*.pretty; do
             name="$(basename "$library" .pretty)"
+            output_dir="KiCAD/ELEC3300-Project-PCB/reports/footprints/$name"
+            mkdir -p "$output_dir"
             kicad-cli fp export svg \
-              --output "KiCAD/ELEC3300-Project-PCB/reports/footprints/$name" \
+              --output "$output_dir" \
               "$library"
+            # KiCad can return success even when writing an SVG fails.
+            for footprint in "$library"/*.kicad_mod; do
+              footprint_name="$(basename "$footprint" .kicad_mod)"
+              test -s "$output_dir/$footprint_name.svg"
+            done
           done
 
       - name: Run ERC, DRC, and exclusion report
@@ -60,13 +79,13 @@ jobs:
           kicad-cli sch erc \
             --exit-code-violations \
             -o reports/erc.rpt \
-            ELEC3300-Project-PCB.kicad_sch
+            ELEC3300-Project-PCB.kicad_sch || { cat reports/erc.rpt; exit 1; }
           kicad-cli pcb drc \
             --refill-zones \
             --schematic-parity \
             --exit-code-violations \
             -o reports/drc.rpt \
-            ELEC3300-Project-PCB.kicad_pcb
+            ELEC3300-Project-PCB.kicad_pcb || { cat reports/drc.rpt; exit 1; }
           kicad-cli pcb drc \
             --severity-exclusions \
             -o reports/drc-exclusions.rpt \
