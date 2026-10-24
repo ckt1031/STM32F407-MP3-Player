@@ -31,12 +31,22 @@ def main():
 
     commands = [
         ("PING", "PONG"),
-        ("BLE_INIT Write Demo", "OK BLE_INIT"),
-        ("BLE_SERVICE_ADD 1803", "OK BLE_SERVICE_ADD"),
-        ("BLE_CHAR_ADD 1803 2A06 READ,WRITE", "OK BLE_CHAR_ADD"),
-        ("BLE_CHAR_SET 1803 2A06 00", "OK BLE_CHAR_SET"),
-        ("BLE_START", "OK BLE_START"),
+        ("BLE_INIT ELEC3300 Music 32", "OK BLE_INIT"),
+        ("BLE_SERVICE_ADD 180A", "OK BLE_SERVICE_ADD"),
     ]
+    # Standard Device Information strings; revision values are demo placeholders.
+    for uuid, value in [
+        ("2A29", "ELEC3300"),  # Manufacturer name
+        ("2A24", "Music 32"),  # Model number
+        ("2A27", "STM32F407ZGT6 + ESP32-S3"),  # Hardware revision
+        ("2A26", "CubeMX + Arduino ESP32"),  # Firmware revision
+        ("2A28", "v0.0.01"),  # Software revision
+    ]:
+        commands.append((f"BLE_CHAR_ADD 180A {uuid} READ", "OK BLE_CHAR_ADD"))
+        commands.append(
+            (f"BLE_CHAR_SET 180A {uuid} {value.encode().hex()}", "OK BLE_CHAR_SET")
+        )
+    commands.append(("BLE_START", "OK BLE_START"))
 
     uart = serial.Serial(baudrate=115200, timeout=5, write_timeout=5)
     uart.dtr = False

@@ -68,8 +68,8 @@ Firmware and host tests use C++11, selected explicitly in `platformio.ini`.
 
 ## Demo
 
-See [demo/README.md](demo/README.md) for the cross-platform Python/uv helper that
-initializes a BLE write test over UART and exits with advertising active.
+See [demo/README.md](demo/README.md) for the Python/uv UART setup script and
+interactive BLE Device Information reader.
 
 ## Tests
 

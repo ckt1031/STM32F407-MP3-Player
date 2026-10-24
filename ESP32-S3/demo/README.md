@@ -33,12 +33,45 @@ uv run test_init_ble_service.py /dev/cu.usbserial-130
 uv run test_init_ble_service.py /dev/ttyUSB0
 ```
 
-The script checks `PING`, creates **Write Demo** with service **1803** and
-characteristic **2A06** (`READ,WRITE`, initial value `00`), then starts advertising
-and exits. UART uses 115200 baud, 8-N-1, no flow control, and five-second timeouts.
+The script checks `PING`, initializes **ELEC3300 Music 32**, creates the standard
+**Device Information service (180A)**, then starts advertising and exits.
+UART uses 115200 baud, 8-N-1, no flow control, and five-second timeouts.
 Each command must receive its matching reply; a failure stops setup. Reset the
 ESP32 before retrying.
 
-Connect with a BLE scanner to check advertising and read/write the characteristic.
-Phone writes are forwarded over UART and mirrored to USB serial. The script
-closes UART after setup and leaves BLE running.
+| Read-only characteristic | UUID | Demo value |
+| --- | --- | --- |
+| Manufacturer name | 2A29 | ELEC3300 |
+| Model number | 2A24 | Music 32 |
+| Hardware revision | 2A27 | demo |
+| Firmware revision | 2A26 | demo |
+| Software revision | 2A28 | demo |
+
+Revision strings are placeholders, not detected hardware or firmware versions.
+
+## Read over Bluetooth
+
+After UART setup, run:
+
+```sh
+uv run test_ble_tui.py
+```
+
+The [Textual](https://textual.textualize.io/) app uses
+[Bleak](https://github.com/hbldh/bleak) on Windows, macOS, and Linux. It waits for
+the exact advertised name **ELEC3300 Music 32**, connects, and enables **Read
+device information**. Click the button (or focus it and press Enter) to read the
+strings. Press **q** to quit and disconnect. Bluetooth must be enabled; allow
+Bluetooth access if the OS asks. Linux requires BlueZ.
+
+After a disconnect, the firmware needs `BLE_START` over UART to advertise again,
+or reset the board and rerun initialization. This basic reader does not reconnect.
+
+## Chrome sample
+
+Alternatively, open the
+[Device Information Characteristics sample](https://googlechrome.github.io/samples/web-bluetooth/device-information-characteristics.html)
+in a browser/platform supporting Web Bluetooth. Click **Get Bluetooth Device
+Information Characteristics**, select **ELEC3300 Music 32**, and read the same
+five strings. Quit the Python reader before connecting from Chrome. The sample
+does not require serial number, System ID, or PnP ID characteristics.

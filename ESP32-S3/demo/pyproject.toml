@@ -4,8 +4,10 @@ version = "0.1.0"
 description = "UART demos for the ESP32-S3 firmware"
 requires-python = ">=3.11"
 dependencies = [
+    "bleak>=3.0.2",
     "pyserial==3.5",
     "questionary>=2.1.1",
+    "textual>=8.2.8",
 ]
 
 [tool.uv]
