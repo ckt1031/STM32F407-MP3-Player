@@ -6,6 +6,8 @@
 // Original ESP32-S3-DevKitC-1 onboard addressable RGB LED.
 // It receives color data on GPIO48; it is not controlled with LEDC PWM.
 namespace ConfigLED {
+// We tested only GPIO48 works on my S3-DevKitC-1 board.
+// GPIO38 DOES NOT work, even though the datasheet says it should.
 constexpr int Pin = 48;              // GPIO pin for the onboard RGB LED
 constexpr uint8_t OffBrightness = 0; // LED off
 constexpr uint8_t OnBrightness =
