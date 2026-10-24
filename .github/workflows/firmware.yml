@@ -12,7 +12,8 @@ permissions:
 jobs:
   changes:
     name: Check ESP32-S3 changes
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
       pull-requests: read
@@ -49,7 +50,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: '3.12'
+          python-version: "3.12"
 
       - name: Restore PlatformIO downloads
         uses: actions/cache@v6
@@ -75,7 +76,7 @@ jobs:
 
   build:
     name: Build STM32 firmware (${{ matrix.config }})
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
