@@ -66,6 +66,11 @@ pio run --project-dir ESP32-S3
 Uses Arduino-ESP32 3.x and its built-in BLE and `rgbLedWrite()` APIs.
 Firmware and host tests use C++11, selected explicitly in `platformio.ini`.
 
+## Demo
+
+See [demo/README.md](demo/README.md) for the cross-platform Python/uv helper that
+initializes a BLE write test over UART and exits with advertising active.
+
 ## Tests
 
 Run the host regression suite without a board:
