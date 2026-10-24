@@ -1,16 +1,16 @@
 #include "app.h"
-#include "minimp3.h"
-#include "stdio.h"
-#include "stm32f4xx_hal.h"
+#include "audio.h"
+#include "main.h"
+#include <stdio.h>
 
-extern mp3dec_t mp3d_decoder;
 extern TIM_HandleTypeDef htim4;
 
 void initialize_app(void) {
-  // Initialize MP3 encoder
-  mp3dec_init(&mp3d_decoder);
+  audio_init();
   printf("MP3 decoder initialized.\r\n");
 
   // Initialize the rotary encoder
-  HAL_TIM_Encoder_Start(&htim4, TIM_CHANNEL_ALL);
+  if (HAL_TIM_Encoder_Start(&htim4, TIM_CHANNEL_ALL) != HAL_OK) {
+    Error_Handler();
+  }
 }
