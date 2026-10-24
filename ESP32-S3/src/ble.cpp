@@ -36,8 +36,8 @@ public:
     // Hex keeps binary bytes and newlines inside one UART event.
     for (size_t i = 0; i < value.length(); ++i) {
       uint8_t byte = static_cast<uint8_t>(value[i]);
-      line += HEX_DIGITS[byte >> 4];   // Upper 4 bits become the first hex digit.
-      line += HEX_DIGITS[byte & 0x0F]; // Lower 4 bits become the second hex digit.
+      line += HEX_DIGITS[byte >> 4];   // First hex digit: upper 4 bits.
+      line += HEX_DIGITS[byte & 0x0F]; // Second hex digit: lower 4 bits.
     }
     line += "\r\n";
     // One write per complete line; Arduino serializes UART writes internally.
@@ -58,6 +58,18 @@ static ServiceEntry services[MAX_SERVICES] = {};
 static size_t serviceCount = 0;
 static bool configurationLocked = false;
 
+// Convert one hex digit to 0-15, or return -1 for invalid input.
+static int hex_digit(char digit) {
+  if (digit >= '0' && digit <= '9') {
+    return digit - '0';
+  }
+  int lower = tolower(static_cast<unsigned char>(digit));
+  if (lower >= 'a' && lower <= 'f') {
+    return lower - 'a' + 10;
+  }
+  return -1;
+}
+
 static bool valid_uuid(const String &uuid) {
   size_t length = uuid.length();
   if (length != 4 && length != 8 && length != 36) {
@@ -68,7 +80,7 @@ static bool valid_uuid(const String &uuid) {
       if (uuid[i] != '-') {
         return false;
       }
-    } else if (!isxdigit(static_cast<unsigned char>(uuid[i]))) {
+    } else if (hex_digit(uuid[i]) < 0) {
       return false;
     }
   }
@@ -232,19 +244,6 @@ const char *ble_char_add(const String &serviceUuid,
 #endif
   ++entry->characteristicCount;
   return "OK BLE_CHAR_ADD";
-}
-
-static int hex_digit(char digit) {
-  if (digit >= '0' && digit <= '9') {
-    return digit - '0';
-  }
-  if (digit >= 'a' && digit <= 'f') {
-    return digit - 'a' + 10;
-  }
-  if (digit >= 'A' && digit <= 'F') {
-    return digit - 'A' + 10;
-  }
-  return -1;
 }
 
 const char *ble_char_set(const String &serviceUuid,
