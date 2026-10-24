@@ -11,9 +11,11 @@ the component side with the module mounted above the carrier PCB.
 with the six-pin I2S/power header, nine-pin analog/control row, and onboard
 3.5 mm line-output jack shown in the supplied photo.
 
-The supplied footprint's pad centres are retained. The footprint now uses the
-current KiCad format, a pin-1 marker, pin labels, fabrication outline, jack
-projection, and a closed courtyard. Nominal body: 31.6 x 17.0 mm; jack projects
+The supplied footprint's hole centres are retained. The nine-pad row's numbering
+and labels are corrected against the supplied front/back module photo: in the
+component-side view, FLT is nearest the six-pin header and LOUT is nearest the
+jack. The footprint uses the current KiCad format, a pin-1 marker, pin labels,
+fabrication outline, jack projection, and a closed courtyard. Nominal body: 31.6 x 17.0 mm; jack projects
 to y=10.0 mm. Pads are 1.7 mm with 1.0 mm drills. These dimensions are inherited
 from the supplied asset, not measured from the photo; verify header spacing,
 drills, jack clearance, and module orientation on the physical board.
@@ -26,19 +28,24 @@ drills, jack clearance, and module orientation on the physical board.
 | 4 | LCK / LRCK | (-14.305, 1.27) | I2S2_WS |
 | 5 | GND | (-14.305, 3.81) | GND |
 | 6 | VIN | (-14.305, 6.35) | +5V, module regulator input |
-| 7 | FLT | (12.365, -6.985) | No carrier connection; onboard strap |
-| 8 | DEMP | (9.825, -6.985) | No carrier connection; onboard strap |
-| 9 | XSMT | (7.285, -6.985) | No carrier connection; onboard strap |
-| 10 | FMT | (4.745, -6.985) | No carrier connection; onboard strap |
+| 7 | FLT | (-7.955, -6.985) | No carrier connection; onboard strap |
+| 8 | DEMP | (-5.415, -6.985) | No carrier connection; onboard strap |
+| 9 | XSMT | (-2.875, -6.985) | No carrier connection; onboard strap |
+| 10 | FMT | (-0.335, -6.985) | No carrier connection; onboard strap |
 | 11 | A3V3 | (2.205, -6.985) | No carrier connection; module 3.3 V rail |
-| 12 | AGND | (-0.335, -6.985) | GND |
-| 13 | ROUT | (-2.875, -6.985) | DAC_R → U2 IN_R |
-| 14 | AGND | (-5.415, -6.985) | GND |
-| 15 | LOUT | (-7.955, -6.985) | DAC_L → U2 IN_L |
+| 12 | AGND | (4.745, -6.985) | GND |
+| 13 | ROUT | (7.285, -6.985) | DAC_R → U2 IN_R |
+| 14 | AGND | (9.825, -6.985) | GND |
+| 15 | LOUT | (12.365, -6.985) | DAC_L → U2 IN_L |
 
 With the six-pin row on the left, its top-to-bottom order is SCK/BCK/DIN/LCK/
-GND/VIN. The top row runs left-to-right from pad 15 (LOUT) to pad 7 (FLT).
-The silk abbreviates analog outputs as L/R and both AGND pads as GND.
+GND/VIN. The top row runs left-to-right from pad 7 (FLT) to pad 15 (LOUT):
+FLT, DEMP, XSMT, FMT, A3V3, AGND, ROUT, AGND, LOUT. The supplied underside
+photo shows the mirrored order; do not copy that order into a component-side
+footprint. The silk labels the analog outputs LOUT/ROUT and both AGND pads GND.
+Symbol pin numbers retain their signal assignments; the corrected footprint and
+PCB move those numbers to the matching physical holes. The board audio traces
+connect the relocated pads 15/13 to U2 IN_L/IN_R, respectively.
 
 Configure the module's onboard straps for FMT=low (I2S), DEMP=low (off),
 FLT=low (normal latency), and XSMT=high (unmuted). The carrier grounds SCK to
