@@ -83,20 +83,23 @@ connections are assigned to the common carrier ground. Reference:
 ## EC11 module
 
 `ELEC3300_E11` combines the three-pin signal group and two-pin power group.
-Its supplied outline is 27.0 x 24.0 mm, with pin groups 24.0 mm apart.
-This asset is available in the libraries; the current schematic retains its
-separate encoder and power headers.
+Its supplied outline is 27.0 x 24.0 mm. The power header's first pad is
+21.12 mm to the right and 1.00 mm below the signal header's first pad,
+following the requested 1.00 mm reduction from the supplied 22.12 mm gap.
+The footprint uses the CONTROL first pad as its local origin; J6 on the
+carrier PCB uses this combined footprint.
 
 | Pad | Label | Position (x, y) | Intended connection |
 | --- | --- | --- | --- |
 | 1 | A | (0, 0) | ENC_A |
 | 2 | C | (0, 2.54) | GND, encoder common |
 | 3 | B | (0, 5.08) | ENC_B |
-| 4 | VCC | (24.00, 1.00) | +3.3V |
-| 5 | GND | (24.00, 3.54) | GND |
+| 4 | VCC | (21.12, 1.00) | +3.3V |
+| 5 | GND | (21.12, 3.54) | GND |
 
-The EC11 labels and dimensions were inferred from the earlier module photo and
-connections. Confirm them against the physical module before use.
+The header spacing follows the supplied coordinate correction. Labels, body
+outline, and drill sizes remain inferred from the earlier module photo and
+connections; confirm those against the physical module before use.
 
 ## STM32 carrier
 
