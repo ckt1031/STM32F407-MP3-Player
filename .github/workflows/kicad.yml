@@ -26,6 +26,8 @@ jobs:
     timeout-minutes: 20
     container:
       image: ghcr.io/kicad/kicad:10.0.7-full
+      # The image's default user cannot write GitHub's mounted runner state files.
+      options: --user 0:0
 
     steps:
       - name: Check out repository
@@ -33,6 +35,23 @@ jobs:
 
       - name: Show KiCad CLI version
         run: kicad-cli version
+
+      - name: Validate custom symbol and footprint libraries
+        run: |
+          mkdir -p KiCAD/ELEC3300-Project-PCB/reports/symbols
+          mkdir -p KiCAD/ELEC3300-Project-PCB/reports/footprints
+          for library in docs/symbols/*.kicad_sym; do
+            name="$(basename "$library" .kicad_sym)"
+            kicad-cli sym export svg \
+              --output "KiCAD/ELEC3300-Project-PCB/reports/symbols/$name" \
+              "$library"
+          done
+          for library in docs/footprints/*.pretty; do
+            name="$(basename "$library" .pretty)"
+            kicad-cli fp export svg \
+              --output "KiCAD/ELEC3300-Project-PCB/reports/footprints/$name" \
+              "$library"
+          done
 
       - name: Run ERC, DRC, and exclusion report
         working-directory: KiCAD/ELEC3300-Project-PCB
