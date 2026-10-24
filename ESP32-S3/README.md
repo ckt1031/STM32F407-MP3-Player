@@ -42,8 +42,20 @@ The onboard RGB LED uses GPIO48 on the original ESP32-S3-DevKitC-1 and starts of
 Service UUIDs are advertised as space permits. Multiple long UUIDs may exceed
 advertising's 31-byte limit; omitted services remain accessible after connecting.
 
-USB `Serial` is for debug output only: `BLE_CONNECTED`, `BLE_DISCONNECTED`, and
-`BLE_WRITE <service_uuid> <char_uuid> <value>`. Writes are not forwarded to UART yet.
+## Phone writes
+
+Give a characteristic the `WRITE` property. Phone writes are forwarded to STM32
+over UART as CRLF-terminated events:
+
+```text
+BLE_WRITE <service_uuid> <char_uuid> <hex_bytes>
+```
+
+For example, `PLAY` becomes `504C4159`. An empty write has an empty payload.
+Events can arrive between command replies; STM32 decides what they mean.
+`BLE_CHAR_SET` does not generate a write event.
+
+USB `Serial` mirrors write events and logs `BLE_CONNECTED` / `BLE_DISCONNECTED`.
 
 ## Build
 
