@@ -84,7 +84,7 @@
 			(mirror no)
 			(drillshape 0)
 			(scaleselection 1)
-			(outputdirectory "../../../../../Downloads/CHECK/")
+			(outputdirectory "../../../../../../Downloads/Output/")
 		)
 	)
 	(footprint "Button_Switch_THT:SW_PUSH_6mm_H5mm"
@@ -3744,7 +3744,7 @@
 		(descr "Carrier footprint converted from 鹿小班 STM32F407ZGT6 core-board Protel/Altium ASCII PcbDoc; 116 header pads plus mechanical clearance holes")
 		(tags "STM32F407ZGT6 carrier core board 2.54mm")
 		(property "Reference" "U1"
-			(at 0 23.5 0)
+			(at 8 24 0)
 			(layer "B.SilkS")
 			(uuid "3ad385b5-636a-4b91-b05b-3374489007db")
 			(effects
@@ -6583,6 +6583,17 @@
 		(layer "Edge.Cuts")
 		(uuid "84d83733-560c-469c-b01a-28560077ff98")
 	)
+	(gr_text "PCM5102A"
+		(at 36 61 0)
+		(layer "F.SilkS")
+		(uuid "ae46e8b3-c7a3-45ce-a499-ec6b3f77f7f8")
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left bottom)
+		)
+	)
 	(gr_text "LCD_14PIN 240 × 320 ILI9341"
 		(at 69.5 40.5 0)
 		(layer "F.SilkS")
@@ -6590,6 +6601,30 @@
 		(effects
 			(font
 				(size 1 1)
+			)
+			(justify left bottom)
+		)
+	)
+	(gr_text "Headphone\n"
+		(at 32 95.5 0)
+		(layer "F.SilkS")
+		(uuid "0bf61a26-7c86-4a5a-ac2b-0943b7fdd02f")
+		(effects
+			(font
+				(size 1 1)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
+	)
+	(gr_text "TPA6132"
+		(at 43.5 83.5 0)
+		(layer "F.SilkS")
+		(uuid "23cba8f9-3619-4f22-a4a8-7a76ff3b2d4f")
+		(effects
+			(font
+				(size 1 1)
+				(bold yes)
 			)
 			(justify left bottom)
 		)
@@ -6634,18 +6669,6 @@
 			)
 		)
 	)
-	(gr_text "PCM5102A"
-		(at 36 61 0)
-		(layer "F.SilkS")
-		(uuid "ae46e8b3-c7a3-45ce-a499-ec6b3f77f7f8")
-		(effects
-			(font
-				(size 1 1)
-				(thickness 0.1)
-			)
-			(justify left bottom)
-		)
-	)
 	(gr_text "Volume Rotatary Encoder"
 		(at 80 69.5 0)
 		(layer "F.SilkS")
@@ -6668,6 +6691,29 @@
 				(thickness 0.1)
 			)
 			(justify left bottom)
+		)
+	)
+	(gr_text "ELEC3300 Group 32 MP3 Realtime Player v1"
+		(at 57.5 79.5 0)
+		(layer "F.SilkS")
+		(uuid "8d9833d9-9ea6-487e-ae77-39fa7ca14d22")
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+	)
+	(gr_text "STM32F407ZGT6"
+		(at 78.5 22.5 -0)
+		(layer "B.SilkS")
+		(uuid "ec5d1cf5-016c-496b-a0b7-baf2686f50cf")
+		(effects
+			(font
+				(size 1 1)
+				(bold yes)
+			)
+			(justify left bottom mirror)
 		)
 	)
 	(segment
