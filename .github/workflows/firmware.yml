@@ -31,6 +31,7 @@ jobs:
           filters: |
             esp32:
               - 'ESP32-S3/**'
+              - '.github/workflows/firmware.yml'
 
   build-esp32:
     name: Build ESP32-S3 Arduino firmware (PlatformIO)
@@ -60,6 +61,9 @@ jobs:
 
       - name: Install PlatformIO Core
         run: python -m pip install --upgrade platformio
+
+      - name: Test ESP32-S3 application logic on host
+        run: pio test --project-dir ESP32-S3 -e native -e native-bluedroid
 
       - name: Build ESP32-S3 Arduino firmware
         run: pio run --project-dir ESP32-S3
