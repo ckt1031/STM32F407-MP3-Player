@@ -69,17 +69,28 @@ class UARTApp(App):
     def on_mount(self):
         self.run_uart()
 
+    def log_uart(self, direction, line):
+        output = self.query_one(RichLog)
+        output.write(f"{direction} {line}")
+        parts = line.split(" ", 3)
+        if len(parts) == 4 and parts[0] in ("BLE_CHAR_SET", "BLE_WRITE"):
+            try:
+                text = bytes.fromhex(parts[3]).decode("utf-8")
+            except (ValueError, UnicodeDecodeError):
+                return  # Keep the raw log for binary or malformed payloads.
+            output.write(f"    Text: {text!r}")
+
     async def read_line(self, reader):
         raw = await reader.readline()
         if not raw:
             raise RuntimeError("UART disconnected")
         line = raw.decode("utf-8", errors="replace").rstrip("\r\n")
-        self.query_one(RichLog).write(f"< {line}")
+        self.log_uart("<", line)
         return line
 
     async def send_command(self, reader, writer, command):
         expected = "PONG" if command == "PING" else f"OK {command.split()[0]}"
-        self.query_one(RichLog).write(f"> {command}")
+        self.log_uart(">", command)
         async with asyncio.timeout(5):
             writer.write((command + "\n").encode("ascii"))
             await writer.drain()
