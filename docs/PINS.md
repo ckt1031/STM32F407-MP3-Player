@@ -9,8 +9,8 @@ for settings. Touchscreen and amplifier-control actions are not implemented.
 | --- | --- | --- |
 | PA0 | UART4_TX | USB-to-serial adapter RX. |
 | PA1 | UART4_RX | USB-to-serial adapter TX. |
-| PA2 | USART2_TX | USART2 serial interface TX. |
-| PA3 | USART2_RX | USART2 serial interface RX. |
+| PA2 | USART2_TX | Proposed **ESP32-S3-DevKitC-1** RX / GPIO44 (J3 pin 3); see below. |
+| PA3 | USART2_RX | Proposed **ESP32-S3-DevKitC-1** TX / GPIO43 (J3 pin 2); see below. |
 | PA5 | SPI1_SCK | LCD SCK and **XPT2046** T_CLK. |
 | PA6 | SPI1_MISO | **XPT2046** T_DO. |
 | PA7 | SPI1_MOSI | LCD MOSI and **XPT2046** T_DIN. |
@@ -51,6 +51,38 @@ in CubeMX as a software-only FatFs detect placeholder; its internal pull-down
 makes the driver always report “card present.” PF1 is **not wired to the socket's
 CD contact**, so this configuration does not detect card insertion or removal.
 
+## ESP32-S3-DevKitC-1 v1.1
+
+Reference: [board user guide](datasheets/ESP32-S3-DevKitC-1_v1.1.pdf),
+section 1.1, especially Header Block (printed pages 7-8). Pin numbers below
+refer to the board's **J1/J3 headers**.
+
+| Board header | Signal / GPIO | Connection or purpose |
+| --- | --- | --- |
+| J1 pins 1, 2 | 3V3 | 3.3 V rail; do not connect 5 V here. |
+| J1 pin 21 | 5V | 5 V supply input when not powered over USB. |
+| J1 pin 22; J3 pins 1, 21, 22 | G / GND | Common ground with STM32. |
+| J1 pin 3 | RST / EN | Reset; the onboard RESET button pulls this low. |
+| J3 pin 3 | RX / GPIO44 | Proposed UART0 RX from STM32 PA2 (USART2_TX). |
+| J3 pin 2 | TX / GPIO43 | Proposed UART0 TX to STM32 PA3 (USART2_RX). |
+| J3 pin 20 | GPIO19 / USB D- | Routed to the native USB port for flashing and USB CDC. |
+| J3 pin 19 | GPIO20 / USB D+ | Routed to the native USB port for flashing and USB CDC. |
+| J3 pin 14 | GPIO0 | Onboard BOOT button for download-mode entry. |
+| J3 pin 10 | GPIO38 | Onboard RGB LED on v1.1. |
+
+The STM32 USART2 pins are configured at **115200 baud, 8-N-1**, without flow
+control. The proposed S3 link uses the board's TX/RX header pins.
+`ESP32-S3/src/main.cpp` currently uses USB CDC `Serial` only; it does not
+configure UART0 or implement a command protocol. STM32 USART2 is initialized,
+but the application has no ESP32 communication task. Firmware support on both
+MCUs is required before this link can work. The onboard USB-to-UART bridge shares
+TX/RX; avoid simultaneous driving of RX by the bridge and STM32 PA2.
+
+- Power the board over USB for normal use; use 3.3 V UART logic and common ground.
+  Do not combine USB power with an external supply on the 5V or 3V3 headers.
+- Use the onboard BOOT/RESET buttons to enter download mode.
+- GPIO35-GPIO37 are reserved on board variants with Octal SPI flash/PSRAM.
+
 ## Wiring notes
 
 - The LCD and **XPT2046** share SPI1. Keep each device's CS inactive while using
@@ -60,7 +92,8 @@ CD contact**, so this configuration does not detect card insertion or removal.
   Both then play the same audio. Leave **PCM5102A** SCK unconnected if supported by
   the breakout. Check its supply requirements. Line out needs an amplifier or
   powered speaker.
-- PA2/PA3 remain configured for USART2. PA0/PA1 remain the debug UART.
+- **ESP32-S3** UART pins must match the ESP-side firmware configuration above.
+  PA0/PA1 remain the STM32 debug UART.
 - Buttons PE0–PE3 use pull-ups and interrupts on both edges. EC11: C → GND,
   A → PB6, B → PB7. TIM4 starts during application initialization; encoder
   and button actions are unimplemented.

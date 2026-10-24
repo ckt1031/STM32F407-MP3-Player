@@ -1,0 +1,82 @@
+# ESP32 UART module
+
+STM32 supplies BLE names, UUIDs, and values. ESP32 handles UART, BLE, and the LED.
+
+## UART commands
+
+**115200 baud, 8-N-1** · RX GPIO44 · TX GPIO43 (`Serial1`).
+Commands are case sensitive; use single spaces between arguments and end with `\n`.
+Replies are `OK <command>` or `ERROR <reason>`, ending with `\r\n`.
+
+| Command | Action |
+| --- | --- |
+| `PING` | Reply `PONG` |
+| `LED_ON` | White at approximately 50% brightness |
+| `LED_OFF` | Turn LED off |
+| `BLE_INIT <name>` | Initialize BLE without advertising |
+| `BLE_SERVICE_ADD <service_uuid>` | Create a service and register its UUID for advertising |
+| `BLE_CHAR_ADD <service_uuid> <char_uuid> <properties>` | Create a characteristic |
+| `BLE_CHAR_SET <service_uuid> <char_uuid> <hex_bytes>` | Store a value without notifying |
+| `BLE_CHAR_NOTIFY <service_uuid> <char_uuid>` | Request a notification of the stored value |
+| `BLE_START` | Start services and advertising |
+| `BLE_STOP` | Stop advertising; existing connections remain |
+
+The onboard RGB LED uses GPIO48 on the original ESP32-S3-DevKitC-1 and starts off.
+
+## BLE rules
+
+- Initialize once per boot; names are 1–20 bytes.
+- UUIDs accept 4 or 8 hex digits, or the standard 36-character form.
+- Properties: `READ`, `WRITE`, `NOTIFY`, or combinations such as `READ,NOTIFY`.
+  Phone access is unencrypted; pairing is not configured.
+- Maximum **4 services**, **8 characteristics per service**. UUIDs must be unique
+  within their parent. Add everything before the first `BLE_START` attempt;
+  reset to change configuration or recover from service startup failure.
+- SET accepts **1–512 bytes** as hex pairs, without spaces or `0x`.
+  `00` is a zero byte. Invalid input keeps the old value.
+  Values can change before or after starting BLE.
+- NOTIFY supports **up to 20 bytes**. Start BLE and connect a subscribed phone
+  first. `OK` confirms the request, not delivery.
+- After disconnection, send `BLE_START` to advertise again.
+
+Service UUIDs are advertised as space permits. Multiple long UUIDs may exceed
+advertising's 31-byte limit; omitted services remain accessible after connecting.
+
+## Phone writes
+
+Give a characteristic the `WRITE` property. Phone writes are forwarded to STM32
+over UART as CRLF-terminated events:
+
+```text
+BLE_WRITE <service_uuid> <char_uuid> <hex_bytes>
+```
+
+For example, `PLAY` becomes `504C4159`. An empty write has an empty payload.
+Events can arrive between command replies; STM32 decides what they mean.
+`BLE_CHAR_SET` does not generate a write event.
+
+USB `Serial` mirrors write events and logs `BLE_CONNECTED` / `BLE_DISCONNECTED`.
+
+## Build
+
+```sh
+pio run --project-dir ESP32-S3
+```
+
+Uses Arduino-ESP32 3.x and its built-in BLE and `rgbLedWrite()` APIs.
+Firmware and host tests use C++11, selected explicitly in `platformio.ini`.
+
+## Demo
+
+See [demo/README.md](demo/README.md) for the Python/uv UART setup script and
+interactive BLE Device Information reader.
+
+## Tests
+
+Run the host regression suite without a board:
+
+```sh
+pio test --project-dir ESP32-S3 -e native -e native-bluedroid
+```
+
+See [test/README.md](test/README.md) for prerequisites, scope, and hardware checks.
