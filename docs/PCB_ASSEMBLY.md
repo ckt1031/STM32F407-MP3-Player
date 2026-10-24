@@ -32,6 +32,8 @@ and [Espressif antenna guidance](https://docs.espressif.com/projects/esp-hardwar
 ## Ordering
 
 KiCad 10.0.7: ERC and DRC pass with zero unexcluded issues, unrouted connections,
-or schematic mismatches. The 83 mechanical exceptions (81 PTH, 2 alignment holes)
-require the mounting arrangement above. Assembled operation and radio range
-remain to be tested. Re-export Gerbers and drills after any PCB edit.
+or schematic mismatches. DRC also reports 83 excluded mechanical violations
+(81 PTH and 2 alignment holes); these documented exceptions require the mounting
+arrangement above. Review the exclusion report after board edits. Assembled
+operation and radio range remain to be tested. Re-export Gerbers and drills after
+any PCB edit.

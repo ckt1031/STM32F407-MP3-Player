@@ -15,11 +15,14 @@ See [assembly requirements](../../docs/PCB_ASSEMBLY.md) and
 [module pad maps](../../docs/footprints/ELEC3300-Group32.pretty/README.md).
 
 KiCad CLI 10.0.7 checks pass: ERC, DRC, connectivity, and schematic parity.
-The 83 documented mechanical exceptions require the specified mounting clearance.
+DRC reports 83 excluded mechanical violations; these are documented exceptions,
+not clean-rule results, and require the specified mounting clearance. Review
+the exclusion report after board edits so new exclusions do not go unnoticed.
 
 Recheck after editing:
 
 ```sh
 kicad-cli sch erc --exit-code-violations -o /tmp/elec3300-erc.rpt ELEC3300-Project-PCB.kicad_sch
 kicad-cli pcb drc --refill-zones --schematic-parity --exit-code-violations -o /tmp/elec3300-drc.rpt ELEC3300-Project-PCB.kicad_pcb
+kicad-cli pcb drc --severity-exclusions -o /tmp/elec3300-drc-exclusions.rpt ELEC3300-Project-PCB.kicad_pcb
 ```

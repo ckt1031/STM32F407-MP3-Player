@@ -2,4 +2,6 @@
 *.pdf
 *.gbr
 *.gbrjob
+*.kicad_prl
+.history/
 fabrication/
