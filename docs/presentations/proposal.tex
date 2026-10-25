@@ -1,0 +1,202 @@
+% Simple Beamer recreation of the ELEC3300 Group 32 Canva proposal.
+% Source: https://www.canva.com/design/DAHXOLhONfQ/QdiD9s5S8NdCTXbyxhD8WQ/edit
+% Build from the repository root with: tectonic docs/proposal/slide.tex
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{amsmath}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\setbeamercolor{structure}{fg=black}
+\setbeamercolor{frametitle}{fg=black,bg=white}
+\setbeamersize{text margin left=9mm,text margin right=9mm}
+\tikzset{
+  block/.style={draw,rounded corners=1pt,align=center,inner sep=6pt,
+    minimum height=9mm,font=\small},
+  arrow/.style={-{Latex[length=2mm]},thick},
+  bus/.style={{Latex[length=2mm]}-{Latex[length=2mm]},thick},
+  label/.style={font=\scriptsize,fill=white,inner sep=2pt}
+}
+
+\begin{document}
+
+% 1
+\begin{frame}[plain]
+  \centering
+  \vspace{16mm}
+  {\LARGE\bfseries STM32 MP3 Player with Real-Time DSP\par}
+  \vspace{5mm}
+  {\large ELEC3300 Proposal\par}
+  \vspace{2mm}
+  {\large Group 32\par}
+\end{frame}
+
+% 2
+\begin{frame}{Overview and Objectives}
+  \begin{columns}[T,onlytextwidth]
+    \column{.48\textwidth}
+    \textbf{Build a standalone music player}
+    \begin{itemize}
+      \item STM32F407 and microSD playback
+      \item Decode MP3 and apply audio effects
+      \item Output through speaker or headphones
+    \end{itemize}
+    \column{.48\textwidth}
+    \textbf{Make playback easy to control}
+    \begin{itemize}
+      \item Buttons and rotary encoder
+      \item LCD track and playback status
+      \item Show volume and selected effect
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+% 3
+\begin{frame}{System Architecture}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    % Inputs and control
+    \node[block,text width=25mm] (phone) at (-4.9,2.0) {Phone};
+    \node[block,text width=29mm] (sd) at (-4.9,0) {microSD\\FatFs};
+    \node[block,text width=31mm] (local) at (-4.9,-1.9) {LCD\\EC11 + buttons};
+
+    % Processing and wireless control
+    \node[block,text width=29mm] (esp) at (-0.2,2.0) {ESP32-S3\\BLE control};
+    \node[block,text width=35mm,minimum height=17mm] (mcu) at (-0.2,0) {STM32F407ZG\\MP3 + DSP\\FreeRTOS};
+
+    % Audio outputs
+    \node[block,text width=29mm] (dac) at (4.0,0) {PCM5102A\\Stereo DAC};
+    \node[block,text width=29mm] (hp) at (4.0,-1.8) {TPA6132\\Headphones};
+    \node[block,text width=29mm] (spk) at (-0.2,-2.9) {MAX98357A\\Speaker};
+
+    \draw[bus] (phone.east) -- node[label,above]{BLE} (esp.west);
+    \draw[arrow] (esp.south) -- node[label,right]{UART} (mcu.north);
+    \draw[arrow] (sd.east) -- node[label,above,yshift=3mm]{SDIO} (mcu.west);
+    \draw[arrow] (local.east) -- node[label,below right,pos=.55,xshift=3mm,yshift=-3mm]{SPI / GPIO} (mcu.south west);
+    \draw[arrow] (mcu.east) -- node[label,above]{I\textsuperscript{2}S} (dac.west);
+    \draw[arrow] (mcu.south) -- node[label,left]{I\textsuperscript{2}S} (spk.north);
+    \draw[arrow] (dac.south) -- node[label,right]{Analog L/R} (hp.north);
+  \end{tikzpicture}
+\end{frame}
+
+% 4
+\begin{frame}{Hardware Signal Path}
+  \centering
+  \begin{tikzpicture}[node distance=13mm and 16mm]
+    \node[block,text width=35mm,minimum height=15mm] (mcu)
+      {\textbf{STM32F407ZG}\\MP3 + DSP\\FreeRTOS};
+    \node[block,text width=28mm,above left=of mcu] (ui) {LCD / touch\\SPI + GPIO};
+    \node[block,text width=28mm,below left=of mcu] (enc) {EC11 + buttons\\Timer / GPIO};
+    \node[block,text width=31mm,above right=of mcu] (esp) {ESP32-S3\\BLE / UART};
+    \node[block,text width=31mm,right=of mcu] (dac) {PCM5102A\\BCK / DIN / LCK};
+    \node[block,text width=31mm,below right=of mcu] (amp) {MAX98357A\\I\textsuperscript{2}S speaker};
+    \draw[bus] (ui) -- node[label,above]{SPI1 / GPIO} (mcu);
+    \draw[bus] (enc) -- node[label,below]{TIM4 / GPIO} (mcu);
+    \draw[bus] (esp) -- node[label,above]{USART2} (mcu);
+    \draw[arrow] (mcu) -- node[label,above]{I\textsuperscript{2}S2} (dac);
+    \draw[arrow] (mcu) -- node[label,below]{I\textsuperscript{2}S2} (amp);
+  \end{tikzpicture}
+  \vspace{3mm}
+  {\small Simplified connection view. DAC analog output feeds the headphone amplifier.}
+\end{frame}
+
+% 5
+\begin{frame}{MP3 Decoding and DSP Pipeline}
+  \centering
+  \begin{tikzpicture}
+    \node[block,text width=27mm] (mp3) at (-4,1) {MP3 frames};
+    \node[block,text width=29mm] (dec) at (0,1) {minimp3\\PCM samples};
+    \node[block,text width=25mm] (vol) at (4,1) {Volume\\$y=gx$};
+    \node[block,text width=29mm] (filter) at (4,-1) {LPF / HPF\\or bypass};
+    \node[block,text width=34mm] (eq) at (0,-1) {3-band EQ\\Bass / mid / treble};
+    \node[block,text width=34mm] (limit) at (0,-3) {Headroom + saturation\\16-bit PCM};
+    \node[block,text width=31mm] (out) at (-4,-3) {I\textsuperscript{2}S + DMA\\DAC};
+    \draw[arrow] (mp3) -- (dec);
+    \draw[arrow] (dec) -- (vol);
+    \draw[arrow] (vol) -- (filter);
+    \draw[arrow] (filter) -- (eq);
+    \draw[arrow] (eq) -- (limit);
+    \draw[arrow] (limit) -- (out);
+  \end{tikzpicture}
+  \vspace{5mm}
+  \begin{itemize}
+    \item Proposed CMSIS-DSP biquads: less state than long FIR filters
+    \item Test tone response, clipping and parameter changes
+  \end{itemize}
+\end{frame}
+
+% 6
+\begin{frame}{FreeRTOS and DMA Scheduling}
+  \centering
+  \begin{tikzpicture}[node distance=8mm and 10mm]
+    \node[block,text width=30mm] (storage) {Storage task\\MP3 read-ahead};
+    \node[block,text width=39mm,right=of storage] (audio)
+      {Audio task: high priority\\Decode + DSP + refill};
+    \node[block,text width=37mm,right=of audio] (dma)
+      {Circular I\textsuperscript{2}S DMA\\Half A / Half B};
+    \node[block,text width=39mm,below=of audio] (ui)
+      {UI / UART tasks\\Command queue};
+    \draw[arrow] (storage) -- (audio);
+    \draw[arrow] (audio) -- (dma);
+    \draw[arrow] (ui) -- (audio);
+    \draw[arrow] (dma.south) |- node[label,pos=.25,right]{ISR: notify only} (audio.south east);
+  \end{tikzpicture}
+  \vspace{5mm}
+  \[
+    T_{\mathrm{refill}} < \frac{N}{f_s}
+    \qquad
+    \frac{256\ \text{stereo frames}}{48\,000\ \text{frames/s}}
+    = 5.33\ \text{ms}
+  \]
+  \small Example refill deadline. Measure worst-case time and underruns.
+\end{frame}
+
+% 7
+\begin{frame}{BLE Remote Control}
+  \begin{itemize}
+    \item BLE GATT on the ESP32-S3
+    \item UART commands and status, not wireless audio
+    \item Bounded queue; apply changes at audio block boundaries
+  \end{itemize}
+  \vspace{6mm}
+  \centering
+  \begin{tikzpicture}[node distance=10mm]
+    \node[block,text width=27mm] (phone) {Phone\\Audio settings};
+    \node[block,text width=27mm,right=of phone] (ble) {ESP32-S3\\BLE};
+    \node[block,text width=31mm,right=of ble] (stm) {STM32\\Validate + apply};
+    \draw[bus] (phone) -- node[label,above]{BLE} (ble);
+    \draw[bus] (ble) -- node[label,above]{UART} (stm);
+  \end{tikzpicture}
+  \vspace{4mm}
+
+  \textbf{Trade-off:} remote access adds protocol and radio testing.
+\end{frame}
+
+% 8
+\begin{frame}{Limitations and Validation Plan}
+  \small
+  \begin{tabular}{p{.30\linewidth}p{.62\linewidth}}
+    \textbf{Risk} & \textbf{Mitigation / measurement} \\
+    \hline
+    Buffer underruns & SD read-ahead and DMA half-buffer refills \\
+    CPU overhead & Profile MP3 decode + DSP against refill deadline \\
+    LCD / control latency & Limit refreshes and prioritize audio task \\
+    Command bursts / clicks & Bound queue and smooth parameter changes \\
+  \end{tabular}
+  \vspace{5mm}
+
+  \textbf{Integration:} playback $\rightarrow$ DSP $\rightarrow$ local controls $\rightarrow$ BLE
+
+  \vspace{2mm}
+  \textbf{Success:} stable playback, verified filter response, responsive controls.
+\end{frame}
+
+% 9
+\begin{frame}[plain]
+  \centering
+  \vfill
+  {\Huge\bfseries Thank You\par}
+  \vfill
+\end{frame}
+
+\end{document}
