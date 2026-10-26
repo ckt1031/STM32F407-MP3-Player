@@ -7,6 +7,9 @@
 - **Bottom (B.Cu):** STM32 U1 and ESP32 U4. Use sockets or standoffs with
   **at least 5 mm PCB-to-PCB clearance**; trim solder tails to fit.
 - **Top (F.Cu):** other modules, sockets, buttons, and headphone jack.
+- J1 (MAX98357A socket) overlaps U1's underside courtyard intentionally.
+  Its seven PTH exclusions require the clearance above; trim J1 solder tails
+  clear of U1 components and exposed conductors and verify the assembled gap.
 - ESP32 antenna points over the **right edge**, extending about **4.7 mm**;
   USB connectors point left. The edge notch and both-layer copper keepout
   clear the antenna. Keep enclosure metal and cables away from it.
@@ -31,8 +34,9 @@ and [Espressif antenna guidance](https://docs.espressif.com/projects/esp-hardwar
 
 ## Ordering
 
-KiCad 10.0.7: ERC and DRC pass with zero unexcluded issues, unrouted connections,
-or schematic mismatches. DRC also reports 83 excluded mechanical violations
+KiCad 10.0.7: DRC reports zero unexcluded board violations or unrouted connections.
+Schematic parity reports seven mounting-hole warnings: four extra footprints and
+three duplicate-reference warnings for `REF**`. DRC also reports 83 excluded mechanical violations
 (81 PTH and 2 alignment holes); these documented exceptions require the mounting
 arrangement above. Review the exclusion report after board edits. Assembled
 operation and radio range remain to be tested. Re-export Gerbers and drills after

@@ -96,32 +96,32 @@
           "Intentional opposite-side assembly: SW4 through-hole beneath U4. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
         ],
         [
-          "pth_inside_courtyard|109000000|39300000|5825c6e9-d6d9-4fc3-8f6c-ea75c444a8f9|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
-          "Intentional opposite-side assembly: J1 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+          "pth_inside_courtyard|109000000|37250000|5825c6e9-d6d9-4fc3-8f6c-ea75c444a8f9|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J1 MAX98357A socket on top, U1 STM32 socket-mounted underneath. Requires >=5 mm PCB-to-PCB clearance and trimmed J1 solder tails clear of U1 components and exposed conductors; verify assembled clearance."
         ],
         [
-          "pth_inside_courtyard|109000000|41840000|3b68f125-0343-4b1f-b961-f047a854fed6|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
-          "Intentional opposite-side assembly: J1 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+          "pth_inside_courtyard|109000000|39790000|3b68f125-0343-4b1f-b961-f047a854fed6|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J1 MAX98357A socket on top, U1 STM32 socket-mounted underneath. Requires >=5 mm PCB-to-PCB clearance and trimmed J1 solder tails clear of U1 components and exposed conductors; verify assembled clearance."
         ],
         [
-          "pth_inside_courtyard|109000000|44380000|516fefa0-4949-4676-bd81-b516d5100639|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
-          "Intentional opposite-side assembly: J1 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+          "pth_inside_courtyard|109000000|42330000|516fefa0-4949-4676-bd81-b516d5100639|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J1 MAX98357A socket on top, U1 STM32 socket-mounted underneath. Requires >=5 mm PCB-to-PCB clearance and trimmed J1 solder tails clear of U1 components and exposed conductors; verify assembled clearance."
         ],
         [
-          "pth_inside_courtyard|109000000|46920000|550dae75-0ae4-4075-b27a-6c57ada523cd|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
-          "Intentional opposite-side assembly: J1 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+          "pth_inside_courtyard|109000000|44870000|550dae75-0ae4-4075-b27a-6c57ada523cd|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J1 MAX98357A socket on top, U1 STM32 socket-mounted underneath. Requires >=5 mm PCB-to-PCB clearance and trimmed J1 solder tails clear of U1 components and exposed conductors; verify assembled clearance."
         ],
         [
-          "pth_inside_courtyard|109000000|49460000|90cd3d0d-c340-4fa4-aa95-73dd6d9868ac|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
-          "Intentional opposite-side assembly: J1 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+          "pth_inside_courtyard|109000000|47410000|90cd3d0d-c340-4fa4-aa95-73dd6d9868ac|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J1 MAX98357A socket on top, U1 STM32 socket-mounted underneath. Requires >=5 mm PCB-to-PCB clearance and trimmed J1 solder tails clear of U1 components and exposed conductors; verify assembled clearance."
         ],
         [
-          "pth_inside_courtyard|109000000|52000000|f60d16cb-b07d-4ae4-8fea-75d330cbf447|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
-          "Intentional opposite-side assembly: J1 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+          "pth_inside_courtyard|109000000|49950000|f60d16cb-b07d-4ae4-8fea-75d330cbf447|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J1 MAX98357A socket on top, U1 STM32 socket-mounted underneath. Requires >=5 mm PCB-to-PCB clearance and trimmed J1 solder tails clear of U1 components and exposed conductors; verify assembled clearance."
         ],
         [
-          "pth_inside_courtyard|109000000|54540000|bc9cd05f-5a17-4139-a697-005aa9ca4ad7|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
-          "Intentional opposite-side assembly: J1 through-hole beneath U1. User confirmed socket/standoff mounting with >=5 mm PCB clearance; trim solder tails within the gap."
+          "pth_inside_courtyard|109000000|52490000|bc9cd05f-5a17-4139-a697-005aa9ca4ad7|3287c1bd-e05b-4fb2-9de3-bcc16c27121f",
+          "Intentional opposite-side assembly: J1 MAX98357A socket on top, U1 STM32 socket-mounted underneath. Requires >=5 mm PCB-to-PCB clearance and trimmed J1 solder tails clear of U1 components and exposed conductors; verify assembled clearance."
         ],
         [
           "pth_inside_courtyard|109141700|85500000|c1e53177-ad43-4757-94e4-9bcdb2962961|d9b4b511-fe27-4e7f-a19a-1bada08f6675",

@@ -14,7 +14,9 @@ J7 UART_DEBUG is schematic-only and excluded from the PCB and BOM.
 See [assembly requirements](../../docs/PCB_ASSEMBLY.md) and
 [module pad maps](../../docs/footprints/ELEC3300-Group32.pretty/README.md).
 
-KiCad CLI 10.0.7 checks pass: ERC, DRC, connectivity, and schematic parity.
+KiCad CLI 10.0.7 DRC reports zero unexcluded board violations or unrouted connections.
+Schematic parity reports seven mounting-hole warnings: four extra footprints and
+three duplicate-reference warnings for `REF**`.
 DRC reports 83 excluded mechanical violations; these are documented exceptions,
 not clean-rule results, and require the specified mounting clearance. Review
 the exclusion report after board edits so new exclusions do not go unnoticed.
