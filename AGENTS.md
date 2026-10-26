@@ -10,6 +10,7 @@
 
 ## Readability and efficiency
 
+- Do not over-engineer the solution, you might not try to write perfect code the first time unless it is explicitly required.
 - Prefer straightforward C with explicit control flow, meaningful names, and cohesive functions. Optimize for code another contributor can understand without tracing unnecessary wrappers.
 - Follow the surrounding application style: two-space indentation, braces on the same line, and `module_action` names for new application APIs. Preserve required HAL callback names and generated conventions.
 - Keep internal functions and state `static` where practical. Give mutable state a clear owner; expose small APIs for cross-module operations. CubeMX HAL handles may remain `extern`.
