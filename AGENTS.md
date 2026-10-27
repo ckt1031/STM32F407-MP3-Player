@@ -8,16 +8,22 @@
 - Hardware configuration and pin assignments are documented in `docs/CONFIG.md` and `docs/PINS.md`.
 - The current application initializes the MP3 decoder and rotary encoder, and runs the LCD from the UI task. Storage and Audio tasks are placeholders; check the source before assuming playback or storage behavior exists.
 
+## Scope and simplicity
+
+- Implement the requested behavior with the smallest cohesive change. Start from the actual caller, failure, or requirement; preserve unrelated code and working-tree changes.
+- Solve the current problem. Do not add optional features, configuration knobs, compatibility layers, or infrastructure for hypothetical future requirements.
+- Keep simple logic together. Extract a helper or abstraction when it names a meaningful operation, clarifies ownership or a complex boundary, or serves actual reuse; avoid chains of single-use wrappers.
+- Add defensive code for concrete failure modes in the affected path. Do not introduce speculative retries, fallback behavior, or recovery state machines. If broader hardening is needed, explain the failure mode and scope before expanding the change.
+- Simplicity still requires correct hardware access, buffer lifetime, synchronization, and failure handling. Apply the relevant constraints below without building a general framework around them.
+
 ## Readability and efficiency
 
-- Do not over-engineer the solution, you might not try to write perfect code the first time unless it is explicitly required.
 - Prefer straightforward C with explicit control flow, meaningful names, and cohesive functions. Optimize for code another contributor can understand without tracing unnecessary wrappers.
 - Follow the surrounding application style: two-space indentation, braces on the same line, and `module_action` names for new application APIs. Preserve required HAL callback names and generated conventions.
 - Keep internal functions and state `static` where practical. Give mutable state a clear owner; expose small APIs for cross-module operations. CubeMX HAL handles may remain `extern`.
 - Use fixed-width integers for hardware/protocol fields, `size_t` for object sizes and buffer lengths, and `bool` for boolean state. Preserve types required by HAL, RTOS, and standard-library interfaces; check narrowing conversions at those boundaries.
 - Name meaningful limits and timing values, and make their units clear. Comment hardware constraints, ownership, and non-obvious reasoning. Keep public header contracts concise: context, units, ownership, and failure behavior where relevant.
-- Check status-returning HAL/RTOS operations and handle failures where recovery or escalation is defined. Validate externally supplied input and lengths at boundaries; avoid repeating checks that an internal contract already guarantees.
-- Introduce an abstraction when it clarifies ownership, enables useful testing, or serves actual reuse. Avoid blanket HAL wrappers, speculative frameworks, and unrelated style rewrites.
+- Check status-returning HAL/RTOS operations and handle failures where recovery or escalation is defined. Validate external input and lengths at the owning boundary; trust established internal contracts instead of repeating checks in every helper.
 - Design for deadlines and bounded resource use. Prefer DMA for sustained transfers and block tasks while waiting for work. Keep copies that make ownership clear until measurement justifies a more complex approach.
 - Support optimization claims with relevant evidence: compiler output, ELF/map sizes, stack measurements, or target timing. Do not trade clarity for packing, inlining, register access, or wider architectural changes without a concrete benefit.
 
@@ -27,7 +33,7 @@
 - In CubeMX-generated files such as `Core/Src/main.c`, keep application changes inside `/* USER CODE BEGIN ... */` / `/* USER CODE END ... */` sections. Do not hand-edit generated initialization such as `SystemClock_Config()` or `MX_GPIO_Init()` outside those sections.
 - Keep application behavior in `Application/Src/` with public headers in `Application/Inc/`. `app.c` handles application initialization, `lcd.c` owns the display driver, `audio.c` holds decoder state, and `minimp3.c` supplies the decoder implementation. Keep generated task bodies as small entry points into application modules. The root `CMakeLists.txt` discovers application sources alongside the generated CMake target.
 - Do not edit vendored code in `Drivers/` or `Middlewares/Third_Party/` for application changes.
-- Use HAL/LL APIs where available instead of direct register writes. Check HAL return values where the API reports failures.
+- Use HAL/LL APIs where available instead of direct register writes.
 - Never call blocking functions such as `HAL_Delay()` or long `HAL_UART_Transmit()` operations from an ISR or a FreeRTOS critical section. Use a task, DMA, callback, or flag as appropriate.
 
 ## Tasks, interrupts, and peripheral ownership
@@ -60,8 +66,8 @@ cmake --build --preset Debug
 
 - For build-system, dependency, or optimization changes, also run the Release preset used by CI. Keep the ARM toolchain, C11 baseline, pinned dependencies, and ELF/HEX/BIN outputs intact; add handwritten build changes to the root CMake target rather than regenerated integration.
 - Review regenerated files against the `.ioc`, including IRQ handlers and DMA routing. Do not hand-patch generated configuration to bypass CubeMX.
-- Choose checks for the behavior changed: host tests for pure logic where useful, firmware builds for integration, and hardware/debugger/signal measurements for timing, DMA, memory access, or peripheral behavior. Exercise relevant failure and recovery paths.
-- For instructions or skill-only changes, validate skill frontmatter, local links, and `git diff --check`. Additional firmware builds can check the baseline, but do not demonstrate that the instructions improve runtime behavior.
+- Choose checks for the behavior changed: host tests for pure logic where useful, firmware builds for integration, and hardware/debugger/signal measurements for timing, DMA, memory access, or peripheral behavior. Test observable behavior and relevant failure paths; do not duplicate implementation logic in tests.
+- For instruction-only changes, check local links and run `git diff --check`; also validate frontmatter when changing skills. Firmware builds are unnecessary unless a build or runtime claim needs verification.
 - State what was actually verified and what remains untested. Do not infer hardware correctness, deadline compliance, or absence of leaks from compilation alone.
 
 ## Project-local skills
