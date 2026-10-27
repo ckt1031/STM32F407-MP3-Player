@@ -33,6 +33,8 @@ Service UUID: `4bbaba4d-45cf-4cfc-bbd0-c41d84b0216f`.
 | --- | --- | --- | --- |
 | Command | `c6ce06bb-6d21-4e13-9e1e-d91e1572b8a7` | Write | One command, as defined below |
 | Status | `2475b3ef-ed40-40eb-8bb5-74779352d3ea` | Read, Notify | Current applied state, 6 bytes |
+| Current Track | `aa25c6b1-07d8-4158-872e-7c27a0f29cea` | Read | Track availability and UTF-8 title |
+| Track Changed | `969a195c-e8a0-4f29-9c39-217f466b8d08` | Read, Notify | Change signal, one byte |
 
 The client subscribes to Status, then reads it for the initial state. The STM32
 sets Status before advertising and updates it after a change has been applied,
@@ -86,6 +88,28 @@ and −3/0/+3 dB EQ. Status reports applied state, not a command receipt: a
 successful BLE write only confirms the GATT write, not UART delivery or
 application. A command that does not change state may produce no notification;
 this profile does not provide per-command acknowledgements or errors.
+
+### Current track
+
+Current Track starts with `00` when no track is selected or its title is
+unknown. Otherwise it contains `01` followed by the title as 1–64 UTF-8 bytes,
+without a terminator. The title may come from file metadata or, if unavailable,
+the filename. Limit by bytes without splitting a UTF-8 character.
+
+Track Changed is always `01`; its notification signals that the client should
+read Current Track. A separate signal allows titles longer than the ESP32's
+20-byte notification limit. The client subscribes before its initial read and
+reads again on each signal. The STM32 sets Current Track before sending the
+notification, including when a track becomes unknown. Notifications indicate
+the latest value and need not represent every intermediate track. The ESP32
+caches the value, which may become stale if the STM32 or UART link fails.
+
+For example, the UTF-8 title `Hello` is set with `BLE_CHAR_SET` using the hex
+value `0148656c6c6f`; `00` clears it. Set Track Changed to `01` at setup, and
+request `BLE_CHAR_NOTIFY` on it after a successful title update when a phone is
+connected. These values are available over GATT after connecting; the title is
+not broadcast in BLE advertising packets. The STM32 playback and UART control
+needed to publish real track titles are not implemented yet.
 
 ## ESP32 Debug LED service
 

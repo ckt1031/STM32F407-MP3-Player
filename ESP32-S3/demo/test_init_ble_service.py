@@ -15,6 +15,9 @@ from textual.widgets import Button, Footer, Header, Input, RichLog, Static
 DEVICE_NAME = "ELEC3300 Music 32"
 DEMO_SERVICE = "8f330001-6bc0-4c2d-9f38-135d81c01a00"
 DEMO_CHAR = "8f330002-6bc0-4c2d-9f38-135d81c01a00"
+PLAYER_SERVICE = "4bbaba4d-45cf-4cfc-bbd0-c41d84b0216f"
+TRACK_CHAR = "aa25c6b1-07d8-4158-872e-7c27a0f29cea"
+TRACK_CHANGED_CHAR = "969a195c-e8a0-4f29-9c39-217f466b8d08"
 
 
 def setup_commands():
@@ -34,6 +37,11 @@ def setup_commands():
         f"BLE_SERVICE_ADD {DEMO_SERVICE}",
         f"BLE_CHAR_ADD {DEMO_SERVICE} {DEMO_CHAR} READ,WRITE,NOTIFY",
         f"BLE_CHAR_SET {DEMO_SERVICE} {DEMO_CHAR} {b'Ready'.hex()}",
+        f"BLE_SERVICE_ADD {PLAYER_SERVICE}",
+        f"BLE_CHAR_ADD {PLAYER_SERVICE} {TRACK_CHAR} READ",
+        f"BLE_CHAR_ADD {PLAYER_SERVICE} {TRACK_CHANGED_CHAR} READ,NOTIFY",
+        f"BLE_CHAR_SET {PLAYER_SERVICE} {TRACK_CHAR} 00",
+        f"BLE_CHAR_SET {PLAYER_SERVICE} {TRACK_CHANGED_CHAR} 01",
         "BLE_START",
     ]
 
@@ -63,6 +71,8 @@ class UARTApp(App):
                 yield Button("Set value", id="set")
                 yield Button("Set + notify", id="notify", variant="primary")
                 yield Button("Advertise again", id="advertise")
+            yield Input(placeholder="Track title: up to 64 UTF-8 bytes (empty clears)", id="track")
+            yield Button("Set track + notify", id="set-track")
         yield RichLog(id="log", wrap=True, markup=False, max_lines=500)
         yield Footer()
 
@@ -144,6 +154,16 @@ class UARTApp(App):
     def on_button_pressed(self, event: Button.Pressed):
         if event.button.id == "advertise":
             commands = ["BLE_START"]
+        elif event.button.id == "set-track":
+            title = self.query_one("#track", Input).value.encode("utf-8")
+            if len(title) > 64:
+                self.query_one(RichLog).write("Track title must be at most 64 UTF-8 bytes.")
+                return
+            value = b"\x01" + title if title else b"\x00"
+            commands = [
+                f"BLE_CHAR_SET {PLAYER_SERVICE} {TRACK_CHAR} {value.hex()}",
+                f"BLE_CHAR_NOTIFY {PLAYER_SERVICE} {TRACK_CHANGED_CHAR}",
+            ]
         else:
             value = self.query_one("#value", Input).value.encode("utf-8")
             if not 1 <= len(value) <= 20:

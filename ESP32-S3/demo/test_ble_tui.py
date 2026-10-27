@@ -11,6 +11,8 @@ from textual.widgets import Button, Footer, Header, Input, RichLog, Static
 DEVICE_NAME = "ELEC3300 Music 32"
 SERVICE_UUID = "0000180a-0000-1000-8000-00805f9b34fb"
 DEMO_CHAR = "8f330002-6bc0-4c2d-9f38-135d81c01a00"
+TRACK_CHAR = "aa25c6b1-07d8-4158-872e-7c27a0f29cea"
+TRACK_CHANGED_CHAR = "969a195c-e8a0-4f29-9c39-217f466b8d08"
 
 
 class BLEApp(App):
@@ -29,6 +31,7 @@ class BLEApp(App):
     def compose(self) -> ComposeResult:
         yield Header()
         yield Static(f"Waiting for {DEVICE_NAME}…", id="status", markup=False)
+        yield Static("Current track: unknown", id="track", markup=False)
         with Vertical(id="controls", disabled=True):
             yield Input(value="Hello UART", placeholder="Message: 1–20 UTF-8 bytes", id="value")
             with Horizontal():
@@ -62,6 +65,8 @@ class BLEApp(App):
                     raise RuntimeError("Demo characteristic is missing. Rerun UART setup after reset.")
                 await client.start_notify(DEMO_CHAR, self.on_notification)
                 self.client = client
+                await client.start_notify(TRACK_CHANGED_CHAR, self.on_track_changed)
+                self.read_track_worker()
                 status.update(f"Connected to {DEVICE_NAME}; notifications enabled.")
                 controls.disabled = False
                 await disconnected.wait()
@@ -70,12 +75,38 @@ class BLEApp(App):
             status.update(f"Bluetooth error: {error}")
         finally:
             self.client = None
+            self.query_one("#track", Static).update("Current track: unknown")
             controls.disabled = True
 
     def on_notification(self, characteristic, value):
         self.query_one(RichLog).write(
             f"Notification: {value.decode('utf-8', errors='replace')}"
         )
+
+    def on_track_changed(self, characteristic, value):
+        self.read_track_worker()
+
+    @work(group="track", exclusive=True)
+    async def read_track_worker(self):
+        try:
+            await self.read_track()
+        except Exception as error:
+            self.query_one(RichLog).write(f"Track read failed: {error}")
+
+    async def read_track(self):
+        client = self.client
+        if client is None or not client.is_connected:
+            return
+        value = await client.read_gatt_char(TRACK_CHAR)
+        if self.client is not client or not client.is_connected:
+            return
+        if value == b"\x00":
+            title = "unknown"
+        elif len(value) >= 2 and value[0] == 1:
+            title = value[1:].decode("utf-8", errors="replace")
+        else:
+            raise ValueError("Invalid current track value")
+        self.query_one("#track", Static).update(f"Current track: {title}")
 
     def on_button_pressed(self, event: Button.Pressed):
         controls = self.query_one("#controls", Vertical)
