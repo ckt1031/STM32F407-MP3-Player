@@ -1,6 +1,8 @@
 # ESP32 UART module
 
 STM32 supplies BLE names, UUIDs, and values. ESP32 handles UART, BLE, and the LED.
+The proposed player profile is documented in [GATT.md](../docs/GATT.md); it is
+not yet configured by the STM32 firmware.
 
 ## UART commands
 
