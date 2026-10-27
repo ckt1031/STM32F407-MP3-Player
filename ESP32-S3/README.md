@@ -63,7 +63,9 @@ USB `Serial` mirrors write events and logs `BLE_CONNECTED` / `BLE_DISCONNECTED`.
 pio run --project-dir ESP32-S3
 ```
 
-Uses Arduino-ESP32 3.x and its built-in BLE and `rgbLedWrite()` APIs.
+Uses pioarduino platform 55.03.312, which supplies Arduino-ESP32 3.3.12,
+and its built-in BLE and `rgbLedWrite()` APIs. PlatformIO Core 6.2.0 or newer
+is required.
 Firmware and host tests use C++11, selected explicitly in `platformio.ini`.
 
 ## Demo
