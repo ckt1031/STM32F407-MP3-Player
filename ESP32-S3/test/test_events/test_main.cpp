@@ -54,7 +54,8 @@ test_failed_event_reservation_sends_no_partial_line_and_can_recover() {
   characteristic.value = "PLAY";
   String::failReserve = true;
   characteristic.callbacks->onWrite(&characteristic);
-  TEST_ASSERT_TRUE(Serial1.writes.empty());
+  TEST_ASSERT_EQUAL_UINT(1, Serial1.writes.size());
+  TEST_ASSERT_EQUAL_STRING("BLE_WRITE_FAILED\r\n", Serial1.writes.back().c_str());
   TEST_ASSERT_EQUAL_UINT(1, Serial.writes.size());
   TEST_ASSERT_EQUAL_STRING("BLE_WRITE forwarding failed: out of memory.\r\n",
                            Serial.writes.back().c_str());
@@ -64,10 +65,23 @@ test_failed_event_reservation_sends_no_partial_line_and_can_recover() {
                      "0000b001-0000-1000-8000-00805f9b34fb 504C4159\r\n");
 }
 
+static void test_connection_events_are_forwarded() {
+  TEST_ASSERT_NOT_NULL(BLEDevice::server.callbacks);
+  BLEDevice::server.callbacks->onConnect(&BLEDevice::server);
+  BLEDevice::server.callbacks->onDisconnect(&BLEDevice::server);
+  TEST_ASSERT_EQUAL_UINT(2, Serial1.writes.size());
+  TEST_ASSERT_EQUAL_STRING("BLE_CONNECTED\r\n", Serial1.writes.at(0).c_str());
+  TEST_ASSERT_EQUAL_STRING("BLE_DISCONNECTED\r\n", Serial1.writes.at(1).c_str());
+  TEST_ASSERT_EQUAL_UINT(2, Serial.writes.size());
+  TEST_ASSERT_EQUAL_STRING("BLE_CONNECTED\r\n", Serial.writes.at(0).c_str());
+  TEST_ASSERT_EQUAL_STRING("BLE_DISCONNECTED\r\n", Serial.writes.at(1).c_str());
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_phone_write_text_binary_empty_and_maximum_values);
   RUN_TEST(test_phone_write_uses_its_parent_service_and_set_is_silent);
   RUN_TEST(test_failed_event_reservation_sends_no_partial_line_and_can_recover);
+  RUN_TEST(test_connection_events_are_forwarded);
   return UNITY_END();
 }

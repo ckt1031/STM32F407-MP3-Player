@@ -30,6 +30,7 @@ public:
     String line = "BLE_WRITE " + service->getUUID().toString() + " " +
                   characteristic->getUUID().toString() + " ";
     if (!line.reserve(line.length() + value.length() * 2 + 2)) {
+      Serial1.print("BLE_WRITE_FAILED\r\n");
       Serial.println("BLE_WRITE forwarding failed: out of memory.");
       return;
     }
@@ -127,9 +128,13 @@ static bool parse_properties(const String &text, uint32_t &properties) {
 
 // BLE calls these functions when a phone connects or disconnects.
 class ServerCallbacks : public BLEServerCallbacks {
-  void onConnect(BLEServer *) override { Serial.println("BLE_CONNECTED"); }
+  void onConnect(BLEServer *) override {
+    Serial1.print("BLE_CONNECTED\r\n");
+    Serial.println("BLE_CONNECTED");
+  }
 
   void onDisconnect(BLEServer *) override {
+    Serial1.print("BLE_DISCONNECTED\r\n");
     Serial.println("BLE_DISCONNECTED");
   }
 };

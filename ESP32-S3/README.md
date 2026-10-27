@@ -37,7 +37,7 @@ The onboard RGB LED uses GPIO48 on the original ESP32-S3-DevKitC-1 and starts of
   Values can change before or after starting BLE.
 - NOTIFY supports **up to 20 bytes**. Start BLE and connect a subscribed phone
   first. `OK` confirms the request, not delivery.
-- After disconnection, send `BLE_START` to advertise again.
+- After `BLE_DISCONNECTED`, the controller can send `BLE_START` to advertise again.
 
 Service UUIDs are advertised as space permits. Multiple long UUIDs may exceed
 advertising's 31-byte limit; omitted services remain accessible after connecting.
@@ -55,7 +55,18 @@ For example, `PLAY` becomes `504C4159`. An empty write has an empty payload.
 Events can arrive between command replies; STM32 decides what they mean.
 `BLE_CHAR_SET` does not generate a write event.
 
-USB `Serial` mirrors write events and logs `BLE_CONNECTED` / `BLE_DISCONNECTED`.
+`BLE_CONNECTED` and `BLE_DISCONNECTED` are also sent as CRLF-terminated UART
+events. USB `Serial` logs the same connection events and mirrors write events.
+If the ESP32 cannot reserve the buffer for a write event, it sends
+`BLE_WRITE_FAILED` over UART instead. This event has no payload or UUID; it
+does not confirm delivery over UART or identify the lost write to the phone.
+
+For controller-owned state, use a write-only characteristic for commands and
+separate read/notify characteristics for status. A phone write changes the BLE
+library's stored value before the controller validates it, and a successful BLE
+write does not confirm that a command was forwarded or applied. The controller
+must publish current status or command results with `BLE_CHAR_SET` and, if
+needed, `BLE_CHAR_NOTIFY`. Reads return the ESP32's cached value.
 
 ## Build
 

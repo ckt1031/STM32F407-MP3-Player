@@ -15,7 +15,7 @@ not implement a Bluetooth stack or prove compatibility with either real stack.
 
 Coverage includes command replies and malformed arguments, UUID/property
 validation, database limits and locking, binary SET values and preservation on
-invalid input, notification preconditions/limits, phone-write event framing, and
+invalid input, notification preconditions/limits, connection and phone-write event framing, and
 initialization/creation/start/advertising failures and supported retries.
 
 Each `test_*` directory runs as a separate executable. Boot/startup scenarios
