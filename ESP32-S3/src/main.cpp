@@ -17,6 +17,7 @@ void setup() {
 
   // Print a message to indicate that the ESP32-S3 is ready
   Serial.println("ESP32-S3 is ready!");
+  Serial1.print("ESP_READY\r\n");
 }
 
 void loop() {
@@ -27,7 +28,12 @@ void loop() {
     command.trim();            // Also removes '\r' when the sender uses CRLF
     command.replace("\0", ""); // Remove any null characters that may be present
 
-    if (command.length() > 0) {
+    if (command == "REBOOT") {
+      // Finish the acknowledgement before restarting the UART and BLE stack.
+      Serial1.print("OK REBOOT\r\n");
+      Serial1.flush();
+      ESP.restart();
+    } else if (command.length() > 0) {
       const char *reply = commands_handle(command);
       // One UART write keeps the reply intact alongside BLE events.
       Serial1.print(String(reply) + "\r\n");

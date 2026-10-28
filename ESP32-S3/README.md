@@ -13,6 +13,7 @@ Replies are `OK <command>` or `ERROR <reason>`, ending with `\r\n`.
 | Command | Action |
 | --- | --- |
 | `PING` | Reply `PONG` |
+| `REBOOT` | Reply `OK REBOOT`, then restart the ESP32 |
 | `LED_ON` | White at approximately 50% brightness |
 | `LED_OFF` | Turn LED off |
 | `BLE_INIT <name>` | Initialize BLE without advertising |
@@ -22,6 +23,10 @@ Replies are `OK <command>` or `ERROR <reason>`, ending with `\r\n`.
 | `BLE_CHAR_NOTIFY <service_uuid> <char_uuid>` | Request a notification of the stored value |
 | `BLE_START` | Start services and advertising |
 | `BLE_STOP` | Stop advertising; existing connections remain |
+
+After each boot, the ESP32 sends `ESP_READY` over UART once it can accept
+commands. A controller can wait for this event after `REBOOT` before configuring
+BLE. A UART command cannot recover an ESP32 that cannot receive it.
 
 The onboard RGB LED uses GPIO48 on the original ESP32-S3-DevKitC-1 and starts off.
 
