@@ -20,6 +20,8 @@ public:
     std::string::reserve(size);
     return true;
   }
+  bool concat(const String &value) { append(value); return true; }
+  bool concat(const char *value) { append(value); return true; }
   bool startsWith(const char *prefix) const { return rfind(prefix, 0) == 0; }
   int indexOf(char value, unsigned int offset = 0) const {
     size_t index = find(value, offset);

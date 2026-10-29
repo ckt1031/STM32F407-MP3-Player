@@ -9,6 +9,7 @@ not yet configured by the STM32 firmware.
 **115200 baud, 8-N-1** · RX GPIO44 · TX GPIO43 (`Serial1`).
 Commands are case sensitive; use single spaces between arguments and end with `\n`.
 Replies are `OK <command>` or `ERROR <reason>`, ending with `\r\n`.
+Commands containing a NUL byte are rejected with `ERROR INVALID_COMMAND`.
 
 | Command | Action |
 | --- | --- |
@@ -89,7 +90,7 @@ pio run --project-dir ESP32-S3
 Uses pioarduino platform 55.03.312, which supplies Arduino-ESP32 3.3.12,
 and its built-in BLE and `rgbLedWrite()` APIs. PlatformIO Core 6.2.0 or newer
 is required.
-Firmware and host tests use C++11, selected explicitly in `platformio.ini`.
+Firmware and host tests use GNU C++17, selected explicitly in `platformio.ini`.
 
 ## Demo
 

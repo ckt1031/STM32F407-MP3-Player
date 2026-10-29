@@ -28,17 +28,24 @@ public:
 
   void onWrite(BLECharacteristic *characteristic) override {
     static constexpr char HEX_DIGITS[] = "0123456789ABCDEF";
-    String value = characteristic->getValue();
-    String line = "BLE_WRITE " + service->getUUID().toString() + " " +
-                  characteristic->getUUID().toString() + " ";
-    if (!line.reserve(line.length() + value.length() * 2 + 2)) {
+    const String value = characteristic->getValue();
+    const String serviceUuid = service->getUUID().toString();
+    const String characteristicUuid = characteristic->getUUID().toString();
+    String line;
+    constexpr size_t prefixLength = sizeof("BLE_WRITE   \r\n") - 1;
+    if (serviceUuid.length() == 0 || characteristicUuid.length() == 0 ||
+        !line.reserve(prefixLength + serviceUuid.length() +
+                      characteristicUuid.length() + value.length() * 2) ||
+        !line.concat("BLE_WRITE ") || !line.concat(serviceUuid) ||
+        !line.concat(" ") || !line.concat(characteristicUuid) ||
+        !line.concat(" ")) {
       Serial1.print("BLE_WRITE_FAILED\r\n");
       Serial.println("BLE_WRITE forwarding failed: out of memory.");
       return;
     }
     // Hex keeps binary bytes and newlines inside one UART event.
     for (size_t i = 0; i < value.length(); ++i) {
-      uint8_t byte = static_cast<uint8_t>(value[i]);
+      const uint8_t byte = static_cast<uint8_t>(value[i]);
       line += HEX_DIGITS[byte >> 4];   // First hex digit: upper 4 bits.
       line += HEX_DIGITS[byte & 0x0F]; // Second hex digit: lower 4 bits.
     }
@@ -66,7 +73,7 @@ static int hex_digit(char digit) {
   if (digit >= '0' && digit <= '9') {
     return digit - '0';
   }
-  int lower = tolower(static_cast<unsigned char>(digit));
+  const int lower = tolower(static_cast<unsigned char>(digit));
   if (lower >= 'a' && lower <= 'f') {
     return lower - 'a' + 10;
   }
@@ -74,7 +81,7 @@ static int hex_digit(char digit) {
 }
 
 static bool valid_uuid(const String &uuid) {
-  size_t length = uuid.length();
+  const size_t length = uuid.length();
   if (length != 4 && length != 8 && length != 36) {
     return false;
   }
@@ -104,8 +111,8 @@ static bool parse_properties(const String &text, uint32_t &properties) {
   properties = 0;
   unsigned int start = 0;
   while (true) {
-    int comma = text.indexOf(',', start);
-    String property =
+    const int comma = text.indexOf(',', start);
+    const String property =
         comma < 0 ? text.substring(start) : text.substring(start, comma);
     uint32_t flag;
     if (property == "READ") {
@@ -288,7 +295,7 @@ const char *ble_char_set(const String &serviceUuid,
     return "ERROR CHARACTERISTIC_NOT_FOUND";
   }
 
-  size_t hexLength = hexValue.length();
+  const size_t hexLength = hexValue.length();
   if (hexLength == 0 || hexLength % 2 != 0) {
     return "ERROR INVALID_HEX";
   }
@@ -297,8 +304,8 @@ const char *ble_char_set(const String &serviceUuid,
   }
   uint8_t value[MAX_VALUE_LENGTH];
   for (size_t i = 0; i < hexLength; i += 2) {
-    int high = hex_digit(hexValue[i]);
-    int low = hex_digit(hexValue[i + 1]);
+    const int high = hex_digit(hexValue[i]);
+    const int low = hex_digit(hexValue[i + 1]);
     if (high < 0 || low < 0) {
       return "ERROR INVALID_HEX";
     }

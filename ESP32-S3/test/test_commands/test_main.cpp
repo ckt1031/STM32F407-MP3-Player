@@ -32,6 +32,10 @@ static void test_missing_and_malformed_arguments() {
   }
   expect_reply("BLE_INIT", "ERROR BLE_INIT");
   expect_reply("BLE_INIT   ", "ERROR BLE_INIT");
+  String nulCommand("PING");
+  nulCommand += '\0';
+  nulCommand += "extra";
+  TEST_ASSERT_EQUAL_STRING("ERROR INVALID_COMMAND", commands_handle(nulCommand));
   TEST_ASSERT_FALSE(BLEDevice::getInitialized());
 }
 
