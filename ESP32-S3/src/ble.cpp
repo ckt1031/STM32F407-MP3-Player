@@ -1,6 +1,7 @@
 #include "ble.h"
 #include "HardwareSerial.h"
 #include <BLEDevice.h>
+#include <BLE2901.h>
 #include <BLEServer.h>
 #include <ctype.h>
 #if defined(CONFIG_BLUEDROID_ENABLED)
@@ -9,15 +10,16 @@
 
 // Safeguard against overly long device names that could cause issues.
 static constexpr size_t MAX_DEVICE_NAME_LENGTH = 20;
+static constexpr size_t MAX_DEBUG_NAME_LENGTH = 64;
 static constexpr size_t MAX_SERVICES = 4;
 static constexpr size_t MAX_CHARACTERISTICS_PER_SERVICE = 8;
 static constexpr size_t MAX_VALUE_LENGTH = 512;
 // Default ATT MTU is 23 bytes, including 3 bytes of notification overhead.
 static constexpr size_t MAX_NOTIFICATION_LENGTH = 20;
-// One service declaration, plus a declaration, value, and optional CCCD per
-// char.
+// One service declaration, plus declaration, value, CCCD and description per
+// characteristic.
 static constexpr uint32_t SERVICE_HANDLE_COUNT =
-    1 + 3 * MAX_CHARACTERISTICS_PER_SERVICE;
+    1 + 4 * MAX_CHARACTERISTICS_PER_SERVICE;
 
 // Each service owns a callback so writes include their service UUID.
 class CharacteristicCallbacks : public BLECharacteristicCallbacks {
@@ -166,7 +168,7 @@ bool ble_init(const String &deviceName) {
   return true;
 }
 
-const char *ble_service_add(const String &serviceUuid) {
+const char *ble_service_add(const String &serviceUuid, const String &label) {
   if (server == nullptr) {
     return "ERROR BLE_NOT_INITIALIZED";
   }
@@ -175,6 +177,9 @@ const char *ble_service_add(const String &serviceUuid) {
   }
   if (!valid_uuid(serviceUuid)) {
     return "ERROR INVALID_UUID";
+  }
+  if (label.length() > MAX_DEBUG_NAME_LENGTH) {
+    return "ERROR NAME_TOO_LONG";
   }
   if (find_service(serviceUuid) != nullptr) {
     return "ERROR DUPLICATE_UUID";
@@ -194,12 +199,16 @@ const char *ble_service_add(const String &serviceUuid) {
   entry.callbacks.service = service;
   // Advertise the UART-supplied UUID for Web Bluetooth service filters.
   BLEDevice::getAdvertising()->addServiceUUID(BLEUUID(serviceUuid));
+  if (label.length() > 0) {
+    Serial.println("BLE service " + serviceUuid + ": " + label);
+  }
   return "OK BLE_SERVICE_ADD";
 }
 
 const char *ble_char_add(const String &serviceUuid,
                          const String &characteristicUuid,
-                         const String &propertyText) {
+                         const String &propertyText,
+                         const String &description) {
   if (server == nullptr) {
     return "ERROR BLE_NOT_INITIALIZED";
   }
@@ -208,6 +217,9 @@ const char *ble_char_add(const String &serviceUuid,
   }
   if (!valid_uuid(serviceUuid) || !valid_uuid(characteristicUuid)) {
     return "ERROR INVALID_UUID";
+  }
+  if (description.length() > MAX_DEBUG_NAME_LENGTH) {
+    return "ERROR NAME_TOO_LONG";
   }
   uint32_t properties;
   if (!parse_properties(propertyText, properties)) {
@@ -232,6 +244,12 @@ const char *ble_char_add(const String &serviceUuid,
     return "ERROR BLE_CHAR_ADD";
   }
   characteristic->setCallbacks(&entry->callbacks);
+  if (description.length() > 0) {
+    BLE2901 *descriptor = new BLE2901();
+    descriptor->setDescription(description);
+    descriptor->setAccessPermissions(ESP_GATT_PERM_READ);
+    characteristic->addDescriptor(descriptor);
+  }
 #if defined(CONFIG_BLUEDROID_ENABLED)
   // Bluedroid uses separate access permissions and an explicit CCCD.
   // NimBLE derives access and creates the CCCD from the property flags itself.

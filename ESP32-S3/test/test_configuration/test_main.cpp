@@ -5,10 +5,21 @@ void tearDown() {}
 
 static void test_capacity_duplicates_locking_and_restart() {
   expect_reply("BLE_INIT Capacity", "OK BLE_INIT");
-  for (const char *uuid : {"A001", "A002", "A003", "A004"}) {
+  expect_reply("BLE_SERVICE_ADD A001 Music player", "OK BLE_SERVICE_ADD");
+  TEST_ASSERT_EQUAL_STRING("BLE service A001: Music player\r\n", Serial.writes.back().c_str());
+  for (const char *uuid : {"A002", "A003", "A004"}) {
     TEST_ASSERT_EQUAL_STRING("OK BLE_SERVICE_ADD", ble_service_add(uuid));
   }
   expect_reply("BLE_SERVICE_ADD A005", "ERROR SERVICE_LIMIT");
+  expect_reply("BLE_CHAR_ADD A002 B002 READ Playback status", "OK BLE_CHAR_ADD");
+  auto *named = BLEDevice::server.services[1]->getCharacteristic(BLEUUID("B002"));
+  TEST_ASSERT_EQUAL_UINT(1, named->descriptions.size());
+  TEST_ASSERT_EQUAL_STRING("Playback status", named->descriptions[0]->description.c_str());
+  TEST_ASSERT_EQUAL_UINT(ESP_GATT_PERM_READ, named->descriptions[0]->permissions);
+  TEST_ASSERT_EQUAL_STRING("ERROR NAME_TOO_LONG",
+                           ble_char_add("A002", "B003", "READ", String(65, 'x')));
+  TEST_ASSERT_EQUAL_STRING("ERROR NAME_TOO_LONG",
+                           ble_service_add("A005", String(65, 'x')));
   const char *uuids[] = {"B001", "B002", "B003", "B004",
                          "B005", "B006", "B007", "B008"};
   for (const char *uuid : uuids) {
@@ -21,13 +32,13 @@ static void test_capacity_duplicates_locking_and_restart() {
   TEST_ASSERT_EQUAL_UINT(4, BLEDevice::server.services.size());
   TEST_ASSERT_EQUAL_UINT(4, BLEDevice::advertising.advertisedUUIDs.size());
   for (size_t i = 0; i < 4; ++i) {
-    TEST_ASSERT_EQUAL_UINT(25, BLEDevice::server.services[i]->handles);
+    TEST_ASSERT_EQUAL_UINT(33, BLEDevice::server.services[i]->handles);
     TEST_ASSERT_TRUE(BLEDevice::advertising.advertisedUUIDs[i].equals(
         BLEDevice::server.services[i]->getUUID()));
   }
   expect_reply("BLE_START", "OK BLE_START");
   expect_reply("BLE_SERVICE_ADD A005", "ERROR BLE_CONFIG_LOCKED");
-  expect_reply("BLE_CHAR_ADD A002 B002 READ", "ERROR BLE_CONFIG_LOCKED");
+  expect_reply("BLE_CHAR_ADD A002 B003 READ", "ERROR BLE_CONFIG_LOCKED");
   BLEDevice::server.connectedCount = 1;
   expect_reply("BLE_STOP", "OK BLE_STOP");
   TEST_ASSERT_EQUAL_UINT(1, BLEDevice::server.connectedCount);

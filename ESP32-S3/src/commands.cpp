@@ -18,9 +18,13 @@ const char *commands_handle(const String &command) {
   }
 
   if (command == "BLE_SERVICE_ADD" || command.startsWith("BLE_SERVICE_ADD ")) {
-    String uuid = command.substring(15); // Text after "BLE_SERVICE_ADD"
-    uuid.trim();
-    return ble_service_add(uuid);
+    String arguments = command.substring(15);
+    arguments.trim();
+    int space = arguments.indexOf(' ');
+    String uuid = space < 0 ? arguments : arguments.substring(0, space);
+    String label = space < 0 ? "" : arguments.substring(space + 1);
+    label.trim();
+    return ble_service_add(uuid, label);
   }
 
   if (command == "BLE_CHAR_ADD" || command.startsWith("BLE_CHAR_ADD ")) {
@@ -34,8 +38,12 @@ const char *commands_handle(const String &command) {
     String serviceUuid = arguments.substring(0, firstSpace);
     String characteristicUuid =
         arguments.substring(firstSpace + 1, secondSpace);
-    String properties = arguments.substring(secondSpace + 1);
-    return ble_char_add(serviceUuid, characteristicUuid, properties);
+    String remainder = arguments.substring(secondSpace + 1);
+    int thirdSpace = remainder.indexOf(' ');
+    String properties = thirdSpace < 0 ? remainder : remainder.substring(0, thirdSpace);
+    String description = thirdSpace < 0 ? "" : remainder.substring(thirdSpace + 1);
+    description.trim();
+    return ble_char_add(serviceUuid, characteristicUuid, properties, description);
   }
 
   if (command == "BLE_CHAR_SET" || command.startsWith("BLE_CHAR_SET ")) {

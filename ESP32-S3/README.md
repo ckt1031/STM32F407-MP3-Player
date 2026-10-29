@@ -17,8 +17,8 @@ Replies are `OK <command>` or `ERROR <reason>`, ending with `\r\n`.
 | `LED_ON` | White at approximately 50% brightness |
 | `LED_OFF` | Turn LED off |
 | `BLE_INIT <name>` | Initialize BLE without advertising |
-| `BLE_SERVICE_ADD <service_uuid>` | Create a service and register its UUID for advertising |
-| `BLE_CHAR_ADD <service_uuid> <char_uuid> <properties>` | Create a characteristic |
+| `BLE_SERVICE_ADD <service_uuid> [label]` | Create a service; optionally log a label over USB |
+| `BLE_CHAR_ADD <service_uuid> <char_uuid> <properties> [description]` | Create a characteristic with an optional description |
 | `BLE_CHAR_SET <service_uuid> <char_uuid> <hex_bytes>` | Store a value without notifying |
 | `BLE_CHAR_NOTIFY <service_uuid> <char_uuid>` | Request a notification of the stored value |
 | `BLE_START` | Start services and advertising |
@@ -34,6 +34,11 @@ The onboard RGB LED uses GPIO48 on the original ESP32-S3-DevKitC-1 and starts of
 
 - Initialize once per boot; names are 1–20 bytes.
 - UUIDs accept 4 or 8 hex digits, or the standard 36-character form.
+- Optional service labels and characteristic descriptions may contain spaces and are
+  limited to 64 bytes. A label is printed to USB diagnostics when the service is
+  added; it is not a BLE service name. A description is exposed as a read-only
+  GATT User Description (0x2901); scanner display depends on the client. Supply
+  UTF-8 text. Names are configured before `BLE_START`.
 - Properties: `READ`, `WRITE`, `NOTIFY`, or combinations such as `READ,NOTIFY`.
   Phone access is unencrypted; pairing is not configured.
 - Maximum **4 services**, **8 characteristics per service**. UUIDs must be unique

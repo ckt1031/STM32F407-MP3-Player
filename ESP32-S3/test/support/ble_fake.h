@@ -41,6 +41,13 @@ public:
   virtual void onWrite(BLECharacteristic *) {}
 };
 class BLE2902 {};
+class BLE2901 {
+public:
+  String description;
+  uint16_t permissions = 0;
+  void setDescription(const String &value) { description = value; }
+  void setAccessPermissions(uint16_t value) { permissions = value; }
+};
 
 class BLECharacteristic {
   BLEUUID uuid;
@@ -62,6 +69,7 @@ public:
   unsigned int notifications = 0;
   BLECharacteristicCallbacks *callbacks = nullptr;
   std::vector<std::unique_ptr<BLE2902>> descriptors;
+  std::vector<std::unique_ptr<BLE2901>> descriptions;
 
   BLECharacteristic(BLEUUID id, uint32_t flags) : uuid(id), properties(flags) {}
   BLEUUID getUUID() const { return uuid; }
@@ -79,6 +87,7 @@ public:
   void setCallbacks(BLECharacteristicCallbacks *handler) {
     callbacks = handler;
   }
+  void addDescriptor(BLE2901 *descriptor) { descriptions.emplace_back(descriptor); }
   void addDescriptor(BLE2902 *descriptor) {
     descriptors.emplace_back(descriptor);
   }

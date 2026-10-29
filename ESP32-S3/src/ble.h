@@ -7,10 +7,12 @@
 bool ble_init(const String &deviceName);
 // Configure before the first ble_start(). UUIDs come from STM32.
 // These return a UART reply string; main.cpp sends the reply.
-const char *ble_service_add(const String &serviceUuid);
+const char *ble_service_add(const String &serviceUuid,
+                            const String &label = "");
 const char *ble_char_add(const String &serviceUuid,
                          const String &characteristicUuid,
-                         const String &properties);
+                         const String &properties,
+                         const String &description = "");
 // Set 1-512 bytes from hex pairs, before or after starting BLE.
 const char *ble_char_set(const String &serviceUuid,
                          const String &characteristicUuid,
