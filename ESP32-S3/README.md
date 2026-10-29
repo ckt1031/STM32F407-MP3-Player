@@ -18,6 +18,7 @@ Commands containing a NUL byte are rejected with `ERROR INVALID_COMMAND`.
 | `LED_ON` | White at approximately 50% brightness |
 | `LED_OFF` | Turn LED off |
 | `BLE_INIT <name>` | Initialize BLE without advertising |
+| `BLE_SECURITY JUST_WORKS` or `BLE_SECURITY PASSKEY <six_digits>` | Enable encrypted bonding before adding services |
 | `BLE_SERVICE_ADD <service_uuid> [label]` | Create a service; optionally log a label over USB |
 | `BLE_CHAR_ADD <service_uuid> <char_uuid> <properties> [description]` | Create a characteristic with an optional description |
 | `BLE_CHAR_SET <service_uuid> <char_uuid> <hex_bytes>` | Store a value without notifying |
@@ -41,7 +42,20 @@ The onboard RGB LED uses GPIO48 on the original ESP32-S3-DevKitC-1 and starts of
   GATT User Description (0x2901); scanner display depends on the client. Supply
   UTF-8 text. Names are configured before `BLE_START`.
 - Properties: `READ`, `WRITE`, `NOTIFY`, or combinations such as `READ,NOTIFY`.
-  Phone access is unencrypted; pairing is not configured.
+  By default, phone access is unencrypted. After `BLE_INIT`, optionally send
+  `BLE_SECURITY JUST_WORKS` or `BLE_SECURITY PASSKEY 001234` before adding
+  services. The passkey is six decimal digits supplied to the phone separately;
+  no LCD confirmation is needed. Security is fixed until reboot. Just Works
+  encrypts the connection but does not authenticate the peer against a
+  man-in-the-middle. Passkey mode requires authenticated reads and writes.
+  Bonded clients can reconnect without entering the passkey again; changing a
+  passkey does not revoke existing bonds. The passkey travels over UART.
+- The pinned NimBLE library checks encryption, but not authentication, when
+  sending notifications. Therefore passkey mode rejects `NOTIFY` with
+  `ERROR SECURE_NOTIFY_UNSUPPORTED`. Bluedroid rejects `NOTIFY` in either
+  secure mode because it lacks the equivalent per-peer encryption check.
+  On the production NimBLE build, Just Works supports encrypted notifications.
+  Characteristic descriptions remain public.
 - Maximum **4 services**, **8 characteristics per service**. UUIDs must be unique
   within their parent. Add everything before the first `BLE_START` attempt;
   reset to change configuration or recover from service startup failure.

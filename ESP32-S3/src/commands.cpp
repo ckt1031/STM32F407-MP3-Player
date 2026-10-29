@@ -24,6 +24,12 @@ const char *commands_handle(const String &command) {
     return "OK BLE_INIT";
   }
 
+  if (command == "BLE_SECURITY" || command.startsWith("BLE_SECURITY ")) {
+    String mode = command.substring(12);
+    mode.trim();
+    return ble_security(mode);
+  }
+
   if (command == "BLE_SERVICE_ADD" || command.startsWith("BLE_SERVICE_ADD ")) {
     String arguments = command.substring(15);
     arguments.trim();

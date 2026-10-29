@@ -7,6 +7,21 @@
 // These doubles record calls and inject failures. They do not implement BLE.
 constexpr uint16_t ESP_GATT_PERM_READ = 1;
 constexpr uint16_t ESP_GATT_PERM_WRITE = 16;
+constexpr uint16_t ESP_GATT_PERM_READ_ENCRYPTED = 2;
+constexpr uint16_t ESP_GATT_PERM_READ_ENC_MITM = 4;
+constexpr uint16_t ESP_GATT_PERM_WRITE_ENCRYPTED = 32;
+constexpr uint16_t ESP_GATT_PERM_WRITE_ENC_MITM = 64;
+constexpr uint8_t ESP_IO_CAP_OUT = 0;
+constexpr uint8_t ESP_IO_CAP_NONE = 3;
+class BLESecurity {
+public:
+  static inline uint8_t capability = 0;
+  static inline bool bonding = false, mitm = false, sc = false;
+  static inline uint32_t passkey = 0;
+  void setCapability(uint8_t value) { capability = value; }
+  void setAuthenticationMode(bool b, bool m, bool s) { bonding = b; mitm = m; sc = s; }
+  void setPassKey(bool, uint32_t value) { passkey = value; }
+};
 
 class BLEUUID {
   String uuid;
@@ -61,6 +76,10 @@ public:
   static constexpr uint32_t PROPERTY_READ = 2;
   static constexpr uint32_t PROPERTY_WRITE = 8;
   static constexpr uint32_t PROPERTY_NOTIFY = 16;
+  static constexpr uint32_t PROPERTY_READ_ENC = 32;
+  static constexpr uint32_t PROPERTY_READ_AUTHEN = 64;
+  static constexpr uint32_t PROPERTY_WRITE_ENC = 128;
+  static constexpr uint32_t PROPERTY_WRITE_AUTHEN = 256;
 #endif
   uint32_t properties;
   uint16_t permissions = 0;

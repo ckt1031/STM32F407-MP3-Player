@@ -5,6 +5,8 @@
 
 // Initialize once per boot with a 1-20 byte name. Does not start advertising.
 bool ble_init(const String &deviceName);
+// Select JUST_WORKS or PASSKEY <six digits> once before adding services.
+const char *ble_security(const String &mode);
 // Configure before the first ble_start(). UUIDs come from STM32.
 // These return a UART reply string; main.cpp sends the reply.
 const char *ble_service_add(const String &serviceUuid,

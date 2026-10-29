@@ -1,6 +1,7 @@
 #include "ble.h"
 #include "HardwareSerial.h"
 #include <BLEDevice.h>
+#include <BLESecurity.h>
 #include <BLE2901.h>
 #include <BLEServer.h>
 #include <ctype.h>
@@ -67,6 +68,9 @@ static BLEServer *server = nullptr;
 static ServiceEntry services[MAX_SERVICES] = {};
 static size_t serviceCount = 0;
 static bool configurationLocked = false;
+static bool securityConfigured = false;
+static bool securityEnabled = false;
+static bool passkeySecurity = false;
 
 // Convert one hex digit to 0-15, or return -1 for invalid input.
 static int hex_digit(char digit) {
@@ -175,6 +179,42 @@ bool ble_init(const String &deviceName) {
   return true;
 }
 
+const char *ble_security(const String &mode) {
+  if (server == nullptr) {
+    return "ERROR BLE_NOT_INITIALIZED";
+  }
+  if (configurationLocked || serviceCount != 0 || securityConfigured) {
+    return "ERROR BLE_CONFIG_LOCKED";
+  }
+  bool passkey = mode.startsWith("PASSKEY ");
+  uint32_t code = 0;
+  if (passkey) {
+    String digits = mode.substring(8);
+    if (digits.length() != 6) {
+      return "ERROR BLE_SECURITY";
+    }
+    for (size_t i = 0; i < digits.length(); ++i) {
+      if (digits[i] < '0' || digits[i] > '9') {
+        return "ERROR BLE_SECURITY";
+      }
+      code = code * 10 + static_cast<uint32_t>(digits[i] - '0');
+    }
+  } else if (mode != "JUST_WORKS") {
+    return "ERROR BLE_SECURITY";
+  }
+  // The controller supplies the code out of band; the phone enters it.
+  static BLESecurity security;
+  security.setCapability(passkey ? ESP_IO_CAP_OUT : ESP_IO_CAP_NONE);
+  security.setAuthenticationMode(true, passkey, true);
+  if (passkey) {
+    security.setPassKey(true, code);
+  }
+  securityEnabled = true;
+  passkeySecurity = passkey;
+  securityConfigured = true;
+  return "OK BLE_SECURITY";
+}
+
 const char *ble_service_add(const String &serviceUuid, const String &label) {
   if (server == nullptr) {
     return "ERROR BLE_NOT_INITIALIZED";
@@ -233,6 +273,30 @@ const char *ble_char_add(const String &serviceUuid,
     return "ERROR INVALID_PROPERTIES";
   }
 
+  // The library cannot enforce authenticated notification delivery in passkey
+  // mode; Bluedroid also lacks per-peer encryption checks for notifications.
+  if (securityEnabled && (properties & BLECharacteristic::PROPERTY_NOTIFY) != 0 &&
+#if defined(CONFIG_BLUEDROID_ENABLED)
+      true
+#else
+      passkeySecurity
+#endif
+  ) {
+    return "ERROR SECURE_NOTIFY_UNSUPPORTED";
+  }
+#if !defined(CONFIG_BLUEDROID_ENABLED)
+  if (securityEnabled) {
+    if ((properties & (BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_NOTIFY)) != 0) {
+      properties |= passkeySecurity ? BLECharacteristic::PROPERTY_READ_AUTHEN
+                                   : BLECharacteristic::PROPERTY_READ_ENC;
+    }
+    if ((properties & BLECharacteristic::PROPERTY_WRITE) != 0) {
+      properties |= passkeySecurity ? BLECharacteristic::PROPERTY_WRITE_AUTHEN
+                                   : BLECharacteristic::PROPERTY_WRITE_ENC;
+    }
+  }
+#endif
+
   ServiceEntry *entry = find_service(serviceUuid);
   if (entry == nullptr) {
     return "ERROR SERVICE_NOT_FOUND";
@@ -262,10 +326,10 @@ const char *ble_char_add(const String &serviceUuid,
   // NimBLE derives access and creates the CCCD from the property flags itself.
   uint16_t permissions = 0;
   if ((properties & BLECharacteristic::PROPERTY_READ) != 0) {
-    permissions |= ESP_GATT_PERM_READ;
+    permissions |= securityEnabled ? (passkeySecurity ? ESP_GATT_PERM_READ_ENC_MITM : ESP_GATT_PERM_READ_ENCRYPTED) : ESP_GATT_PERM_READ;
   }
   if ((properties & BLECharacteristic::PROPERTY_WRITE) != 0) {
-    permissions |= ESP_GATT_PERM_WRITE;
+    permissions |= securityEnabled ? (passkeySecurity ? ESP_GATT_PERM_WRITE_ENC_MITM : ESP_GATT_PERM_WRITE_ENCRYPTED) : ESP_GATT_PERM_WRITE;
   }
   characteristic->setAccessPermissions(permissions);
   if ((properties & BLECharacteristic::PROPERTY_NOTIFY) != 0) {

@@ -121,7 +121,7 @@ are connected. Its definition follows [issue #20](https://github.com/ckt1031/ELE
 | Service UUID | `8f330010-6bc0-4c2d-9f38-135d81c01a00` |
 | LED State characteristic UUID | `8f330011-6bc0-4c2d-9f38-135d81c01a00` |
 | Properties | Read, Write, Notify |
-| Access | No pairing or encryption |
+| Access | Unencrypted by default; optional security is configured over UART |
 | Value | Exactly one byte: `00` off, `01` on; initially `00` |
 
 The STM32 creates the service and sets the initial value before `BLE_START`.
@@ -149,5 +149,6 @@ validate them before applying a change.
 The six-byte Status fits the ESP32's 20-byte notification limit. The existing
 firmware permits four services and eight characteristics per service. Service
 UUIDs are advertised only as space permits, but omitted services can still be
-discovered after connecting. Phone access is currently unencrypted and pairing
-is not configured; nearby clients can read status and send commands.
+discovered after connecting. Phone access is unencrypted by default, so nearby
+clients can read status and send commands. Optional security and its notification
+limits are documented in the UART protocol.
