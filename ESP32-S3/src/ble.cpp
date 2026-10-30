@@ -111,6 +111,32 @@ static ServiceEntry *find_service(const String &uuid) {
   return nullptr;
 }
 
+static BLECharacteristic *find_characteristic(const String &serviceUuid,
+                                              const String &characteristicUuid,
+                                              const char *&error) {
+  if (server == nullptr) {
+    error = "ERROR BLE_NOT_INITIALIZED";
+    return nullptr;
+  }
+  if (!valid_uuid(serviceUuid) || !valid_uuid(characteristicUuid)) {
+    error = "ERROR INVALID_UUID";
+    return nullptr;
+  }
+  ServiceEntry *entry = find_service(serviceUuid);
+  if (entry == nullptr) {
+    error = "ERROR SERVICE_NOT_FOUND";
+    return nullptr;
+  }
+  BLECharacteristic *characteristic =
+      entry->service->getCharacteristic(BLEUUID(characteristicUuid));
+  if (characteristic == nullptr) {
+    error = "ERROR CHARACTERISTIC_NOT_FOUND";
+    return nullptr;
+  }
+  error = nullptr;
+  return characteristic;
+}
+
 static bool parse_properties(const String &text, uint32_t &properties) {
   properties = 0;
   unsigned int start = 0;
@@ -343,20 +369,11 @@ const char *ble_char_add(const String &serviceUuid,
 const char *ble_char_set(const String &serviceUuid,
                          const String &characteristicUuid,
                          const String &hexValue) {
-  if (server == nullptr) {
-    return "ERROR BLE_NOT_INITIALIZED";
-  }
-  if (!valid_uuid(serviceUuid) || !valid_uuid(characteristicUuid)) {
-    return "ERROR INVALID_UUID";
-  }
-  ServiceEntry *entry = find_service(serviceUuid);
-  if (entry == nullptr) {
-    return "ERROR SERVICE_NOT_FOUND";
-  }
+  const char *error;
   BLECharacteristic *characteristic =
-      entry->service->getCharacteristic(BLEUUID(characteristicUuid));
+      find_characteristic(serviceUuid, characteristicUuid, error);
   if (characteristic == nullptr) {
-    return "ERROR CHARACTERISTIC_NOT_FOUND";
+    return error;
   }
 
   const size_t hexLength = hexValue.length();
@@ -382,20 +399,11 @@ const char *ble_char_set(const String &serviceUuid,
 
 const char *ble_char_notify(const String &serviceUuid,
                             const String &characteristicUuid) {
-  if (server == nullptr) {
-    return "ERROR BLE_NOT_INITIALIZED";
-  }
-  if (!valid_uuid(serviceUuid) || !valid_uuid(characteristicUuid)) {
-    return "ERROR INVALID_UUID";
-  }
-  ServiceEntry *entry = find_service(serviceUuid);
-  if (entry == nullptr) {
-    return "ERROR SERVICE_NOT_FOUND";
-  }
+  const char *error;
   BLECharacteristic *characteristic =
-      entry->service->getCharacteristic(BLEUUID(characteristicUuid));
+      find_characteristic(serviceUuid, characteristicUuid, error);
   if (characteristic == nullptr) {
-    return "ERROR CHARACTERISTIC_NOT_FOUND";
+    return error;
   }
   if ((characteristic->getProperties() & BLECharacteristic::PROPERTY_NOTIFY) ==
       0) {
