@@ -1,6 +1,6 @@
 # Host regression tests
 
-Run from the repository root with PlatformIO and a host C++11 compiler (GCC or
+Run from the repository root with PlatformIO and a host C++17 compiler (GCC or
 Clang) with AddressSanitizer and UndefinedBehaviorSanitizer support:
 
 ```sh
