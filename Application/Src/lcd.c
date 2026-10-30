@@ -8,11 +8,10 @@
 
 /* LVGL turns labels and other UI objects into pixels. ILI9341 controls the LCD.
  * LVGL's ILI9341 driver selects where those pixels go using LCD commands.
- * This file sends those bytes over SPI: short commands by polling, pixels by DMA.
- * CS selects the LCD.
- * DCX acts like a character LCD's RS: 0 = command, 1 = data.
- * The UI task is a loop scheduled by FreeRTOS. It runs LVGL and starts transfers.
- * Interrupts report completion so that loop can continue safely.
+ * This file sends those bytes over SPI: short commands by polling, pixels by
+ * DMA. CS selects the LCD. DCX acts like a character LCD's RS: 0 = command, 1 =
+ * data. The UI task is a loop scheduled by FreeRTOS. It runs LVGL and starts
+ * transfers. Interrupts report completion so that loop can continue safely.
  */
 
 #define LCD_H_RES 240
@@ -31,7 +30,8 @@ _Alignas(LV_DRAW_BUF_ALIGN) static uint8_t
 
 // The UI task tracks whether a transfer still needs to be waited for.
 // The semaphore holds one completion notification from the IRQ until consumed.
-// volatile makes status reloadable after IRQ writes. The semaphore handles waiting.
+// volatile makes status reloadable after IRQ writes. The semaphore handles
+// waiting.
 static osSemaphoreId_t lcd_dma_done;
 static bool lcd_dma_pending;
 static volatile HAL_StatusTypeDef lcd_dma_status;
@@ -39,7 +39,8 @@ static volatile HAL_StatusTypeDef lcd_dma_status;
 // CubeMX configures SPI1 and its TX DMA. This module owns LCD transactions.
 extern SPI_HandleTypeDef hspi1;
 
-// osDelay takes scheduler ticks, not milliseconds. Round up to avoid zero ticks.
+// osDelay takes scheduler ticks, not milliseconds. Round up to avoid zero
+// ticks.
 static uint32_t lcd_ms_to_ticks(uint32_t ms) {
   return (uint32_t)(((uint64_t)ms * osKernelGetTickFreq() + 999U) / 1000U);
 }
@@ -51,8 +52,9 @@ static void lcd_delay_ms(uint32_t ms) {
   }
 }
 
-// DMA still reads the pixel buffer after the send call returns. Wait before reuse
-// or another LCD command. The semaphore blocks the task instead of busy-polling.
+// DMA still reads the pixel buffer after the send call returns. Wait before
+// reuse or another LCD command. The semaphore blocks the task instead of
+// busy-polling.
 static void lcd_wait_transfer(void) {
   if (!lcd_dma_pending) {
     return;
@@ -142,9 +144,10 @@ static void lcd_send_cmd(lv_display_t *disp, const uint8_t *cmd,
   }
 }
 
-// After selecting an area, LVGL calls this with the memory-write command and pixels.
-// Start DMA and return so the CPU can draw the next strip while SPI sends this one.
-// CS stays low until the completion/error interrupt ends the transaction.
+// After selecting an area, LVGL calls this with the memory-write command and
+// pixels. Start DMA and return so the CPU can draw the next strip while SPI
+// sends this one. CS stays low until the completion/error interrupt ends the
+// transaction.
 static void lcd_send_color(lv_display_t *disp, const uint8_t *cmd,
                            size_t cmd_size, uint8_t *param, size_t param_size) {
   (void)disp;
@@ -154,8 +157,8 @@ static void lcd_send_color(lv_display_t *disp, const uint8_t *cmd,
     return;
   }
   // Red 0xF800 is stored as 00 F8 on STM32. The LCD needs F8 00.
-  // Swap bytes within each pixel, not the RGB fields or SPI's MSB-first bit order.
-  // param_size counts bytes. The swap function counts 2-byte pixels.
+  // Swap bytes within each pixel, not the RGB fields or SPI's MSB-first bit
+  // order. param_size counts bytes. The swap function counts 2-byte pixels.
   lv_draw_rgb565_swap(param, param_size / 2);
   HAL_GPIO_WritePin(LCD_DCX_GPIO_Port, LCD_DCX_Pin, GPIO_PIN_RESET);
   HAL_GPIO_WritePin(LCD_CS_GPIO_Port, LCD_CS_Pin, GPIO_PIN_RESET);
@@ -165,7 +168,8 @@ static void lcd_send_color(lv_display_t *disp, const uint8_t *cmd,
     lcd_dma_status = HAL_OK;
     // Publish before starting: the IRQ may run before the HAL call returns.
     lcd_dma_pending = true;
-    // DMA advances through RAM, writing each byte to the same SPI data register.
+    // DMA advances through RAM, writing each byte to the same SPI data
+    // register.
     status = HAL_SPI_Transmit_DMA(&hspi1, param, (uint16_t)param_size);
   }
   if (status != HAL_OK) {
@@ -184,8 +188,8 @@ void lcd_lvgl_init(void) {
     Error_Handler();
     return;
   }
-  // Capacity 1, initial count 0. Release adds a notification, acquire consumes it.
-  // If the IRQ finishes before we wait, its notification is kept here.
+  // Capacity 1, initial count 0. Release adds a notification, acquire consumes
+  // it. If the IRQ finishes before we wait, its notification is kept here.
   lcd_dma_done = osSemaphoreNew(1, 0, NULL);
   if (lcd_dma_done == NULL) {
     Error_Handler();
@@ -193,7 +197,8 @@ void lcd_lvgl_init(void) {
   }
   lv_init();
   printf("Initialized LVGL\r\n");
-  // LVGL needs elapsed milliseconds for timers. Waiting uses the RTOS separately.
+  // LVGL needs elapsed milliseconds for timers. Waiting uses the RTOS
+  // separately.
   lv_tick_set_cb(HAL_GetTick);
   lv_delay_set_cb(lcd_delay_ms);
 
@@ -210,8 +215,9 @@ void lcd_lvgl_init(void) {
 
   printf("Initialized LCD display pins\r\n");
 
-  // LVGL supplies LCD setup commands. These function pointers tell it how to send.
-  // They are callbacks that LVGL calls later whenever commands or pixels are ready.
+  // LVGL supplies LCD setup commands. These function pointers tell it how to
+  // send. They are callbacks that LVGL calls later whenever commands or pixels
+  // are ready.
   lv_display_t *display = lv_ili9341_create(
       LCD_H_RES, LCD_V_RES, LV_LCD_FLAG_NONE, lcd_send_cmd, lcd_send_color);
 
@@ -227,7 +233,8 @@ void lcd_lvgl_init(void) {
                          LV_DISPLAY_RENDER_MODE_PARTIAL);
   lv_display_set_flush_wait_cb(display, lcd_flush_wait);
 
-  // A label becomes font pixels in the draw buffers, not character codes on SPI.
+  // A label becomes font pixels in the draw buffers, not character codes on
+  // SPI.
   lv_obj_t *title_label = lv_label_create(lv_scr_act());
   lv_label_set_text(title_label, "Cool Music Player");
   lv_obj_set_pos(title_label, 8, 8);
