@@ -2,6 +2,37 @@
 #include "HardwareSerial.h"
 #include "ble.h"
 #include "led.h"
+#include <string.h>
+
+static bool command_arguments(const String &command, const char *name,
+                              String &arguments) {
+  const size_t nameLength = strlen(name);
+  if (command == name) {
+    arguments = "";
+  } else if (command.length() > nameLength && command.startsWith(name) &&
+             command[nameLength] == ' ') {
+    arguments = command.substring(nameLength);
+  } else {
+    return false;
+  }
+  arguments.trim();
+  return true;
+}
+
+static bool parse_service_characteristic(const String &arguments,
+                                         String &serviceUuid,
+                                         String &characteristicUuid,
+                                         String &remainder) {
+  const int firstSpace = arguments.indexOf(' ');
+  const int secondSpace = arguments.indexOf(' ', firstSpace + 1);
+  if (firstSpace <= 0 || secondSpace <= firstSpace + 1) {
+    return false;
+  }
+  serviceUuid = arguments.substring(0, firstSpace);
+  characteristicUuid = arguments.substring(firstSpace + 1, secondSpace);
+  remainder = arguments.substring(secondSpace + 1);
+  return true;
+}
 
 const char *commands_handle(const String &command) {
   // A NUL byte can truncate text in Arduino and BLE string operations.
@@ -15,24 +46,20 @@ const char *commands_handle(const String &command) {
     return "PONG";
   }
 
-  if (command == "BLE_INIT" || command.startsWith("BLE_INIT ")) {
-    String deviceName = command.substring(8); // Text after "BLE_INIT"
-    deviceName.trim(); // Remove leading/trailing whitespace
+  String arguments;
+  if (command_arguments(command, "BLE_INIT", arguments)) {
+    String deviceName = arguments;
     if (!ble_init(deviceName)) {
       return "ERROR BLE_INIT";
     }
     return "OK BLE_INIT";
   }
 
-  if (command == "BLE_SECURITY" || command.startsWith("BLE_SECURITY ")) {
-    String mode = command.substring(12);
-    mode.trim();
-    return ble_security(mode);
+  if (command_arguments(command, "BLE_SECURITY", arguments)) {
+    return ble_security(arguments);
   }
 
-  if (command == "BLE_SERVICE_ADD" || command.startsWith("BLE_SERVICE_ADD ")) {
-    String arguments = command.substring(15);
-    arguments.trim();
+  if (command_arguments(command, "BLE_SERVICE_ADD", arguments)) {
     const int space = arguments.indexOf(' ');
     const String uuid = space < 0 ? arguments : arguments.substring(0, space);
     String label = space < 0 ? "" : arguments.substring(space + 1);
@@ -40,18 +67,14 @@ const char *commands_handle(const String &command) {
     return ble_service_add(uuid, label);
   }
 
-  if (command == "BLE_CHAR_ADD" || command.startsWith("BLE_CHAR_ADD ")) {
-    String arguments = command.substring(12); // Text after "BLE_CHAR_ADD"
-    arguments.trim();
-    const int firstSpace = arguments.indexOf(' ');
-    const int secondSpace = arguments.indexOf(' ', firstSpace + 1);
-    if (firstSpace <= 0 || secondSpace <= firstSpace + 1) {
+  if (command_arguments(command, "BLE_CHAR_ADD", arguments)) {
+    String serviceUuid;
+    String characteristicUuid;
+    String remainder;
+    if (!parse_service_characteristic(arguments, serviceUuid,
+                                      characteristicUuid, remainder)) {
       return "ERROR BLE_CHAR_ADD";
     }
-    const String serviceUuid = arguments.substring(0, firstSpace);
-    const String characteristicUuid =
-        arguments.substring(firstSpace + 1, secondSpace);
-    const String remainder = arguments.substring(secondSpace + 1);
     const int thirdSpace = remainder.indexOf(' ');
     const String properties =
         thirdSpace < 0 ? remainder : remainder.substring(0, thirdSpace);
@@ -62,24 +85,18 @@ const char *commands_handle(const String &command) {
                         description);
   }
 
-  if (command == "BLE_CHAR_SET" || command.startsWith("BLE_CHAR_SET ")) {
-    String arguments = command.substring(12); // Text after "BLE_CHAR_SET"
-    arguments.trim();
-    const int firstSpace = arguments.indexOf(' ');
-    const int secondSpace = arguments.indexOf(' ', firstSpace + 1);
-    if (firstSpace <= 0 || secondSpace <= firstSpace + 1) {
+  if (command_arguments(command, "BLE_CHAR_SET", arguments)) {
+    String serviceUuid;
+    String characteristicUuid;
+    String hexValue;
+    if (!parse_service_characteristic(arguments, serviceUuid,
+                                      characteristicUuid, hexValue)) {
       return "ERROR BLE_CHAR_SET";
     }
-    const String serviceUuid = arguments.substring(0, firstSpace);
-    const String characteristicUuid =
-        arguments.substring(firstSpace + 1, secondSpace);
-    const String hexValue = arguments.substring(secondSpace + 1);
     return ble_char_set(serviceUuid, characteristicUuid, hexValue);
   }
 
-  if (command == "BLE_CHAR_NOTIFY" || command.startsWith("BLE_CHAR_NOTIFY ")) {
-    String arguments = command.substring(15); // Text after "BLE_CHAR_NOTIFY"
-    arguments.trim();
+  if (command_arguments(command, "BLE_CHAR_NOTIFY", arguments)) {
     const int space = arguments.indexOf(' ');
     if (space <= 0 || space == static_cast<int>(arguments.length()) - 1) {
       return "ERROR BLE_CHAR_NOTIFY";
