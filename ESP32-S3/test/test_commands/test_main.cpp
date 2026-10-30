@@ -54,9 +54,8 @@ static void test_led_commands_and_startup_send_rgb_frames() {
   setupLED();
   expect_reply("LED_ON", "OK LED_ON");
   expect_reply("LED_OFF", "OK LED_OFF");
-  shutdownLED();
-  TEST_ASSERT_EQUAL_UINT(4, ledWrites.size());
-  const uint8_t expected[] = {0, 128, 0, 0};
+  TEST_ASSERT_EQUAL_UINT(3, ledWrites.size());
+  const uint8_t expected[] = {0, 128, 0};
   for (size_t i = 0; i < ledWrites.size(); ++i) {
     TEST_ASSERT_EQUAL_INT(48, ledWrites[i].pin);
     TEST_ASSERT_EQUAL_UINT8(expected[i], ledWrites[i].red);

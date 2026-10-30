@@ -19,7 +19,5 @@ void setupLED();
 // Set equal red/green/blue levels: 0 is off, 255 is full white.
 // Arduino's rgbLedWrite() does not return a success/failure status.
 void setLEDBrightness(uint8_t brightness);
-// Send the off color; no PWM or GPIO detach is needed.
-void shutdownLED();
 
 #endif
