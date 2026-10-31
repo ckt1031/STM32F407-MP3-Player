@@ -26,7 +26,9 @@
 - STM32 PA2/TX → ESP GPIO44/RX; PA3/RX ← GPIO43/TX, at 115200 baud.
   Avoid simultaneous USB-UART and STM32 transmission into ESP RX.
 - ESP32 uses the 5V header input. Follow the module's USB/header power rules.
-- PCM5102 straps: FMT=L, DEMP=L, FLT=L, XSMT=H.
+- PCM5102 straps: FMT=L, DEMP=L, FLT=L, XSMT=H. The schematic includes these
+  connections; the checked-in PCB requires an update. Check for conflicting
+  module straps before connecting them.
 - LCD VCC and LED use 3.3V; the module needs suitable backlight current limiting.
 
 See the [pin maps](PINS.md), [module footprints](footprints/ELEC3300-Group32.pretty/README.md),

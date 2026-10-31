@@ -9,7 +9,7 @@ component side. See [assembly requirements](../../PCB_ASSEMBLY.md) for mounting.
 Nominal body: 31.6 x 17.0 mm; jack extends to y=10.0 mm.
 Pads: 1.7 mm, with 1.0 mm drills.
 
-| Pad | Module label | Position (x, y) | Carrier connection |
+| Pad | Module label | Position (x, y) | Schematic connection |
 | --- | --- | --- | --- |
 | 1 | SCK | (-14.305, -6.35) | GND, three-wire I2S |
 | 2 | BCK | (-14.305, -3.81) | I2S2_CK |
@@ -17,11 +17,11 @@ Pads: 1.7 mm, with 1.0 mm drills.
 | 4 | LCK / LRCK | (-14.305, 1.27) | I2S2_WS |
 | 5 | GND | (-14.305, 3.81) | GND |
 | 6 | VIN | (-14.305, 6.35) | +5V, module regulator input |
-| 7 | FLT | (-7.955, -6.985) | No carrier connection; onboard strap |
-| 8 | DEMP | (-5.415, -6.985) | No carrier connection; onboard strap |
-| 9 | XSMT | (-2.875, -6.985) | No carrier connection; onboard strap |
-| 10 | FMT | (-0.335, -6.985) | No carrier connection; onboard strap |
-| 11 | A3V3 | (2.205, -6.985) | No carrier connection; module 3.3 V rail |
+| 7 | FLT | (-7.955, -6.985) | GND |
+| 8 | DEMP | (-5.415, -6.985) | GND |
+| 9 | XSMT | (-2.875, -6.985) | A3V3 |
+| 10 | FMT | (-0.335, -6.985) | GND |
+| 11 | A3V3 | (2.205, -6.985) | XSMT; module 3.3 V rail |
 | 12 | AGND | (4.745, -6.985) | GND |
 | 13 | ROUT | (7.285, -6.985) | DAC_R → U2 IN_R |
 | 14 | AGND | (9.825, -6.985) | GND |
@@ -30,8 +30,18 @@ Pads: 1.7 mm, with 1.0 mm drills.
 With the six-pin row on the left, pad 7 (FLT) starts the top row and pad 15
 (LOUT) ends it. Underside photos show the mirrored order.
 
-Set FMT=L (I2S), DEMP=L, FLT=L, XSMT=H. The carrier grounds SCK for three-wire
-I2S. Control straps are set on the module; VIN and A3V3 are different rails.
+The schematic grounds SCK for three-wire I2S and connects the control straps:
+
+| Pad | Setting | Use |
+| --- | --- | --- |
+| FMT | GND | I2S format |
+| DEMP | GND | De-emphasis off |
+| FLT | GND | Normal filter |
+| XSMT | A3V3 | Output enabled |
+
+A3V3 is the module's 3.3 V rail, not the 5 V VIN. With power off, check the
+module's existing straps before connecting it; remove any conflicting straps.
+The checked-in PCB has not yet been updated for these strap connections.
 [PCM510xA datasheet](https://www.ti.com/lit/ds/symlink/pcm5102a.pdf).
 
 ## TPA6132 module
@@ -53,6 +63,19 @@ Nominal body: 18 x 13 mm. Pads: 1.8 mm, with 1.0 mm drills.
 
 All three grounds connect to carrier GND.
 [TPA6132A2 datasheet](https://www.ti.com/lit/ds/symlink/tpa6132a2.pdf).
+
+## J5 headphone jack
+
+| Contact | Carrier net | Use |
+| --- | --- | --- |
+| T | HP_L | Left audio from U2 OUT_L |
+| R1 | HP_R | Right audio from U2 OUT_R |
+| R2 | GND | Ground from U2 OUT_GND; CTIA headset ground |
+| S | Unconnected | CTIA microphone; unused |
+
+With power off, verify continuity from the plug's ground contact to U2 OUT_GND.
+An open headphone ground can suppress centered vocals. Plug and jack contact
+geometry varies; verify the actual plug, especially for TRS or non-CTIA headsets.
 
 ## EC11 module
 

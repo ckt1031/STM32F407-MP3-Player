@@ -88,7 +88,8 @@ shares these signals; avoid simultaneous transmission into ESP RX.
 - The **PCM5102A** and **MAX98357A** are I2S receivers and can share PB12/PB13/PB15.
   Both then play the same audio. The KiCad carrier connects the GY-PCM5102A
   module's SCK to GND for three-wire I2S, VIN to +5V, and both AGND pads to GND.
-  Set the module straps to FMT=L, DEMP=L, FLT=L, XSMT=H. Its L/R line outputs feed
+  The schematic connects FMT, DEMP and FLT to GND and XSMT to module A3V3;
+  the checked-in PCB still requires these strap connections. Its L/R outputs feed
   the TPA6132 module, powered from +3.3V, which drives the headphone jack. See
   [module pad maps and physical checks](footprints/ELEC3300-Group32.pretty/README.md).
 - PA2/PA3 remain configured for USART2. The carrier uses the ESP32-S3-DevKitC
