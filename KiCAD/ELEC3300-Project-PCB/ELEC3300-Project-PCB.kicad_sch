@@ -5023,17 +5023,6 @@
 		)
 		(uuid "1e4450e5-ea24-4eb1-8fc1-e84f7f1acc30")
 	)
-	(text "PCM5102A onboard straps: FMT=L (I2S), DEMP=L, FLT=L, XSMT=H.\nSCK grounded for 3-wire I2S; A3V3 is the onboard 3.3 V rail.\nControl pads use onboard straps; do not fit conflicting jumper settings."
-		(exclude_from_sim no)
-		(at 25.908 170.434 0)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify left top)
-		)
-		(uuid "2571994e-409b-4046-bbaf-6c5e457fd44b")
-	)
 	(text "USART2_TX -> GPIO44 (ESP RX)\nUSART2_RX <- GPIO43 (ESP TX)\nConfigure UART RX=44 / TX=43 in ESP32-S3 firmware.\n5V input used; 3V3 header pads left unconnected."
 		(exclude_from_sim no)
 		(at 115.57 153.67 0)
@@ -5135,10 +5124,6 @@
 	(no_connect
 		(at 25.4 52.07)
 		(uuid "061a9052-818d-4e08-8c3e-e867ff55d7b3")
-	)
-	(no_connect
-		(at 73.66 154.94)
-		(uuid "0666553e-a6ab-419a-b3da-b34b575338c9")
 	)
 	(no_connect
 		(at 93.98 80.01)
@@ -5461,10 +5446,6 @@
 		(uuid "ab7dbd2b-cd46-497e-871c-8ed2d3c9801c")
 	)
 	(no_connect
-		(at 73.66 152.4)
-		(uuid "af55923c-80c2-4e41-9ed9-6d91d4ac382c")
-	)
-	(no_connect
 		(at 25.4 92.71)
 		(uuid "afdd29df-7024-4de1-ac6f-276a86d90d39")
 	)
@@ -5479,10 +5460,6 @@
 	(no_connect
 		(at 274.32 147.32)
 		(uuid "b44abbc7-0426-4b87-9341-d74683da6a0f")
-	)
-	(no_connect
-		(at 73.66 144.78)
-		(uuid "b4883dcb-ce02-4f46-abe8-dc826d4dad5e")
 	)
 	(no_connect
 		(at 25.4 39.37)
@@ -5515,10 +5492,6 @@
 	(no_connect
 		(at 48.26 46.99)
 		(uuid "be32e21b-c008-42ab-8dca-ad7c094858b9")
-	)
-	(no_connect
-		(at 73.66 149.86)
-		(uuid "bf840d49-f6af-4e90-a709-b101c84ec44a")
 	)
 	(no_connect
 		(at 223.52 91.44)
@@ -5583,10 +5556,6 @@
 	(no_connect
 		(at 48.26 69.85)
 		(uuid "d46136c6-1afa-45e1-a23a-21a2f5986d3a")
-	)
-	(no_connect
-		(at 73.66 157.48)
-		(uuid "d4fffbd9-7297-4efd-a61e-74487bd18cca")
 	)
 	(no_connect
 		(at 274.32 83.82)
@@ -6040,6 +6009,16 @@
 	)
 	(wire
 		(pts
+			(xy 73.66 157.48) (xy 83.82 157.48)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5dd07d4f-a9a3-4866-8347-a61248d6dc95")
+	)
+	(wire
+		(pts
 			(xy 124.46 57.15) (xy 111.76 57.15)
 		)
 		(stroke
@@ -6178,6 +6157,16 @@
 		)
 		(uuid "855bf2f7-db36-4abd-aeb6-37cf22bcb238")
 	)
+	(wire
+		(pts
+			(xy 73.66 149.86) (xy 83.82 149.86)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "89486bfc-6465-4d7a-a218-c121886f32d1")
+	)
 	(polyline
 		(pts
 			(xy 106.68 110.49) (xy 171.45 110.49)
@@ -6227,6 +6216,16 @@
 			(type default)
 		)
 		(uuid "981dd686-239e-4a90-b66c-4879dbedf8e4")
+	)
+	(wire
+		(pts
+			(xy 73.66 152.4) (xy 83.82 152.4)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9b056456-a75a-450b-b2f9-b01662ae35e0")
 	)
 	(wire
 		(pts
@@ -6428,6 +6427,16 @@
 		)
 		(uuid "c728e5fe-02bf-4969-8580-8e3647db0ae6")
 	)
+	(wire
+		(pts
+			(xy 73.66 154.94) (xy 83.82 154.94)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c7c8ca27-7360-48b8-843e-f3d4a07c72d5")
+	)
 	(polyline
 		(pts
 			(xy 171.45 110.49) (xy 201.93 110.49)
@@ -6447,6 +6456,16 @@
 			(type default)
 		)
 		(uuid "cb4424eb-3a21-49b8-b045-2efc2cf350ca")
+	)
+	(wire
+		(pts
+			(xy 73.66 144.78) (xy 83.82 144.78)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "cc7874d1-51d2-4402-9dc4-d784b4aefa90")
 	)
 	(wire
 		(pts
@@ -6708,6 +6727,16 @@
 		)
 		(uuid "0bde6ebd-7a3b-48d9-a008-6bcf18556a0d")
 	)
+	(label "DAC_A3V3"
+		(at 83.82 144.78 180)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify right bottom)
+		)
+		(uuid "127f143a-7b2d-499f-8cb9-4cfac1f1e018")
+	)
 	(label "GND"
 		(at 111.76 90.17 0)
 		(effects
@@ -6848,6 +6877,16 @@
 		)
 		(uuid "3ef04cd1-67e9-459d-91a8-6bc36fa69179")
 	)
+	(label "GND"
+		(at 83.82 149.86 180)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify right bottom)
+		)
+		(uuid "407095b4-c674-4599-bcb6-f6299f2b1bd0")
+	)
 	(label "+3.3V"
 		(at 21.59 17.78 180)
 		(effects
@@ -6877,6 +6916,16 @@
 			(justify left bottom)
 		)
 		(uuid "457b793a-7911-4f48-84c9-b01366bb5f29")
+	)
+	(label "GND"
+		(at 83.82 154.94 180)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify right bottom)
+		)
+		(uuid "4c03a7b7-ba54-4a67-8faf-7d64c4aa58f5")
 	)
 	(label "GND"
 		(at 195.58 40.64 180)
@@ -7288,6 +7337,16 @@
 		)
 		(uuid "b1fd95bc-a8b9-4e36-8551-4cd5148d3e86")
 	)
+	(label "GND"
+		(at 83.82 157.48 180)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify right bottom)
+		)
+		(uuid "b2b999ab-606e-481a-87d8-7d626d355705")
+	)
 	(label "DAC_R"
 		(at 86.36 132.08 180)
 		(effects
@@ -7497,6 +7556,16 @@
 			(justify left bottom)
 		)
 		(uuid "f40a1d45-9ec7-4696-8168-a7ff15896b9f")
+	)
+	(label "DAC_A3V3"
+		(at 83.82 152.4 180)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify right bottom)
+		)
+		(uuid "f72837db-1a96-4c45-92dd-3505b1d626f2")
 	)
 	(label "DAC_R"
 		(at 115.57 143.51 0)
