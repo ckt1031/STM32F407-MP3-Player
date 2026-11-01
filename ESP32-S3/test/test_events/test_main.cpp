@@ -37,7 +37,7 @@ static void test_phone_write_text_binary_empty_and_maximum_values() {
                      prefix + String(1024, 'F') + "\r\n");
 }
 
-static void test_phone_write_uses_its_parent_service_and_set_is_silent() {
+static void test_phone_write_uses_its_parent_service_and_set_emits_no_event() {
   auto &other = *BLEDevice::server.services.at(1)->characteristics.at(0);
   expect_phone_write(other, "STOP",
                      "BLE_WRITE 0000a002-0000-1000-8000-00805f9b34fb "
@@ -45,7 +45,9 @@ static void test_phone_write_uses_its_parent_service_and_set_is_silent() {
   clear_observations();
   expect_reply("BLE_CHAR_SET A001 B001 00", "OK BLE_CHAR_SET");
   TEST_ASSERT_TRUE(Serial1.writes.empty());
-  TEST_ASSERT_TRUE(Serial.writes.empty());
+  TEST_ASSERT_EQUAL_UINT(1, Serial.writes.size());
+  TEST_ASSERT_EQUAL_STRING("[Received]: BLE_CHAR_SET A001 B001 00\r\n",
+                           Serial.writes.back().c_str());
 }
 
 static void
@@ -80,7 +82,7 @@ static void test_connection_events_are_forwarded() {
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_phone_write_text_binary_empty_and_maximum_values);
-  RUN_TEST(test_phone_write_uses_its_parent_service_and_set_is_silent);
+  RUN_TEST(test_phone_write_uses_its_parent_service_and_set_emits_no_event);
   RUN_TEST(test_failed_event_reservation_sends_no_partial_line_and_can_recover);
   RUN_TEST(test_connection_events_are_forwarded);
   return UNITY_END();
