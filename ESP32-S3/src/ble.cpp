@@ -71,6 +71,10 @@ static bool configurationLocked = false;
 static bool securityConfigured = false;
 static bool securityEnabled = false;
 static bool passkeySecurity = false;
+// Whether advertising should be active. The stack stops advertising when a
+// phone connects and does not resume it after disconnect, so the disconnect
+// callback clears this to keep SYSTEM_STATUS truthful.
+static bool advertising = false;
 
 // Convert one hex digit to 0-15, or return -1 for invalid input.
 static int hex_digit(char digit) {
@@ -173,6 +177,8 @@ class ServerCallbacks : public BLEServerCallbacks {
   }
 
   void onDisconnect(BLEServer *) override {
+    // The stack does not resume advertising by itself after a disconnect.
+    advertising = false;
     Serial1.print("BLE_DISCONNECTED\r\n");
     Serial.println("BLE_DISCONNECTED");
   }
@@ -459,6 +465,7 @@ bool ble_start() {
     Serial.println("Failed to start BLE advertising.");
     return false;
   }
+  advertising = true;
   Serial.println("BLE advertising start requested.");
   return true;
 }
@@ -472,6 +479,21 @@ bool ble_stop() {
     Serial.println("Failed to stop BLE advertising.");
     return false;
   }
+  advertising = false;
   Serial.println("BLE advertising stop requested.");
   return true;
+}
+
+const char *ble_state_name() {
+  if (server == nullptr) {
+    // BLEDevice can initialize without a server; only a reboot clears it.
+    return BLEDevice::getInitialized() ? "FAILED" : "UNINIT";
+  }
+  if (!server->isStarted()) {
+    return configurationLocked ? "FAILED" : "READY";
+  }
+  if (server->getConnectedCount() > 0) {
+    return "CONNECTED";
+  }
+  return advertising ? "ADVERTISING" : "STOPPED";
 }

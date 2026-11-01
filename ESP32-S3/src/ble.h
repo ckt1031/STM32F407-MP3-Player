@@ -29,5 +29,8 @@ const char *ble_char_notify(const String &serviceUuid,
 // already connected.
 bool ble_start();
 bool ble_stop();
+// Lifecycle token for SYSTEM_STATUS: UNINIT, READY, ADVERTISING, CONNECTED,
+// STOPPED, or FAILED.
+const char *ble_state_name();
 
 #endif

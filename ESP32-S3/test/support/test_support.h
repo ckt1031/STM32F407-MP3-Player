@@ -15,6 +15,7 @@ inline void clear_observations() {
   Serial1.writes.clear();
   ledWrites.clear();
   String::failReserve = false;
+  fakeMillis = 0;
 }
 
 inline BLEService &first_service() { return *BLEDevice::server.services.at(0); }

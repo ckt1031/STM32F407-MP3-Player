@@ -62,6 +62,10 @@ struct SerialFake {
 extern SerialFake Serial;
 extern SerialFake Serial1;
 
+// Host tests control uptime through this fake.
+extern unsigned long fakeMillis;
+unsigned long millis();
+
 struct LedWrite {
   int pin;
   uint8_t red;

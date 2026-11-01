@@ -14,6 +14,7 @@ Commands containing a NUL byte are rejected with `ERROR INVALID_COMMAND`.
 | Command | Action |
 | --- | --- |
 | `PING` | Reply `PONG` |
+| `SYSTEM_STATUS` | Reply with boot ID, uptime, and BLE state |
 | `REBOOT` | Reply `OK REBOOT`, then restart the ESP32 |
 | `LED_ON` | White at approximately 50% brightness |
 | `LED_OFF` | Turn LED off |
@@ -29,6 +30,40 @@ Commands containing a NUL byte are rejected with `ERROR INVALID_COMMAND`.
 After each boot, the ESP32 sends `ESP_READY` over UART once it can accept
 commands. A controller can wait for this event after `REBOOT` before configuring
 BLE. A UART command cannot recover an ESP32 that cannot receive it.
+
+### System status
+
+`SYSTEM_STATUS` is read-only and returns one line:
+
+```text
+OK SYSTEM_STATUS <boot_id> <uptime_ms> <ble_state>
+```
+
+`boot_id` is eight uppercase hex digits generated once per boot. It changes on
+any ESP32 reset and stays constant otherwise, including across `BLE_START` and
+`BLE_STOP`. A controller can poll this command and reapply the BLE
+initialization, services, characteristics, and `BLE_START` when the ID changes.
+`ESP_READY` is a one-shot event that can be missed; polling is authoritative.
+
+`uptime_ms` is the ESP32 `millis()` value in decimal. It wraps after about 49.7
+days and is informational only. Use `boot_id`, not uptime, to detect resets.
+
+`ble_state` is one of:
+
+| Value | Meaning |
+| --- | --- |
+| `UNINIT` | BLE is not initialized |
+| `READY` | Initialized, not started; configuration is still open |
+| `ADVERTISING` | Started and advertising, with no phone connected |
+| `CONNECTED` | At least one phone is connected |
+| `STOPPED` | Started, but advertising is off (after `BLE_STOP`, a disconnect, or a failed advertising start) |
+| `FAILED` | BLE initialization or service startup failed; `REBOOT` required |
+
+For a controller that only needs reset detection, compare `boot_id` with the
+last value and ignore the other fields. A controller recovering from its own
+reset can use `ble_state` to decide whether to configure BLE, send `BLE_START`,
+or `REBOOT` on `FAILED`. Status polls are not printed to the USB console so a
+periodic poll cannot fill the CDC buffer and delay the UART reply.
 
 The onboard RGB LED uses GPIO48 on the original ESP32-S3-DevKitC-1 and starts off.
 

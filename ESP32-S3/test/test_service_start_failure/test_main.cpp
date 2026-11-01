@@ -10,6 +10,7 @@ static void test_partial_service_start_locks_configuration_until_reset() {
   }
   BLEDevice::server.services[1]->allowStart = false;
   expect_reply("BLE_START", "ERROR BLE_START");
+  expect_reply("SYSTEM_STATUS", "OK SYSTEM_STATUS 0000ABCD 0 FAILED");
   TEST_ASSERT_EQUAL_UINT(1, first_service().starts);
   TEST_ASSERT_EQUAL_UINT(1, BLEDevice::server.services[1]->starts);
   TEST_ASSERT_EQUAL_UINT(0, BLEDevice::server.services[2]->starts);

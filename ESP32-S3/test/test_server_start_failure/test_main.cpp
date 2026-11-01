@@ -8,6 +8,7 @@ static void test_failed_server_start_is_not_retried_or_advertised() {
   expect_reply("BLE_SERVICE_ADD A001", "OK BLE_SERVICE_ADD");
   BLEDevice::server.allowStart = false;
   expect_reply("BLE_START", "ERROR BLE_START");
+  expect_reply("SYSTEM_STATUS", "OK SYSTEM_STATUS 0000ABCD 0 FAILED");
   BLEDevice::server.allowStart = true;
   expect_reply("BLE_START", "ERROR BLE_START");
   TEST_ASSERT_EQUAL_UINT(1, first_service().starts);

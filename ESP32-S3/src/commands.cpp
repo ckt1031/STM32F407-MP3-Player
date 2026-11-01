@@ -2,6 +2,8 @@
 #include "HardwareSerial.h"
 #include "ble.h"
 #include "led.h"
+#include <esp_random.h>
+#include <stdio.h>
 #include <string.h>
 
 static bool command_arguments(const String &command, const char *name,
@@ -34,12 +36,30 @@ static bool parse_service_characteristic(const String &arguments,
   return true;
 }
 
+// Read-only system identity for periodic controller checks. The boot ID is
+// generated once per boot; a change after a successful poll means the ESP32
+// reset and lost its BLE configuration.
+static const char *system_status() {
+  static const uint32_t bootId = esp_random();
+  static char reply[64];
+  snprintf(reply, sizeof(reply), "OK SYSTEM_STATUS %08X %u %s",
+           static_cast<unsigned>(bootId),
+           static_cast<unsigned>(millis()), ble_state_name());
+  return reply;
+}
+
 const char *commands_handle(const String &command) {
   // A NUL byte can truncate text in Arduino and BLE string operations.
   for (size_t i = 0; i < command.length(); ++i) {
     if (command[i] == '\0') {
       return "ERROR INVALID_COMMAND";
     }
+  }
+
+  // Polled status stays off the USB console so periodic checks cannot fill
+  // the CDC buffer and delay the UART reply.
+  if (command == "SYSTEM_STATUS") {
+    return system_status();
   }
 
   // Print the command to the serial console for debugging.
