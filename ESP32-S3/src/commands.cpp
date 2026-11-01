@@ -42,6 +42,9 @@ const char *commands_handle(const String &command) {
     }
   }
 
+  // Print the command to the serial console for debugging.
+  Serial.println("[Received]: " + command);
+
   if (command == "PING") {
     return "PONG";
   }
