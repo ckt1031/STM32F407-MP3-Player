@@ -1,13 +1,13 @@
 # ESP32 UART module
 
 STM32 supplies BLE names, UUIDs, and values. ESP32 handles UART, BLE, and the LED.
-The proposed player profile is documented in [GATT.md](../docs/GATT.md); it is
+The proposed player profile is documented in [GATT.md](../docs/GATT.md). It is
 not yet configured by the STM32 firmware.
 
 ## UART commands
 
 **115200 baud, 8-N-1** · RX GPIO44 · TX GPIO43 (`Serial1`).
-Commands are case sensitive; use single spaces between arguments and end with `\n`.
+Commands are case sensitive. Use single spaces between arguments and end with `\n`.
 Replies are `OK <command>` or `ERROR <reason>`, ending with `\r\n`.
 Commands containing a NUL byte are rejected with `ERROR INVALID_COMMAND`.
 
@@ -19,12 +19,12 @@ Commands containing a NUL byte are rejected with `ERROR INVALID_COMMAND`.
 | `LED_OFF` | Turn LED off |
 | `BLE_INIT <name>` | Initialize BLE without advertising |
 | `BLE_SECURITY JUST_WORKS` or `BLE_SECURITY PASSKEY <six_digits>` | Enable encrypted bonding before adding services |
-| `BLE_SERVICE_ADD <service_uuid> [label]` | Create a service; optionally log a label over USB |
+| `BLE_SERVICE_ADD <service_uuid> [label]` | Create a service. Optionally log a label over USB |
 | `BLE_CHAR_ADD <service_uuid> <char_uuid> <properties> [description]` | Create a characteristic with an optional description |
 | `BLE_CHAR_SET <service_uuid> <char_uuid> <hex_bytes>` | Store a value without notifying |
 | `BLE_CHAR_NOTIFY <service_uuid> <char_uuid>` | Request a notification of the stored value |
 | `BLE_START` | Start services and advertising |
-| `BLE_STOP` | Stop advertising; existing connections remain |
+| `BLE_STOP` | Stop advertising. Existing connections remain |
 
 After each boot, the ESP32 sends `ESP_READY` over UART once it can accept
 commands. A controller can wait for this event after `REBOOT` before configuring
@@ -34,21 +34,21 @@ The onboard RGB LED uses GPIO48 on the original ESP32-S3-DevKitC-1 and starts of
 
 ## BLE rules
 
-- Initialize once per boot; names are 1–20 bytes.
+- Initialize once per boot. Names are 1–20 bytes.
 - UUIDs accept 4 or 8 hex digits, or the standard 36-character form.
 - Optional service labels and characteristic descriptions may contain spaces and are
   limited to 64 bytes. A label is printed to USB diagnostics when the service is
-  added; it is not a BLE service name. A description is exposed as a read-only
-  GATT User Description (0x2901); scanner display depends on the client. Supply
+  added. It is not a BLE service name. A description is exposed as a read-only
+  GATT User Description (0x2901). Scanner display depends on the client. Supply
   UTF-8 text. Names are configured before `BLE_START`.
 - Properties: `READ`, `WRITE`, `NOTIFY`, or combinations such as `READ,NOTIFY`.
   By default, phone access is unencrypted. After `BLE_INIT`, optionally send
   `BLE_SECURITY JUST_WORKS` or `BLE_SECURITY PASSKEY 001234` before adding
-  services. The passkey is six decimal digits supplied to the phone separately;
-  no LCD confirmation is needed. Security is fixed until reboot. Just Works
+  services. The passkey is six decimal digits supplied to the phone separately.
+  No LCD confirmation is needed. Security is fixed until reboot. Just Works
   encrypts the connection but does not authenticate the peer against a
   man-in-the-middle. Passkey mode requires authenticated reads and writes.
-  Bonded clients can reconnect without entering the passkey again; changing a
+  Bonded clients can reconnect without entering the passkey again. Changing a
   passkey does not revoke existing bonds. The passkey travels over UART.
 - The pinned NimBLE library checks encryption, but not authentication, when
   sending notifications. Therefore passkey mode rejects `NOTIFY` with
@@ -57,7 +57,7 @@ The onboard RGB LED uses GPIO48 on the original ESP32-S3-DevKitC-1 and starts of
   On the production NimBLE build, Just Works supports encrypted notifications.
   Characteristic descriptions remain public.
 - Maximum **4 services**, **8 characteristics per service**. UUIDs must be unique
-  within their parent. Add everything before the first `BLE_START` attempt;
+  within their parent. Add everything before the first `BLE_START` attempt.
   reset to change configuration or recover from service startup failure.
 - SET accepts **1–512 bytes** as hex pairs, without spaces or `0x`.
   `00` is a zero byte. Invalid input keeps the old value.
@@ -67,7 +67,7 @@ The onboard RGB LED uses GPIO48 on the original ESP32-S3-DevKitC-1 and starts of
 - After `BLE_DISCONNECTED`, the controller can send `BLE_START` to advertise again.
 
 Service UUIDs are advertised as space permits. Multiple long UUIDs may exceed
-advertising's 31-byte limit; omitted services remain accessible after connecting.
+advertising's 31-byte limit. Omitted services remain accessible after connecting.
 
 ## Phone writes
 
@@ -79,13 +79,13 @@ BLE_WRITE <service_uuid> <char_uuid> <hex_bytes>
 ```
 
 For example, `PLAY` becomes `504C4159`. An empty write has an empty payload.
-Events can arrive between command replies; STM32 decides what they mean.
+Events can arrive between command replies. STM32 decides what they mean.
 `BLE_CHAR_SET` does not generate a write event.
 
 `BLE_CONNECTED` and `BLE_DISCONNECTED` are also sent as CRLF-terminated UART
 events. USB `Serial` logs the same connection events and mirrors write events.
 If the ESP32 cannot reserve the buffer for a write event, it sends
-`BLE_WRITE_FAILED` over UART instead. This event has no payload or UUID; it
+`BLE_WRITE_FAILED` over UART instead. This event has no payload or UUID. It
 does not confirm delivery over UART or identify the lost write to the phone.
 
 For controller-owned state, use a write-only characteristic for commands and
@@ -97,14 +97,33 @@ needed, `BLE_CHAR_NOTIFY`. Reads return the ESP32's cached value.
 
 ## Build
 
+Install PlatformIO Core 6.2.0 or newer, then run from the repository root:
+
 ```sh
 pio run --project-dir ESP32-S3
 ```
 
 Uses pioarduino platform 55.03.312, which supplies Arduino-ESP32 3.3.12,
-and its built-in BLE and `rgbLedWrite()` APIs. PlatformIO Core 6.2.0 or newer
-is required.
+and its built-in BLE and `rgbLedWrite()` APIs.
 Firmware and host tests use GNU C++17, selected explicitly in `platformio.ini`.
+
+## Flash and monitor
+
+Connect the native USB port (labelled **USB**) with a data cable, then run:
+
+```sh
+pio run --project-dir ESP32-S3 --target upload
+pio device monitor --project-dir ESP32-S3 --baud 115200
+```
+
+Use `pio device list` to find ports. Add `--upload-port <port>` to upload or
+`--port <port>` to monitor if detection fails. If needed, hold BOOT, press and
+release RESET, then release BOOT before uploading. Reset after upload to run.
+Exit the monitor with Ctrl-C.
+
+The current ESP32-S3 firmware prints over USB CDC. STM32 UART communication
+still requires firmware support on both MCUs. See
+[wiring notes](../docs/PINS.md#esp32-s3-devkitc-1-v11).
 
 ## Demo
 
