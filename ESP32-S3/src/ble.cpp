@@ -1,8 +1,8 @@
 #include "ble.h"
 #include "HardwareSerial.h"
+#include <BLE2901.h>
 #include <BLEDevice.h>
 #include <BLESecurity.h>
-#include <BLE2901.h>
 #include <BLEServer.h>
 #include <ctype.h>
 #if defined(CONFIG_BLUEDROID_ENABLED)
@@ -301,7 +301,8 @@ const char *ble_char_add(const String &serviceUuid,
 
   // The library cannot enforce authenticated notification delivery in passkey
   // mode; Bluedroid also lacks per-peer encryption checks for notifications.
-  if (securityEnabled && (properties & BLECharacteristic::PROPERTY_NOTIFY) != 0 &&
+  if (securityEnabled &&
+      (properties & BLECharacteristic::PROPERTY_NOTIFY) != 0 &&
 #if defined(CONFIG_BLUEDROID_ENABLED)
       true
 #else
@@ -312,13 +313,14 @@ const char *ble_char_add(const String &serviceUuid,
   }
 #if !defined(CONFIG_BLUEDROID_ENABLED)
   if (securityEnabled) {
-    if ((properties & (BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_NOTIFY)) != 0) {
+    if ((properties & (BLECharacteristic::PROPERTY_READ |
+                       BLECharacteristic::PROPERTY_NOTIFY)) != 0) {
       properties |= passkeySecurity ? BLECharacteristic::PROPERTY_READ_AUTHEN
-                                   : BLECharacteristic::PROPERTY_READ_ENC;
+                                    : BLECharacteristic::PROPERTY_READ_ENC;
     }
     if ((properties & BLECharacteristic::PROPERTY_WRITE) != 0) {
       properties |= passkeySecurity ? BLECharacteristic::PROPERTY_WRITE_AUTHEN
-                                   : BLECharacteristic::PROPERTY_WRITE_ENC;
+                                    : BLECharacteristic::PROPERTY_WRITE_ENC;
     }
   }
 #endif
@@ -352,10 +354,16 @@ const char *ble_char_add(const String &serviceUuid,
   // NimBLE derives access and creates the CCCD from the property flags itself.
   uint16_t permissions = 0;
   if ((properties & BLECharacteristic::PROPERTY_READ) != 0) {
-    permissions |= securityEnabled ? (passkeySecurity ? ESP_GATT_PERM_READ_ENC_MITM : ESP_GATT_PERM_READ_ENCRYPTED) : ESP_GATT_PERM_READ;
+    permissions |= securityEnabled
+                       ? (passkeySecurity ? ESP_GATT_PERM_READ_ENC_MITM
+                                          : ESP_GATT_PERM_READ_ENCRYPTED)
+                       : ESP_GATT_PERM_READ;
   }
   if ((properties & BLECharacteristic::PROPERTY_WRITE) != 0) {
-    permissions |= securityEnabled ? (passkeySecurity ? ESP_GATT_PERM_WRITE_ENC_MITM : ESP_GATT_PERM_WRITE_ENCRYPTED) : ESP_GATT_PERM_WRITE;
+    permissions |= securityEnabled
+                       ? (passkeySecurity ? ESP_GATT_PERM_WRITE_ENC_MITM
+                                          : ESP_GATT_PERM_WRITE_ENCRYPTED)
+                       : ESP_GATT_PERM_WRITE;
   }
   characteristic->setAccessPermissions(permissions);
   if ((properties & BLECharacteristic::PROPERTY_NOTIFY) != 0) {
