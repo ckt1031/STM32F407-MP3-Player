@@ -43,6 +43,32 @@ reference. Use STM32CubeProgrammer in SWD mode to flash
 `build/Debug/ELEC3300-Project.elf`, then reset the board. Use the `Release`
 preset for release builds. ELF, HEX, and BIN outputs are in `build/<preset>/`.
 
+## Music Preparation
+
+The current firmware initializes the minimp3 decoder but does not yet implement
+playback. The target audio path is 48 kHz, 16-bit stereo I2S, so encode music
+at 48 kHz to avoid adding a resampler. A 128 kbit/s stereo CBR stream is a
+practical quality, storage, and read-ahead balance for this board.
+
+Convert any FFmpeg-readable source to the target format:
+
+```sh
+ffmpeg -i input.flac -map 0:a:0 -map_metadata 0 \
+  -c:a libmp3lame -ar 48000 -ac 2 -b:a 128k \
+  track.mp3
+```
+
+`-map 0:a:0` selects only the first audio stream, excluding artwork and video
+streams, while `-map_metadata 0` keeps track tags for the UI. If the source is
+already a 48 kHz stereo MP3, remux it instead of re-encoding to avoid generation
+loss:
+
+```sh
+ffmpeg -i input.mp3 -map 0:a:0 -map_metadata 0 -c:a copy track.mp3
+```
+
+Copy the resulting files to a FAT32-formatted SD card.
+
 ## Documentation
 
 - [Hardware and pin assignments](docs/PINS.md)
