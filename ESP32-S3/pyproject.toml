@@ -5,6 +5,7 @@ description = "UART demos for the ESP32-S3 firmware"
 requires-python = ">=3.11"
 dependencies = [
     "bleak>=3.0.2",
+    "platformio>=6.2.0",
     "pyserial==3.5",
     "pyserial-asyncio>=0.6",
     "questionary>=2.1.1",
