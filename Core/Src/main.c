@@ -26,7 +26,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "app.h"
-#include "lcd.h"
+#include "gui.h"
 #include <stdio.h>
 
 /* USER CODE END Includes */
@@ -592,9 +592,9 @@ void UserInterfaceTask(void *argument) {
   MX_USB_DEVICE_Init();
   /* USER CODE BEGIN 5 */
   (void)argument;
-  lcd_lvgl_init();
+  gui_init();
   for (;;) {
-    lcd_lvgl_loop();
+    gui_loop();
   }
   /* USER CODE END 5 */
 }

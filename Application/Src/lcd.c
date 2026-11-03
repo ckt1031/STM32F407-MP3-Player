@@ -20,6 +20,13 @@
 #define BUS_SPI1_POLL_TIMEOUT 0x1000U
 #define LCD_DMA_TIMEOUT_MS 1000U
 
+#define TOUCH_X_MIN 200U
+#define TOUCH_X_MAX 3900U
+#define TOUCH_Y_MIN 200U
+#define TOUCH_Y_MAX 3900U
+#define TOUCH_CMD_X 0xD0U
+#define TOUCH_CMD_Y 0x90U
+
 /* RGB565 = 5 red + 6 green + 5 blue bits: 2 bytes per pixel.
  * Two 10-row strips use 9,600 bytes. A full frame would need 153,600.
  * LVGL draws into one while DMA reads the other. Keep both in SRAM, not CCM:
@@ -39,17 +46,8 @@ static volatile HAL_StatusTypeDef lcd_dma_status;
 // CubeMX configures SPI1 and its TX DMA. This module owns LCD transactions.
 extern SPI_HandleTypeDef hspi1;
 
-// osDelay takes scheduler ticks, not milliseconds. Round up to avoid zero
-// ticks.
 static uint32_t lcd_ms_to_ticks(uint32_t ms) {
   return (uint32_t)(((uint64_t)ms * osKernelGetTickFreq() + 999U) / 1000U);
-}
-
-static void lcd_delay_ms(uint32_t ms) {
-  if (ms > 0) {
-    // Block this task so FreeRTOS can run other work during the delay.
-    osDelay(lcd_ms_to_ticks(ms));
-  }
 }
 
 // DMA still reads the pixel buffer after the send call returns. Wait before
@@ -72,7 +70,6 @@ static void lcd_wait_transfer(void) {
     Error_Handler();
   }
 }
-
 // "Flush" means sending drawn pixels from RAM to the LCD.
 // LVGL calls this before reusing a buffer that may still be sending.
 // In LVGL 9.6, returning from this callback marks that flush as finished.
@@ -119,6 +116,53 @@ static HAL_StatusTypeDef lcd_spi_write(const uint8_t *data, size_t size) {
     size -= count;
   }
   return HAL_OK;
+}
+
+/* UI task owns both devices; wait for pixel DMA before selecting touch. */
+static uint16_t touch_read_axis(uint8_t command) {
+  uint8_t tx[3] = {command, 0, 0};
+  uint8_t rx[3];
+  HAL_StatusTypeDef status = HAL_SPI_TransmitReceive(&hspi1, tx, rx, sizeof(tx),
+                                                     BUS_SPI1_POLL_TIMEOUT);
+  if (status != HAL_OK) {
+    HAL_GPIO_WritePin(TOUCH_CS_GPIO_Port, TOUCH_CS_Pin, GPIO_PIN_SET);
+    Error_Handler();
+  }
+  // Combine the response bytes and discard the three trailing padding bits.
+  return (uint16_t)((((uint16_t)rx[1] << 8) | rx[2]) >> 3);
+}
+
+// Clamp the raw reading to the calibration range, then map it to pixels.
+static int32_t touch_scale(uint16_t raw, uint16_t min, uint16_t max,
+                           int32_t pixels) {
+  if (raw < min)
+    raw = min;
+  if (raw > max)
+    raw = max;
+  return (int32_t)(raw - min) * (pixels - 1) / (max - min);
+}
+
+static void touch_read(lv_indev_t *indev, lv_indev_data_t *data) {
+  (void)indev;
+  data->state = LV_INDEV_STATE_RELEASED;
+  if (HAL_GPIO_ReadPin(TOUCH_IRQ_GPIO_Port, TOUCH_IRQ_Pin) == GPIO_PIN_SET) {
+    return;
+  }
+
+  lcd_wait_transfer();
+  HAL_GPIO_WritePin(TOUCH_CS_GPIO_Port, TOUCH_CS_Pin, GPIO_PIN_RESET);
+  /* Discard the first conversion after each axis switch for settling. */
+  (void)touch_read_axis(TOUCH_CMD_X);
+  uint16_t x = touch_read_axis(TOUCH_CMD_X);
+  (void)touch_read_axis(TOUCH_CMD_Y);
+  uint16_t y = touch_read_axis(TOUCH_CMD_Y);
+  HAL_GPIO_WritePin(TOUCH_CS_GPIO_Port, TOUCH_CS_Pin, GPIO_PIN_SET);
+  if (HAL_GPIO_ReadPin(TOUCH_IRQ_GPIO_Port, TOUCH_IRQ_Pin) == GPIO_PIN_RESET) {
+    data->point.x =
+        LCD_H_RES - 1 - touch_scale(x, TOUCH_X_MIN, TOUCH_X_MAX, LCD_H_RES);
+    data->point.y = touch_scale(y, TOUCH_Y_MIN, TOUCH_Y_MAX, LCD_V_RES);
+    data->state = LV_INDEV_STATE_PRESSED;
+  }
 }
 
 // LVGL calls this for settings such as the destination row/column range.
@@ -182,12 +226,7 @@ static void lcd_send_color(lv_display_t *disp, const uint8_t *cmd,
 }
 
 // Call once in the UI task, after CubeMX setup and scheduler startup.
-void lcd_lvgl_init(void) {
-  if (hspi1.hdmatx == NULL) {
-    printf("LCD requires SPI1_TX DMA configuration in CubeMX\r\n");
-    Error_Handler();
-    return;
-  }
+void lcd_init(void) {
   // Capacity 1, initial count 0. Release adds a notification, acquire consumes
   // it. If the IRQ finishes before we wait, its notification is kept here.
   lcd_dma_done = osSemaphoreNew(1, 0, NULL);
@@ -195,20 +234,13 @@ void lcd_lvgl_init(void) {
     Error_Handler();
     return;
   }
-  lv_init();
-  printf("Initialized LVGL\r\n");
-  // LVGL needs elapsed milliseconds for timers. Waiting uses the RTOS
-  // separately.
-  lv_tick_set_cb(HAL_GetTick);
-  lv_delay_set_cb(lcd_delay_ms);
-
   // Hold active-low reset, then allow startup time before sending commands.
   HAL_GPIO_WritePin(LCD_CS_GPIO_Port, LCD_CS_Pin, GPIO_PIN_SET);
   HAL_GPIO_WritePin(LCD_DCX_GPIO_Port, LCD_DCX_Pin, GPIO_PIN_SET);
   HAL_GPIO_WritePin(LCD_RESET_GPIO_Port, LCD_RESET_Pin, GPIO_PIN_RESET);
-  lcd_delay_ms(100);
+  lv_delay_ms(100);
   HAL_GPIO_WritePin(LCD_RESET_GPIO_Port, LCD_RESET_Pin, GPIO_PIN_SET);
-  lcd_delay_ms(100);
+  lv_delay_ms(100);
 
   HAL_GPIO_WritePin(LCD_CS_GPIO_Port, LCD_CS_Pin, GPIO_PIN_SET);
   HAL_GPIO_WritePin(LCD_DCX_GPIO_Port, LCD_DCX_Pin, GPIO_PIN_SET);
@@ -233,23 +265,13 @@ void lcd_lvgl_init(void) {
                          LV_DISPLAY_RENDER_MODE_PARTIAL);
   lv_display_set_flush_wait_cb(display, lcd_flush_wait);
 
-  // A label becomes font pixels in the draw buffers, not character codes on
-  // SPI.
-  lv_obj_t *title_label = lv_label_create(lv_scr_act());
-  lv_label_set_text(title_label, "Cool Music Player");
-  lv_obj_set_pos(title_label, 8, 8);
+  lv_indev_t *touch = lv_indev_create();
+  if (touch == NULL) {
+    Error_Handler();
+  }
+  lv_indev_set_type(touch, LV_INDEV_TYPE_POINTER);
+  lv_indev_set_display(touch, display);
+  lv_indev_set_read_cb(touch, touch_read);
 
   printf("Created LVGL display\r\n");
-}
-
-// Keep all LVGL work in the UI task. The IRQ never creates or updates widgets.
-void lcd_lvgl_loop(void) {
-  // Process drawing/timers, then sleep until LVGL next needs attention.
-  uint32_t time_till_next = lv_timer_handler();
-
-  // Zero would spin without yielding. The no-timer sentinel is not a delay.
-  if (time_till_next == LV_NO_TIMER_READY || time_till_next == 0) {
-    time_till_next = 5;
-  }
-  lcd_delay_ms(time_till_next);
 }

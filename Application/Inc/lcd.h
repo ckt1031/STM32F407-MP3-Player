@@ -1,9 +1,7 @@
 #ifndef LCD_H
 #define LCD_H
 
-/* Call once from the application task; requires SPI1 TX DMA. */
-void lcd_lvgl_init(void);
-/* Run repeatedly from the same task. */
-void lcd_lvgl_loop(void);
+/* Call once in the UI task after LVGL and its timing callbacks are set up. */
+void lcd_init(void);
 
 #endif
