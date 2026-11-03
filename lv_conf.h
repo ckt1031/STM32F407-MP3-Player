@@ -13,7 +13,12 @@
 #define LV_ATTRIBUTE_LARGE_RAM_ARRAY                                           \
   __attribute__((section(".ccmram"), aligned(8)))
 
-// https://lvgl.io/docs/open/integration/rtos/freertos
-#define LV_USE_OS LV_OS_FREERTOS
+// All LVGL access is confined to the UI task. Do not enable an LVGL OS here:
+// that adds a separate software-rendering task and synchronization to every
+// draw, which is unnecessary for this single-task display.
+#define LV_USE_OS LV_OS_NONE
+
+#define LV_THEME_DEFAULT_TRANSITION_TIME 0
+#define LV_THEME_DEFAULT_GROW 0
 
 #endif
