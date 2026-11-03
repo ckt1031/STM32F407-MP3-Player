@@ -1,5 +1,9 @@
 # ELEC3300 Advanced MP3 Audio Player
 
+## Hardware overview
+
+![Labeled overview of the ELEC3300 MP3 player hardware](images/electronics-overview.jpg)
+
 - STM32 configuration: [`CONFIG.md`](CONFIG.md)
 - Pin assignments and wiring: [`PINS.md`](PINS.md)
 - Proposed BLE services and player controls: [`GATT.md`](GATT.md)
