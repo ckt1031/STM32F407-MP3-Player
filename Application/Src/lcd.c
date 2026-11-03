@@ -20,6 +20,9 @@
 #define BUS_SPI1_POLL_TIMEOUT 0x1000U
 #define LCD_DMA_TIMEOUT_MS 1000U
 
+#define LCD_TOUCH_PERIOD_MS 5U
+#define LCD_REFRESH_PERIOD_MS 5U
+
 #define TOUCH_X_MIN 200U
 #define TOUCH_X_MAX 3900U
 #define TOUCH_Y_MIN 200U
@@ -200,10 +203,6 @@ static void lcd_send_color(lv_display_t *disp, const uint8_t *cmd,
     Error_Handler();
     return;
   }
-  // Red 0xF800 is stored as 00 F8 on STM32. The LCD needs F8 00.
-  // Swap bytes within each pixel, not the RGB fields or SPI's MSB-first bit
-  // order. param_size counts bytes. The swap function counts 2-byte pixels.
-  lv_draw_rgb565_swap(param, param_size / 2);
   HAL_GPIO_WritePin(LCD_DCX_GPIO_Port, LCD_DCX_Pin, GPIO_PIN_RESET);
   HAL_GPIO_WritePin(LCD_CS_GPIO_Port, LCD_CS_Pin, GPIO_PIN_RESET);
   HAL_StatusTypeDef status = lcd_spi_write(cmd, cmd_size);
@@ -257,13 +256,18 @@ void lcd_init(void) {
     Error_Handler();
   }
 
-  lv_display_set_color_format(display, LV_COLOR_FORMAT_RGB565);
+  printf("LCD: display created\r\n");
+  // Match the ILI9341's high-byte-first RGB565 format so rendering can write
+  // the SPI byte order directly.
+  lv_display_set_color_format(display, LV_COLOR_FORMAT_RGB565_SWAPPED);
   // Partial rendering sends strips into the LCD's own display RAM.
   // LVGL expects the capacity of ONE buffer here, not the total of both.
   lv_display_set_buffers(display, lcd_draw_buffer[0], lcd_draw_buffer[1],
                          sizeof(lcd_draw_buffer[0]),
                          LV_DISPLAY_RENDER_MODE_PARTIAL);
   lv_display_set_flush_wait_cb(display, lcd_flush_wait);
+  lv_timer_set_period(lv_display_get_refr_timer(display),
+                      LCD_REFRESH_PERIOD_MS);
 
   lv_indev_t *touch = lv_indev_create();
   if (touch == NULL) {
@@ -272,6 +276,13 @@ void lcd_init(void) {
   lv_indev_set_type(touch, LV_INDEV_TYPE_POINTER);
   lv_indev_set_display(touch, display);
   lv_indev_set_read_cb(touch, touch_read);
+
+  lv_timer_t *touch_timer = lv_indev_get_read_timer(touch);
+  if (touch_timer == NULL) {
+    printf("LCD: cannot create touch timer\r\n");
+    Error_Handler();
+  }
+  lv_timer_set_period(touch_timer, LCD_TOUCH_PERIOD_MS);
 
   printf("Created LVGL display\r\n");
 }

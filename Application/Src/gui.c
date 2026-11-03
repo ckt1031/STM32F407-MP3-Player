@@ -27,7 +27,7 @@ static void touch_button_clicked(lv_event_t *event) {
 
 void gui_init(void) {
   lv_init();
-  lv_tick_set_cb(HAL_GetTick);
+  lv_tick_set_cb(osKernelGetTickCount);
   lv_delay_set_cb(gui_delay_ms);
   lcd_init();
 
