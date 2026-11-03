@@ -1,71 +1,47 @@
+#include "cmsis_os.h"
 #include "stm32f4xx_hal.h"
 #include "usbd_cdc_if.h"
 #include <errno.h>
 #include <stdint.h>
 #include <string.h>
 
-#define CONSOLE_BUFFER_SIZE 256U
 #define CONSOLE_UART_TIMEOUT_MS 100U
 
 extern USBD_HandleTypeDef hUsbDeviceFS;
 extern UART_HandleTypeDef huart4;
 
-/* CDC uses this buffer until the transfer completes. */
-static uint8_t console_buffer[CONSOLE_BUFFER_SIZE];
-
-/* Call from task context with interrupts enabled, or before scheduler startup.
- */
 int _write(int file, char *ptr, int len) {
-  (void)file;
-
-  if (len < 0) {
-    errno = EINVAL;
-    return -1;
-  }
-  if (len == 0) {
+  // Prevent zero-length processing loops
+  if (len <= 0)
     return 0;
-  }
-  if (ptr == NULL) {
-    errno = EFAULT;
-    return -1;
-  }
 
-  uint16_t size = len > (int)sizeof(console_buffer)
-                      ? (uint16_t)sizeof(console_buffer)
-                      : (uint16_t)len;
-  uint8_t status = USBD_FAIL;
-  int error = ENOTCONN;
+  uint8_t usb_status = USBD_FAIL;
 
-  /* USB callbacks can change class data or finish a transfer at any time. */
-  uint32_t interrupt_mask = __get_PRIMASK();
-  __disable_irq();
-  if (hUsbDeviceFS.dev_state == USBD_STATE_CONFIGURED &&
-      hUsbDeviceFS.pClassData != NULL) {
-    USBD_CDC_HandleTypeDef *cdc = hUsbDeviceFS.pClassData;
-    if (cdc->TxState == 0U) {
-      memcpy(console_buffer, ptr, size);
-      status = CDC_Transmit_FS(console_buffer, size);
-      error = EIO;
-    } else {
-      error = EAGAIN;
+  // Attempt USB CDC Transmission if configured
+  if (hUsbDeviceFS.dev_state == USBD_STATE_CONFIGURED) {
+    uint32_t start_tick = osKernelGetTickCount();
+    const uint32_t timeout_ms = 100;
+
+    // Capture the status return of the transmit call
+    while ((usb_status = CDC_Transmit_FS((uint8_t *)ptr, len)) == USBD_BUSY) {
+      osDelay(1);
+
+      if ((osKernelGetTickCount() - start_tick) > timeout_ms) {
+        break; // USB choked or timed out
+      }
     }
   }
-  __set_PRIMASK(interrupt_mask);
 
   HAL_StatusTypeDef uart_status = HAL_UART_Transmit(
-      &huart4, (const uint8_t *)ptr, size, CONSOLE_UART_TIMEOUT_MS);
+      &huart4, (const uint8_t *)ptr, len, CONSOLE_UART_TIMEOUT_MS);
 
-  /* Either output can work independently of the other. */
-  if (status == USBD_OK || uart_status == HAL_OK) {
-    return (int)size;
+  // Clear tracking logic: If either hardware path succeeded, tell printf it's a
+  // success
+  if (usb_status == USBD_OK || uart_status == HAL_OK) {
+    return len;
   }
-  if (uart_status == HAL_TIMEOUT) {
-    error = ETIMEDOUT;
-  } else if (uart_status == HAL_BUSY) {
-    error = EAGAIN;
-  } else if (uart_status == HAL_ERROR) {
-    error = EIO;
-  }
-  errno = error;
+
+  // Total hardware failure fallback
+  errno = EIO;
   return -1;
 }
