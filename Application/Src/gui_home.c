@@ -1,0 +1,24 @@
+#include "gui_pages.h"
+
+static void gui_home_open_page(lv_event_t *event) {
+  lv_screen_load(lv_event_get_user_data(event));
+}
+
+void gui_home_create(lv_obj_t *screen, lv_obj_t *hardware_test) {
+  lv_obj_t *title = lv_label_create(screen);
+  lv_label_set_text(title, "Cool Music Player");
+  lv_obj_set_pos(title, 8, 8);
+
+  lv_obj_t *heading = lv_label_create(screen);
+  lv_label_set_text(heading, "Pages");
+  lv_obj_set_pos(heading, 8, 45);
+
+  lv_obj_t *button = lv_button_create(screen);
+  lv_obj_set_size(button, 220, 55);
+  lv_obj_set_pos(button, 10, 70);
+  lv_obj_t *label = lv_label_create(button);
+  lv_label_set_text(label, "Hardware Test");
+  lv_obj_center(label);
+  lv_obj_add_event_cb(button, gui_home_open_page, LV_EVENT_CLICKED,
+                      hardware_test);
+}

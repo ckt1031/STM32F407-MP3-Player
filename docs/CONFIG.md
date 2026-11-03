@@ -42,8 +42,9 @@ regenerate peripheral settings through CubeMX. Wiring: [`PINS.md`](PINS.md).
 ## LCD application
 
 [`lcd.c`](../Application/Src/lcd.c) drives a **240 × 320 ILI9341** and its
-touch input. [`gui.c`](../Application/Src/gui.c) shows the player title and
-left and right touch test buttons with selection feedback.
+touch input. [`gui.c`](../Application/Src/gui.c) initializes the UI; the home
+page lists a hardware test page with left and right touch buttons and a back
+button.
 [`lv_conf.h`](../lv_conf.h) selects `LV_OS_FREERTOS` and a 16 KiB LVGL heap.
 
 - Two aligned RGB565 buffers: **10 rows / 4,800 bytes each**, partial rendering.
