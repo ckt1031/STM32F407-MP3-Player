@@ -39,12 +39,16 @@ void gui_init(void) {
 
 // Keep all LVGL work in the UI task. The IRQ never creates or updates widgets.
 void gui_loop(void) {
-  // Process drawing/timers, then sleep until LVGL next needs attention.
+  // Process drawing/timers, then wait for a button or LVGL's next deadline.
   uint32_t time_till_next = lv_timer_handler();
 
-  // Zero would spin without yielding. The no-timer sentinel is not a delay.
-  if (time_till_next == LV_NO_TIMER_READY || time_till_next == 0) {
+  if (time_till_next == LV_NO_TIMER_READY) {
+    gui_hardware_test_wait(osWaitForever);
+    return;
+  }
+  // Zero would spin without yielding.
+  if (time_till_next == 0) {
     time_till_next = 5;
   }
-  gui_delay_ms(time_till_next);
+  gui_hardware_test_wait(gui_ms_to_ticks(time_till_next));
 }
