@@ -3,8 +3,8 @@
 This is the proposed phone-to-player interface. The ESP32-S3 is the BLE
 peripheral and GATT server; the phone is the client. The STM32 configures the
 ESP32 over UART, validates commands, and owns playback and audio settings.
-This profile is not yet configured by the STM32 firmware. It controls the
-player; audio is not streamed over BLE.
+The STM32 configures this profile and handles the debug LED. Player commands
+and live player state are not implemented yet; audio is not streamed over BLE.
 
 Use the fixed UUIDs below on every boot. Custom UUIDs are 128-bit UUIDs generated
 for this project; 16-bit UUIDs are Bluetooth-assigned identifiers. UUID strings
@@ -23,7 +23,7 @@ They are fixed identifiers, not automatically detected version information.
 | Model Number | `2A24` | `Music 32` |
 | Hardware Revision | `2A27` | `STM32F407ZGT6 + ESP32-S3` |
 | Firmware Revision | `2A26` | `CubeMX + Arduino ESP32` |
-| Software Revision | `2A28` | `v0.0.01` |
+| Software Revision | `2A28` | `v0.0.1` |
 
 ## Player Control service
 
@@ -132,9 +132,11 @@ a notification. On invalid input, an error, or timeout, it restores the last
 confirmed value without sending a success notification. Because the ESP32
 caches a client write before validation, a read during processing may briefly
 show the requested value.
+Writes arriving while another UART command is in progress are coalesced to the
+latest pending LED request.
 
-> The STM32 must implement the UART command and reply handling for this debug
-> LED; the ESP32 BLE callback only forwards the write.
+The ESP32 BLE callback only forwards the write; the STM32 handles the UART
+command and reply.
 
 ## ESP32 setup and constraints
 

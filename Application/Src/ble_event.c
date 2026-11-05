@@ -1,0 +1,93 @@
+#include "ble_event.h"
+
+#include <stdio.h>
+#include <string.h>
+#include <strings.h>
+
+typedef enum {
+  LED_REQUEST_NONE,
+  LED_REQUEST_OFF,
+  LED_REQUEST_ON,
+  LED_REQUEST_INVALID,
+} led_request_t;
+
+static bool disconnected;
+static led_request_t led_request;
+static bool led_on;
+
+static void ble_event_led_write(const char *value) {
+  if (strcmp(value, "00") == 0) {
+    led_request = LED_REQUEST_OFF;
+  } else if (strcmp(value, "01") == 0) {
+    led_request = LED_REQUEST_ON;
+  } else {
+    led_request = LED_REQUEST_INVALID;
+  }
+}
+
+// Dispatch writes by service and characteristic. Value is a hex string.
+static void ble_event_write(const char *event) {
+  char service[37];
+  char characteristic[37];
+  int value_offset = 0;
+  int fields = sscanf(event, "%36s %36s %n", service, characteristic,
+                      &value_offset);
+  if (fields != 2 || value_offset == 0)
+    return;
+
+  const char *value = event + value_offset;
+  if (strcasecmp(service, LED_SERVICE) == 0 &&
+      strcasecmp(characteristic, LED_CHAR) == 0) {
+    ble_event_led_write(value);
+  }
+}
+
+void ble_event_handle(const char *line) {
+  static const char write_prefix[] = "BLE_WRITE ";
+
+  if (strcmp(line, "BLE_DISCONNECTED") == 0) {
+    disconnected = true;
+  } else if (strncmp(line, write_prefix, sizeof(write_prefix) - 1) == 0) {
+    ble_event_write(line + sizeof(write_prefix) - 1);
+  }
+}
+
+bool ble_event_take_disconnect(void) {
+  bool result = disconnected;
+  disconnected = false;
+  return result;
+}
+
+static bool ble_event_process_led(bool (*command)(const char *, const char *)) {
+  led_request_t request = led_request;
+  led_request = LED_REQUEST_NONE;
+  if (request == LED_REQUEST_NONE)
+    return true;
+
+  bool confirmed = false;
+  if (request == LED_REQUEST_ON) {
+    confirmed = command("LED_ON", "OK LED_ON");
+  } else if (request == LED_REQUEST_OFF) {
+    confirmed = command("LED_OFF", "OK LED_OFF");
+  }
+  if (request != LED_REQUEST_INVALID && !confirmed)
+    return false;
+  if (confirmed)
+    led_on = request == LED_REQUEST_ON;
+
+  // Restore the confirmed GATT value for an invalid write.
+  char text[128];
+  (void)snprintf(text, sizeof(text), "BLE_CHAR_SET %s %s %02X", LED_SERVICE,
+                 LED_CHAR, led_on ? 1U : 0U);
+  if (!command(text, "OK BLE_CHAR_SET"))
+    return false;
+  if (!confirmed)
+    return true;
+  (void)snprintf(text, sizeof(text), "BLE_CHAR_NOTIFY %s %s", LED_SERVICE,
+                 LED_CHAR);
+  return command(text, "OK BLE_CHAR_NOTIFY");
+}
+
+bool ble_event_process(bool (*command)(const char *, const char *)) {
+  return ble_event_process_led(command);
+}

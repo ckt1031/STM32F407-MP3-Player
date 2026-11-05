@@ -30,9 +30,9 @@ regenerate peripheral settings through CubeMX. Wiring: [`PINS.md`](PINS.md).
 ## FreeRTOS and DMA
 
 - CMSIS-RTOS2 / FreeRTOS: 1 kHz SysTick. `UserInterface` runs LVGL.
-- `Storage`, `Audio`, and `ESP32` are placeholders that currently call
-  `osDelay(1)`. Their stack allocations are 4 KiB, 24 KiB, and 4 KiB;
-  `UserInterface` has 4 KiB. The FreeRTOS heap is 64 KiB.
+- `Storage` and `Audio` are placeholders. `ESP32` owns the USART2 BLE link.
+  Their stack allocations are 4 KiB, 24 KiB, and 4 KiB; `UserInterface` has
+  4 KiB. The FreeRTOS heap is 64 KiB.
 - SPI1 TX: DMA2 Stream 5 / Channel 3, memory-to-peripheral, normal mode,
   byte alignment, memory increment on, peripheral increment off, FIFO off,
   low DMA priority. DMA IRQ priority **5**, subpriority **0**.

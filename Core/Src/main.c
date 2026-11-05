@@ -26,6 +26,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "app.h"
+#include "ble_link.h"
 #include "gui.h"
 #include <stdio.h>
 
@@ -640,10 +641,7 @@ void AudioTask(void *argument) {
 /* USER CODE END Header_ESP32Task */
 void ESP32Task(void *argument) {
   /* USER CODE BEGIN ESP32Task */
-  /* Infinite loop */
-  for (;;) {
-    osDelay(1);
-  }
+  ble_link_task(argument);
   /* USER CODE END ESP32Task */
 }
 
