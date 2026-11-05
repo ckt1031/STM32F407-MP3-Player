@@ -20,8 +20,11 @@
 #define BUS_SPI1_POLL_TIMEOUT 0x1000U
 #define LCD_DMA_TIMEOUT_MS 1000U
 
-#define LCD_TOUCH_PERIOD_MS 5U
-#define LCD_REFRESH_PERIOD_MS 5U
+#define LCD_TOUCH_PERIOD_MS 10U
+#define LCD_REFRESH_PERIOD_MS 20U
+
+// PCLK2 is 48 MHz: touch uses 1.5 MHz, LCD keeps CubeMX's 6 MHz default.
+#define TOUCH_SPI_PRESCALER SPI_BAUDRATEPRESCALER_32
 
 #define TOUCH_X_MIN 200U
 #define TOUCH_X_MAX 3900U
@@ -121,7 +124,15 @@ static HAL_StatusTypeDef lcd_spi_write(const uint8_t *data, size_t size) {
   return HAL_OK;
 }
 
-/* UI task owns both devices; wait for pixel DMA before selecting touch. */
+// UI task only, with DMA complete and both chip selects high. HAL disables
+// SPI before applying the new speed; all other CubeMX settings are retained.
+static void lcd_spi_set_prescaler(uint32_t prescaler) {
+  hspi1.Init.BaudRatePrescaler = prescaler;
+  if (HAL_SPI_Init(&hspi1) != HAL_OK) {
+    Error_Handler();
+  }
+}
+
 static uint16_t touch_read_axis(uint8_t command) {
   uint8_t tx[3] = {command, 0, 0};
   uint8_t rx[3];
@@ -153,6 +164,8 @@ static void touch_read(lv_indev_t *indev, lv_indev_data_t *data) {
   }
 
   lcd_wait_transfer();
+  uint32_t lcd_prescaler = hspi1.Init.BaudRatePrescaler;
+  lcd_spi_set_prescaler(TOUCH_SPI_PRESCALER);
   HAL_GPIO_WritePin(TOUCH_CS_GPIO_Port, TOUCH_CS_Pin, GPIO_PIN_RESET);
   /* Discard the first conversion after each axis switch for settling. */
   (void)touch_read_axis(TOUCH_CMD_X);
@@ -160,6 +173,7 @@ static void touch_read(lv_indev_t *indev, lv_indev_data_t *data) {
   (void)touch_read_axis(TOUCH_CMD_Y);
   uint16_t y = touch_read_axis(TOUCH_CMD_Y);
   HAL_GPIO_WritePin(TOUCH_CS_GPIO_Port, TOUCH_CS_Pin, GPIO_PIN_SET);
+  lcd_spi_set_prescaler(lcd_prescaler);
   if (HAL_GPIO_ReadPin(TOUCH_IRQ_GPIO_Port, TOUCH_IRQ_Pin) == GPIO_PIN_RESET) {
     data->point.x =
         LCD_H_RES - 1 - touch_scale(x, TOUCH_X_MIN, TOUCH_X_MAX, LCD_H_RES);

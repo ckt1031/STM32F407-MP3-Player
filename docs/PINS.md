@@ -4,6 +4,10 @@ STM32F407ZG (LQFP144), 3.3 V logic. Configuration source:
 [`ELEC3300-Project.ioc`](../ELEC3300-Project.ioc). Peripheral settings:
 [`CONFIG.md`](CONFIG.md).
 
+> This document describes the pin assignments for the STM32F407ZG microcontroller and its connected peripherals, including the ESP32-S3-DevKitC-1, LCD, touch controller, SD card, and audio modules.
+It provides a clear mapping of each pin's function and usage in the project.
+> But this does NOT include CubeMX configuration, clock, DMA, or interrupt settings. See [`CONFIG.md`](CONFIG.md) for those details.
+
 | STM32 pin | Signal | Use |
 | --- | --- | --- |
 | PA0 | UART4_TX | Debug UART TX |
@@ -87,7 +91,10 @@ UART: 115200 baud, 8-N-1. Power the board from USB or the 5V pin, not both.
 
 ## Wiring
 
-- LCD and touch share SPI1. Select one device at a time.
+- LCD and touch share SPI1. Select one device at a time. The UI task waits for
+  LCD DMA completion, switches to `/32` (1.5 MHz) for touch reads with both
+  devices deselected, then restores CubeMX's `/8` (6 MHz) LCD speed after
+  deselecting touch. Touch polling is 10 ms; LVGL refresh is 20 ms.
 - MAX98357A and PCM5102A share I2S2 and receive the same audio.
 - Carrier U4: 5 V on pad 21, GND on pads 22/23/24/44, GPIO44 to PA2, GPIO43 to
   PA3, 3V3 unconnected.
