@@ -48,7 +48,6 @@ static volatile HAL_StatusTypeDef lcd_dma_status;
 
 // CubeMX configures SPI1 and its TX DMA. This module owns LCD transactions.
 extern SPI_HandleTypeDef hspi1;
-static uint32_t touch_spi_prescaler;
 
 static uint32_t lcd_ms_to_ticks(uint32_t ms) {
   return (uint32_t)(((uint64_t)ms * osKernelGetTickFreq() + 999U) / 1000U);
