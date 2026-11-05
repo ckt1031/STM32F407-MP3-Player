@@ -30,8 +30,8 @@ static void ble_event_write(const char *event) {
   char service[37];
   char characteristic[37];
   int value_offset = 0;
-  int fields = sscanf(event, "%36s %36s %n", service, characteristic,
-                      &value_offset);
+  int fields =
+      sscanf(event, "%36s %36s %n", service, characteristic, &value_offset);
   if (fields != 2 || value_offset == 0)
     return;
 
