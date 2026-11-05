@@ -25,6 +25,12 @@ void gui_init(void) {
   lv_delay_set_cb(gui_delay_ms);
   lcd_init();
 
+  // The default theme fills buttons with the primary color, which is the stock
+  // blue. Re-init it with a neutral grey so buttons stay monochrome.
+  lv_theme_default_init(
+      lv_display_get_default(), lv_palette_darken(LV_PALETTE_GREY, 3),
+      lv_palette_main(LV_PALETTE_GREY), false, LV_FONT_DEFAULT);
+
   lv_obj_t *home = lv_screen_active();
   lv_obj_t *hardware_test = lv_obj_create(NULL);
   gui_home_create(home, hardware_test);
