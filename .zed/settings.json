@@ -1,0 +1,17 @@
+{
+  "languages": {
+    "C": {
+      "language_servers": ["clangd", "!sourcekit-lsp"]
+    }
+  },
+  "lsp": {
+    "clangd": {
+      "binary": {
+        "path": "/usr/bin/clangd",
+        "arguments": [
+          "--query-driver=/Applications/ArmGNUToolchain/**/arm-none-eabi-gcc"
+        ]
+      }
+    }
+  }
+}
