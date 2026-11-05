@@ -23,7 +23,7 @@ regenerate peripheral settings through CubeMX. Wiring: [`PINS.md`](PINS.md).
 | I2S2 (SPI2) | Master transmit, Philips standard, 16-bit data, 48 kHz requested, MCLK off, low polarity, PLLI2S clock, full duplex off. CubeMX reports 47.619 kHz. | MAX98357A audio output. |
 | UART4 | Asynchronous TX/RX, 115200 baud, 8-N-1, no hardware flow control, oversampling 16. | Serial console and diagnostics. |
 | USART2 | Asynchronous TX/RX, 115200 baud, 8-N-1, no hardware flow control, oversampling 16. | PA2/PA3 serial interface. |
-| TIM4 | Quadrature encoder mode on PB6/PB7 with internal pull-ups and input filters of 15. | Rotary encoder quadrature inputs (A/B). |
+| TIM4 | Quadrature encoder mode on PB6/PB7 with internal pull-ups, input filters of 15, and global interrupt priority 5. | Rotary encoder quadrature inputs (A/B). |
 | Display GPIO | PB0 (CS) and PB1 (DC) are push-pull outputs at very high speed with no pulls; CS starts low and DC starts high. PB10 (RESET) is a high-speed push-pull output with a pull-up and starts low. | ILI9341 control signals. |
 | Touch GPIO | PA15 (`TOUCH_CS`) is a low-speed push-pull output with pull-up, initially high. PE6 (`TOUCH_IRQ`) is a pull-up input with a falling-edge interrupt through EXTI9_5, priority 5, subpriority 0. | XPT2046 selection and touch detection. |
 | Amplifier GPIO | PD12 (`AMP_SD_MODE`) is a low-speed open-drain output with no internal pull, initially low. | MAX98357A shutdown. |

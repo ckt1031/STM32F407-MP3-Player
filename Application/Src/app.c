@@ -10,7 +10,7 @@ void initialize_app(void) {
   printf("MP3 decoder initialized.\r\n");
 
   // Initialize the rotary encoder
-  if (HAL_TIM_Encoder_Start(&htim4, TIM_CHANNEL_ALL) != HAL_OK) {
+  if (HAL_TIM_Encoder_Start_IT(&htim4, TIM_CHANNEL_ALL) != HAL_OK) {
     Error_Handler();
   }
 }

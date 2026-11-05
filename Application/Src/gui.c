@@ -39,7 +39,8 @@ void gui_init(void) {
 
 // Keep all LVGL work in the UI task. The IRQ never creates or updates widgets.
 void gui_loop(void) {
-  // Process drawing/timers, then wait for a button or LVGL's next deadline.
+  // Process drawing/timers, then wait for hardware input or LVGL's next
+  // deadline.
   uint32_t time_till_next = lv_timer_handler();
 
   if (time_till_next == LV_NO_TIMER_READY) {
