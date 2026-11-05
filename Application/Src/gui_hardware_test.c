@@ -31,7 +31,8 @@ void HAL_GPIO_EXTI_Callback(uint16_t pin) {
 
   if (HAL_GPIO_ReadPin(GPIOE, pin) == GPIO_PIN_RESET) {
     button_detected |= pin;
-    /* Priority 5 permits this ISR-safe call. Valid handle/bits cannot fill up. */
+    /* Priority 5 permits this ISR-safe call. Valid handle/bits cannot fill up.
+     */
     (void)osThreadFlagsSet(UserInterfaceHandle, pin);
   }
 }
@@ -48,7 +49,8 @@ static void gui_hardware_test_clicked(lv_event_t *event) {
 }
 
 void gui_hardware_test_wait(uint32_t timeout_ticks) {
-  uint32_t flags = osThreadFlagsWait(BUTTON_FLAGS, osFlagsWaitAny, timeout_ticks);
+  uint32_t flags =
+      osThreadFlagsWait(BUTTON_FLAGS, osFlagsWaitAny, timeout_ticks);
 
   if ((flags & osFlagsError) != 0U) {
     return;
@@ -102,7 +104,8 @@ void gui_hardware_test_create(lv_obj_t *screen, lv_obj_t *home) {
   lv_obj_t *left_label = lv_label_create(left);
   lv_label_set_text(left_label, "Left");
   lv_obj_center(left_label);
-  lv_obj_add_event_cb(left, gui_hardware_test_clicked, LV_EVENT_CLICKED, status);
+  lv_obj_add_event_cb(left, gui_hardware_test_clicked, LV_EVENT_CLICKED,
+                      status);
 
   lv_obj_t *right = lv_button_create(screen);
   lv_obj_set_size(right, 80, 45);
@@ -110,5 +113,6 @@ void gui_hardware_test_create(lv_obj_t *screen, lv_obj_t *home) {
   lv_obj_t *right_label = lv_label_create(right);
   lv_label_set_text(right_label, "Right");
   lv_obj_center(right_label);
-  lv_obj_add_event_cb(right, gui_hardware_test_clicked, LV_EVENT_CLICKED, status);
+  lv_obj_add_event_cb(right, gui_hardware_test_clicked, LV_EVENT_CLICKED,
+                      status);
 }
