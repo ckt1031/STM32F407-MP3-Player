@@ -49,6 +49,8 @@ The current firmware initializes the minimp3 decoder but does not yet implement
 music playback. The home screen's Sine Wave Test page plays a low-level,
 approximately 1 kHz tone on both channels. Use the on-screen control or the
 physical Play button to pause or resume it; leaving the page stops playback.
+Adjust its linear volume from 0 to 100% using the slider or rotary encoder;
+100% is the original low-level test tone.
 The test generates PCM and passes it to `audio_output`, which repeats a
 caller-owned stereo buffer through I2S DMA. Future MP3 playback will need a
 streaming buffer handoff to feed successive decoded blocks.

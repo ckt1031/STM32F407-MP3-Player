@@ -3,15 +3,42 @@
 #include "audio.h"
 #include "cmsis_os2.h"
 #include "gpio/gpio_buttons.h"
+#include "gpio/gpio_rotatary_enc.h"
 
 #define PLAY_DEBOUNCE_MS 50U
+#define VOLUME_MAX 100
 
 static lv_obj_t *audio_screen;
 static lv_obj_t *audio_status;
 static lv_obj_t *play_label;
+static lv_obj_t *volume_slider;
+static lv_obj_t *volume_label;
 static bool playing;
+static int32_t volume = VOLUME_MAX;
+static int32_t encoder_partial_counts;
 static bool play_press_seen;
 static uint32_t last_play_tick;
+
+static void gui_audio_test_volume_set(int32_t value) {
+  if (value == volume) {
+    return;
+  }
+  if (!audio_test_set_volume((uint8_t)value)) {
+    playing = false;
+    lv_label_set_text(audio_status, "Audio error");
+    lv_label_set_text(play_label, "Play");
+    lv_slider_set_value(volume_slider, volume, LV_ANIM_OFF);
+    return;
+  }
+  volume = value;
+  lv_slider_set_value(volume_slider, volume, LV_ANIM_OFF);
+  lv_label_set_text_fmt(volume_label, "Volume: %d%%", (int)volume);
+}
+
+static void gui_audio_test_volume_changed(lv_event_t *event) {
+  lv_obj_t *slider = lv_event_get_target(event);
+  gui_audio_test_volume_set(lv_slider_get_value(slider));
+}
 
 static void gui_audio_test_toggle(void) {
   if (playing) {
@@ -26,8 +53,16 @@ static void gui_audio_test_toggle(void) {
   lv_label_set_text(play_label, playing ? "Pause" : "Play");
 }
 
-void gui_audio_test_handle_input(uint32_t flags) {
-  if ((flags & GPIO_BUTTON_PLAY) == 0U || lv_screen_active() != audio_screen) {
+void gui_audio_test_handle_input(uint32_t flags, int32_t encoder_delta) {
+  if (lv_screen_active() != audio_screen) {
+    return;
+  }
+  if ((flags & GPIO_ROTATARY_ENC_FLAG) != 0U) {
+    int32_t value = gpio_rotatary_enc_adjust(
+        volume, encoder_delta, &encoder_partial_counts, 0, VOLUME_MAX);
+    gui_audio_test_volume_set(value);
+  }
+  if ((flags & GPIO_BUTTON_PLAY) == 0U) {
     return;
   }
   uint32_t now = osKernelGetTickCount();
@@ -53,6 +88,7 @@ static void gui_audio_test_back(lv_event_t *event) {
 
 static void gui_audio_test_enter(lv_event_t *event) {
   (void)event;
+  encoder_partial_counts = 0;
   playing = audio_test_start();
   lv_label_set_text(audio_status,
                     playing ? "Playing" : "Could not start audio");
@@ -93,6 +129,18 @@ void gui_audio_test_create(lv_obj_t *screen, lv_obj_t *home) {
   lv_label_set_text(play_label, "Play");
   lv_obj_center(play_label);
   lv_obj_add_event_cb(play, gui_audio_test_clicked, LV_EVENT_CLICKED, NULL);
+
+  volume_label = lv_label_create(screen);
+  lv_label_set_text(volume_label, "Volume: 100%");
+  lv_obj_align(volume_label, LV_ALIGN_TOP_MID, 0, 238);
+
+  volume_slider = lv_slider_create(screen);
+  lv_obj_set_size(volume_slider, 190, 12);
+  lv_obj_align(volume_slider, LV_ALIGN_TOP_MID, 0, 275);
+  lv_slider_set_range(volume_slider, 0, VOLUME_MAX);
+  lv_slider_set_value(volume_slider, volume, LV_ANIM_OFF);
+  lv_obj_add_event_cb(volume_slider, gui_audio_test_volume_changed,
+                      LV_EVENT_VALUE_CHANGED, NULL);
 
   lv_obj_add_event_cb(screen, gui_audio_test_enter, LV_EVENT_SCREEN_LOAD_START,
                       NULL);

@@ -70,7 +70,10 @@ void gui_loop(void) {
   uint32_t flags =
       osThreadFlagsWait(GUI_INPUT_FLAGS, osFlagsWaitAny, timeout_ticks);
   if ((flags & osFlagsError) == 0U) {
-    gui_hardware_test_handle_input(flags);
-    gui_audio_test_handle_input(flags);
+    int32_t encoder_delta = (flags & GPIO_ROTATARY_ENC_FLAG) != 0U
+                                ? gpio_rotatary_enc_read_delta()
+                                : 0;
+    gui_hardware_test_handle_input(flags, encoder_delta);
+    gui_audio_test_handle_input(flags, encoder_delta);
   }
 }

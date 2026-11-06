@@ -3,8 +3,6 @@
 #include "gpio/gpio_buttons.h"
 #include "gpio/gpio_rotatary_enc.h"
 
-/* One UI step per full quadrature cycle; check against the module's detents. */
-#define ENCODER_COUNTS_PER_STEP 4
 #define ENCODER_VALUE_MAX 100
 #define BUTTON_STATUS_MS 1000U
 
@@ -19,27 +17,9 @@ static lv_obj_t *encoder_status;
 static int32_t encoder_partial_counts;
 static int32_t encoder_value;
 
-static void gui_hardware_test_encoder_update(void) {
-  int32_t delta = gpio_rotatary_enc_read_delta();
-
-  encoder_partial_counts += delta;
-  int32_t value =
-      encoder_value + encoder_partial_counts / ENCODER_COUNTS_PER_STEP;
-  encoder_partial_counts %= ENCODER_COUNTS_PER_STEP;
-
-  // Set limits and discard outward movement at either limit so reversal
-  // responds normally.
-  if (value < 0) {
-    value = 0;
-  } else if (value > ENCODER_VALUE_MAX) {
-    value = ENCODER_VALUE_MAX;
-  }
-
-  /* Discard outward movement at either limit so reversal responds normally. */
-  if ((value == 0 && encoder_partial_counts < 0) ||
-      (value == ENCODER_VALUE_MAX && encoder_partial_counts > 0)) {
-    encoder_partial_counts = 0;
-  }
+static void gui_hardware_test_encoder_update(int32_t delta) {
+  int32_t value = gpio_rotatary_enc_adjust(
+      encoder_value, delta, &encoder_partial_counts, 0, ENCODER_VALUE_MAX);
 
   if (value != encoder_value) {
     encoder_value = value;
@@ -64,7 +44,7 @@ static void gui_hardware_test_clicked(lv_event_t *event) {
   lv_label_set_text(status, lv_label_get_text(label));
 }
 
-void gui_hardware_test_handle_input(uint32_t flags) {
+void gui_hardware_test_handle_input(uint32_t flags, int32_t encoder_delta) {
   for (size_t i = 0; i < sizeof(button_pins) / sizeof(button_pins[0]); ++i) {
     if ((flags & button_pins[i]) != 0U) {
       lv_label_set_text_static(button_status[i], "Pressed");
@@ -74,7 +54,7 @@ void gui_hardware_test_handle_input(uint32_t flags) {
   }
 
   if ((flags & GPIO_ROTATARY_ENC_FLAG) != 0U) {
-    gui_hardware_test_encoder_update();
+    gui_hardware_test_encoder_update(encoder_delta);
   }
 }
 
