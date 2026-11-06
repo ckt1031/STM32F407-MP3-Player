@@ -1,15 +1,7 @@
 #include "audio/audio.h"
 #include "audio/audio_handler.h"
 #include "audio/audio_sine.h"
-#include "minimp3.h"
 #include <string.h>
-
-/* CCM is CPU-only RAM: use it for decoder state, never for buffers passed to
-   I2S/SD DMA. Startup does not clear .ccmram, so audio_init() zeroes the
-   decoder before mp3dec_init().
- */
-#define CPU_RAM __attribute__((section(".ccmram"), aligned(8)))
-static CPU_RAM mp3dec_t mp3d_decoder;
 
 #define AUDIO_TEST_CAPACITY_FRAMES (AUDIO_SINE_SWEEP_FRAMES * 4U / 3U)
 static uint16_t sine_stereo[2 * AUDIO_TEST_CAPACITY_FRAMES];
@@ -17,12 +9,6 @@ static bool test_playing;
 static uint8_t test_volume = 100U;
 static uint8_t test_speed = 4U;
 static audio_test_source_t test_source = AUDIO_TEST_SINE_FIXED;
-
-void audio_init(void) {
-  // mp3dec_init() only resets the frame header; clear the full CCM state first.
-  memset(&mp3d_decoder, 0, sizeof(mp3d_decoder));
-  mp3dec_init(&mp3d_decoder);
-}
 
 bool audio_test_start(void) {
   if (!audio_handler_stop()) {
@@ -43,8 +29,8 @@ bool audio_test_start(void) {
     audio_sine_sweep_fill(sine_stereo, low_hz, high_hz);
     frames = AUDIO_SINE_SWEEP_FRAMES;
   }
-  test_playing = audio_handler_start(sine_stereo, frames, AUDIO_TEST_CAPACITY_FRAMES,
-                                     test_volume, test_speed);
+  test_playing = audio_handler_start(
+      sine_stereo, frames, AUDIO_TEST_CAPACITY_FRAMES, test_volume, test_speed);
   return test_playing;
 }
 
@@ -68,7 +54,8 @@ static bool audio_test_configure(uint8_t volume, audio_test_source_t source,
 }
 
 bool audio_test_set_volume(uint8_t volume) {
-  return volume <= 100U && audio_test_configure(volume, test_source, test_speed);
+  return volume <= 100U &&
+         audio_test_configure(volume, test_source, test_speed);
 }
 
 bool audio_test_set_source(audio_test_source_t source) {

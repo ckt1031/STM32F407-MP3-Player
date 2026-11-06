@@ -25,9 +25,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "app.h"
 #include "app_tasks.h"
-#include <stdio.h>
 
 /* USER CODE END Includes */
 
@@ -130,7 +128,6 @@ int main(void) {
   MX_TIM4_Init();
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
-  initialize_app();
 
   /* USER CODE END 2 */
 

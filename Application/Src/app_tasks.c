@@ -1,6 +1,7 @@
 #include "app_tasks.h"
 
 #include "ble_link.h"
+#include "gpio/gpio_rotatary_enc.h"
 #include "gui/gui.h"
 #include "main.h"
 #include "music_library.h"
@@ -10,7 +11,16 @@ osThreadId_t StorageHandle;
 
 static void app_ui_task(void *argument) {
   (void)argument;
+
+  // Initialize the rotary encoder GPIOs.
+  // This must be done before initializing the GUI, as the GUI will read the
+  // encoder state during initialization.
+  if (gpio_rotatary_enc_init() != HAL_OK) {
+    Error_Handler();
+  }
+
   gui_init();
+
   for (;;) {
     gui_loop();
   }
