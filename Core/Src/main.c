@@ -27,7 +27,7 @@
 /* USER CODE BEGIN Includes */
 #include "app.h"
 #include "ble_link.h"
-#include "gui.h"
+#include "gui/gui.h"
 #include <stdio.h>
 
 /* USER CODE END Includes */

@@ -1,0 +1,9 @@
+#ifndef GUI_HOME_H
+#define GUI_HOME_H
+
+#include "lvgl.h"
+
+/* Create page content in the UI task; screens remain owned by LVGL. */
+void gui_home_create(lv_obj_t *screen, lv_obj_t *hardware_test);
+
+#endif

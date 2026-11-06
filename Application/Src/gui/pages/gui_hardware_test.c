@@ -1,4 +1,4 @@
-#include "gui_pages.h"
+#include "gui_hardware_test.h"
 
 #include "cmsis_os2.h"
 #include "gpio/gpio_buttons.h"
@@ -80,16 +80,16 @@ void gui_hardware_test_wait(uint32_t timeout_ticks) {
 
 void gui_hardware_test_create(lv_obj_t *screen, lv_obj_t *home) {
   lv_obj_t *back = lv_button_create(screen);
-  lv_obj_set_size(back, 70, 40);
+  lv_obj_set_size(back, 40, 40);
   lv_obj_set_pos(back, 8, 8);
   lv_obj_t *back_label = lv_label_create(back);
-  lv_label_set_text(back_label, "Back");
+  lv_label_set_text(back_label, LV_SYMBOL_LEFT);
   lv_obj_center(back_label);
   lv_obj_add_event_cb(back, gui_hardware_test_back, LV_EVENT_CLICKED, home);
 
   lv_obj_t *title = lv_label_create(screen);
   lv_label_set_text(title, "Hardware Test");
-  lv_obj_align(title, LV_ALIGN_TOP_RIGHT, -8, 20);
+  lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 20);
 
   lv_obj_t *instructions = lv_label_create(screen);
   lv_obj_set_width(instructions, 216);

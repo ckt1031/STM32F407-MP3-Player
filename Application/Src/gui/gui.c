@@ -1,5 +1,6 @@
-#include "gui.h"
-#include "gui_pages.h"
+#include "gui/gui.h"
+#include "pages/gui_home.h"
+#include "pages/gui_hardware_test.h"
 
 #include "cmsis_os2.h"
 #include "lcd.h"
