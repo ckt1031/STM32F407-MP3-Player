@@ -47,7 +47,9 @@ preset for release builds. ELF, HEX, and BIN outputs are in `build/<preset>/`.
 
 The current firmware initializes the minimp3 decoder but does not yet implement
 playback. The target audio path is 48 kHz, 16-bit stereo I2S, so encode music
-at 48 kHz to avoid adding a resampler. A 128 kbit/s stereo CBR stream is a
+at 48 kHz to avoid adding a resampler. The current CubeMX clock configuration
+reports an actual I2S frame rate of approximately 48.165 kHz; see
+[STM32 configuration](docs/CONFIG.md). A 128 kbit/s stereo CBR stream is a
 practical quality, storage, and read-ahead balance for this board.
 
 Convert any FFmpeg-readable source to the target format:

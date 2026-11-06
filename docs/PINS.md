@@ -85,15 +85,15 @@ and [PCM510xA datasheet](datasheets/PCM5102A.pdf).
 - G: common ground
 - GPIO44: UART RX to STM32 PA2
 - GPIO43: UART TX to STM32 PA3
-- GPIO38: RGB LED
+- GPIO48: RGB LED used by the current ESP32 firmware
 
 UART: 115200 baud, 8-N-1. Power the board from USB or the 5V pin, not both.
 
 ## Wiring
 
 - LCD and touch share SPI1. Select one device at a time. The UI task waits for
-  LCD DMA completion, switches to `/32` (1.5 MHz) for touch reads with both
-  devices deselected, then restores CubeMX's `/8` (6 MHz) LCD speed after
+  LCD DMA completion, switches to `/64` (1.3125 MHz) for touch reads with both
+  devices deselected, then restores CubeMX's `/8` (10.5 MHz) LCD speed after
   deselecting touch. Touch polling is 10 ms; LVGL refresh is 20 ms.
 - MAX98357A and PCM5102A share I2S2 and receive the same audio.
 - Carrier U4: 5 V on pad 21, GND on pads 22/23/24/44, GPIO44 to PA2, GPIO43 to

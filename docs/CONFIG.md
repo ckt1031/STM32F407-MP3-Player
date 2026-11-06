@@ -9,18 +9,18 @@ regenerate peripheral settings through CubeMX. Wiring: [`PINS.md`](PINS.md).
 
 ## Clock tree
 
-- HSI 16 MHz → PLL M=16, N=192, P=2, Q=4 → SYSCLK/HCLK 96 MHz, PLLQ 48 MHz.
-- APB1 `/4`: 24 MHz bus, 48 MHz timers. APB2 `/2`: 48 MHz bus, 96 MHz timers.
-- Voltage scale 1; flash latency 3. HSE unused.
-- PLLI2S N=192, R=2 supplies a 96 MHz I2S clock.
+- HSE 8 MHz → PLL M=8, N=336, P=2, Q=7 → SYSCLK/HCLK 168 MHz, PLLQ 48 MHz.
+- APB1 `/4`: 42 MHz bus, 84 MHz timers. APB2 `/2`: 84 MHz bus, 168 MHz timers.
+- Voltage scale 1; flash latency 5.
+- PLLI2S N=336, R=2 supplies a 168 MHz I2S clock.
 
 ## Peripheral settings
 
 | Peripheral | CubeMX configuration | Purpose |
 | --- | --- | --- |
-| SPI1 | Master, two-line, 8-bit, mode 0 (CPOL low, first edge), MSB first, software NSS, prescaler `/8`; 6 Mbit/s at 48 MHz PCLK2. | Shared LCD and touch interface. |
+| SPI1 | Master, two-line, 8-bit, mode 0 (CPOL low, first edge), MSB first, software NSS, prescaler `/8`; 10.5 Mbit/s at 84 MHz PCLK2. | Shared LCD and touch interface. |
 | SDIO / FatFs | Four data pins, rising clock edge, clock bypass and power-save off, hardware flow control off, `ClockDiv=118`. FatFs mutexes are enabled. | SD card and FAT filesystem. |
-| I2S2 (SPI2) | Master transmit, Philips standard, 16-bit data, 48 kHz requested, MCLK off, low polarity, PLLI2S clock, full duplex off. CubeMX reports 47.619 kHz. | MAX98357A audio output. |
+| I2S2 (SPI2) | Master transmit, Philips standard, 16-bit data, 48 kHz requested, MCLK off, low polarity, PLLI2S clock, full duplex off. CubeMX reports 48.165 kHz. | MAX98357A and PCM5102A audio output. |
 | UART4 | Asynchronous TX/RX, 115200 baud, 8-N-1, no hardware flow control, oversampling 16. | Serial console and diagnostics. |
 | USART2 | Asynchronous TX/RX, 115200 baud, 8-N-1, no hardware flow control, oversampling 16. | PA2/PA3 serial interface. |
 | TIM4 | Quadrature encoder mode on PB6/PB7 with internal pull-ups, input filters of 15, and global interrupt priority 5. | Rotary encoder quadrature inputs (A/B). |
@@ -28,7 +28,7 @@ regenerate peripheral settings through CubeMX. Wiring: [`PINS.md`](PINS.md).
 | Touch GPIO | PA15 (`TOUCH_CS`) is a low-speed push-pull output with pull-up, initially high. PE6 (`TOUCH_IRQ`) is a pull-up input with a falling-edge interrupt through EXTI9_5, priority 5, subpriority 0. | XPT2046 selection and touch detection. |
 | Amplifier GPIO | PD12 (`AMP_SD_MODE`) is a low-speed open-drain output with no internal pull, initially low. | MAX98357A shutdown. |
 | Button GPIO | PE0–PE3 have pull-ups and interrupts on both rising and falling edges, with interrupt priority 5. | Play, speed, previous, and next buttons. |
-| TIM1 | HAL 1 ms time base from the 96 MHz APB2 timer clock, interrupt priority 15. | HAL timing and delays. |
+| TIM1 | HAL 1 ms time base from the 168 MHz APB2 timer clock, interrupt priority 15. | HAL timing and delays. |
 
 ## FreeRTOS and DMA
 

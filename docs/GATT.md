@@ -13,9 +13,10 @@ hex examples represent bytes in transmission order.
 
 ## Device Information service
 
-Service UUID: `180A`. The following read-only UTF-8 strings match the existing
-[ESP32 demo](../ESP32-S3/demo/README.md#computer-a-uart-setup-and-control).
-They are fixed identifiers, not automatically detected version information.
+Service UUID: `180A`. The following read-only UTF-8 strings are set by the
+STM32. They are fixed identifiers, not automatically detected version
+information. The [ESP32 demo](../ESP32-S3/demo/README.md#computer-a-uart-setup-and-control)
+uses the same values except for its software revision (`v0.0.01`).
 
 | Characteristic | UUID | Value |
 | --- | --- | --- |
