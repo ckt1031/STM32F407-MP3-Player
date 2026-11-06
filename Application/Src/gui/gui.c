@@ -1,5 +1,6 @@
 #include "gui/gui.h"
 #include "pages/gui_home.h"
+#include "pages/gui_firmware.h"
 #include "pages/gui_hardware_test.h"
 
 #include "cmsis_os2.h"
@@ -34,8 +35,10 @@ void gui_init(void) {
 
   lv_obj_t *home = lv_screen_active();
   lv_obj_t *hardware_test = lv_obj_create(NULL);
-  gui_home_create(home, hardware_test);
+  lv_obj_t *firmware = lv_obj_create(NULL);
+  gui_home_create(home, hardware_test, firmware);
   gui_hardware_test_create(hardware_test, home);
+  gui_firmware_create(firmware, home);
 }
 
 // Keep all LVGL work in the UI task. The IRQ never creates or updates widgets.

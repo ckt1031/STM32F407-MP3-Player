@@ -4,7 +4,8 @@ static void gui_home_open_page(lv_event_t *event) {
   lv_screen_load(lv_event_get_user_data(event));
 }
 
-void gui_home_create(lv_obj_t *screen, lv_obj_t *hardware_test) {
+void gui_home_create(lv_obj_t *screen, lv_obj_t *hardware_test,
+                     lv_obj_t *firmware) {
   lv_obj_t *title = lv_label_create(screen);
   lv_label_set_text(title, "Cool Music Player");
   lv_obj_set_pos(title, 8, 8);
@@ -21,4 +22,13 @@ void gui_home_create(lv_obj_t *screen, lv_obj_t *hardware_test) {
   lv_obj_center(label);
   lv_obj_add_event_cb(button, gui_home_open_page, LV_EVENT_CLICKED,
                       hardware_test);
+
+  lv_obj_t *firmware_button = lv_button_create(screen);
+  lv_obj_set_size(firmware_button, 220, 40);
+  lv_obj_set_pos(firmware_button, 10, 120);
+  lv_obj_t *firmware_label = lv_label_create(firmware_button);
+  lv_label_set_text(firmware_label, "Firmware Info");
+  lv_obj_center(firmware_label);
+  lv_obj_add_event_cb(firmware_button, gui_home_open_page, LV_EVENT_CLICKED,
+                      firmware);
 }
