@@ -28,6 +28,11 @@ void loop() {
       // Finish the acknowledgement before restarting the UART and BLE stack.
       Serial1.print("OK REBOOT\r\n");
       Serial1.flush();
+
+      // Wait 1s to allow the STM32 to finish its UART transmission before
+      // restarting.
+      delay(1000);
+
       ESP.restart();
     } else if (command.length() > 0) {
       const char *const reply = commands_handle(command);
