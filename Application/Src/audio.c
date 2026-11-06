@@ -21,6 +21,9 @@ static uint16_t sine_stereo[2 * SINE_CYCLE_FRAMES];
 static bool test_playing;
 
 static void audio_test_fill(uint8_t volume) {
+  // Sanity check: volume is a percentage, so 0-100 is valid.
+  volume = (volume > 100U) ? 100U : volume;
+
   for (size_t i = 0; i < SINE_CYCLE_FRAMES; ++i) {
     float phase = SINE_TWO_PI * (float)i / (float)SINE_CYCLE_FRAMES;
     int16_t sample =
