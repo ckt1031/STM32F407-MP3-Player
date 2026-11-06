@@ -51,6 +51,8 @@ approximately 1 kHz tone on both channels. Use the on-screen control or the
 physical Play button to pause or resume it; leaving the page stops playback.
 Adjust its linear volume from 0 to 100% using the slider or rotary encoder;
 100% is the original low-level test tone.
+The physical Speed button and on-screen speed control cycle through 0.75x,
+1.0x, and 1.25x; for this sine test, speed changes the tone's pitch.
 The test generates PCM and passes it to `audio_output`, which repeats a
 caller-owned stereo buffer through I2S DMA. Future MP3 playback will need a
 streaming buffer handoff to feed successive decoded blocks.

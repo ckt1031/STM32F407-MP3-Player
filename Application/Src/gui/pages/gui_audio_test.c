@@ -5,12 +5,13 @@
 #include "gpio/gpio_buttons.h"
 #include "gpio/gpio_rotatary_enc.h"
 
-#define PLAY_DEBOUNCE_MS 50U
+#define BUTTON_DEBOUNCE_MS 50U
 #define VOLUME_MAX 100
 
 static lv_obj_t *audio_screen;
 static lv_obj_t *audio_status;
 static lv_obj_t *play_label;
+static lv_obj_t *speed_label;
 static lv_obj_t *volume_slider;
 static lv_obj_t *volume_label;
 static bool playing;
@@ -18,6 +19,44 @@ static int32_t volume = VOLUME_MAX;
 static int32_t encoder_partial_counts;
 static bool play_press_seen;
 static uint32_t last_play_tick;
+static bool speed_press_seen;
+static uint32_t last_speed_tick;
+static audio_test_speed_t speed = AUDIO_TEST_SPEED_100;
+
+static bool gui_audio_test_button_press(bool *seen, uint32_t *last_tick) {
+  uint32_t now = osKernelGetTickCount();
+  uint32_t debounce_ticks =
+      (uint32_t)(((uint64_t)BUTTON_DEBOUNCE_MS * osKernelGetTickFreq() + 999U) /
+                 1000U);
+  if (*seen && (uint32_t)(now - *last_tick) < debounce_ticks) {
+    return false;
+  }
+  *seen = true;
+  *last_tick = now;
+  return true;
+}
+
+static void gui_audio_test_speed_next(void) {
+  audio_test_speed_t next = speed == AUDIO_TEST_SPEED_075
+                                ? AUDIO_TEST_SPEED_100
+                                : speed == AUDIO_TEST_SPEED_100
+                                      ? AUDIO_TEST_SPEED_125
+                                      : AUDIO_TEST_SPEED_075;
+  if (!audio_test_set_speed(next)) {
+    playing = false;
+    lv_label_set_text(audio_status, "Audio error");
+    lv_label_set_text(play_label, "Play");
+    return;
+  }
+  speed = next;
+  lv_label_set_text(speed_label, speed == AUDIO_TEST_SPEED_075 ? "0.75x" :
+                                 speed == AUDIO_TEST_SPEED_100 ? "1.0x" : "1.25x");
+}
+
+static void gui_audio_test_speed_clicked(lv_event_t *event) {
+  (void)event;
+  gui_audio_test_speed_next();
+}
 
 static void gui_audio_test_volume_set(int32_t value) {
   if (value == volume) {
@@ -62,19 +101,14 @@ void gui_audio_test_handle_input(uint32_t flags, int32_t encoder_delta) {
         volume, encoder_delta, &encoder_partial_counts, 0, VOLUME_MAX);
     gui_audio_test_volume_set(value);
   }
-  if ((flags & GPIO_BUTTON_PLAY) == 0U) {
-    return;
+  if ((flags & GPIO_BUTTON_PLAY) != 0U &&
+      gui_audio_test_button_press(&play_press_seen, &last_play_tick)) {
+    gui_audio_test_toggle();
   }
-  uint32_t now = osKernelGetTickCount();
-  uint32_t debounce_ticks =
-      (uint32_t)(((uint64_t)PLAY_DEBOUNCE_MS * osKernelGetTickFreq() + 999U) /
-                 1000U);
-  if (play_press_seen && (uint32_t)(now - last_play_tick) < debounce_ticks) {
-    return;
+  if ((flags & GPIO_BUTTON_SPEED) != 0U &&
+      gui_audio_test_button_press(&speed_press_seen, &last_speed_tick)) {
+    gui_audio_test_speed_next();
   }
-  play_press_seen = true;
-  last_play_tick = now;
-  gui_audio_test_toggle();
 }
 
 static void gui_audio_test_clicked(lv_event_t *event) {
@@ -119,16 +153,25 @@ void gui_audio_test_create(lv_obj_t *screen, lv_obj_t *home) {
   lv_label_set_text(audio_status, "Paused");
   lv_obj_align(audio_status, LV_ALIGN_TOP_MID, 0, 80);
   lv_obj_t *description = lv_label_create(screen);
-  lv_label_set_text(description, "Approx. 1 kHz\nLow level, both channels");
+  lv_label_set_text(description, "Sine tone\nLow level, both channels");
   lv_obj_align(description, LV_ALIGN_TOP_MID, 0, 115);
 
   lv_obj_t *play = lv_button_create(screen);
-  lv_obj_set_size(play, 120, 45);
-  lv_obj_align(play, LV_ALIGN_TOP_MID, 0, 175);
+  lv_obj_set_size(play, 90, 45);
+  lv_obj_set_pos(play, 22, 175);
   play_label = lv_label_create(play);
   lv_label_set_text(play_label, "Play");
   lv_obj_center(play_label);
   lv_obj_add_event_cb(play, gui_audio_test_clicked, LV_EVENT_CLICKED, NULL);
+
+  lv_obj_t *speed_button = lv_button_create(screen);
+  lv_obj_set_size(speed_button, 90, 45);
+  lv_obj_set_pos(speed_button, 128, 175);
+  speed_label = lv_label_create(speed_button);
+  lv_label_set_text(speed_label, "1.0x");
+  lv_obj_center(speed_label);
+  lv_obj_add_event_cb(speed_button, gui_audio_test_speed_clicked,
+                      LV_EVENT_CLICKED, NULL);
 
   volume_label = lv_label_create(screen);
   lv_label_set_text(volume_label, "Volume: 100%");
