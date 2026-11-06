@@ -1,9 +1,8 @@
 #include "gpio/gpio_rotatary_enc.h"
 
-#include "cmsis_os2.h"
+#include "app_tasks.h"
 
 extern TIM_HandleTypeDef htim4;
-extern osThreadId_t UserInterfaceHandle;
 
 // MAX: 65535, MIN: 0
 static uint16_t previous_count;

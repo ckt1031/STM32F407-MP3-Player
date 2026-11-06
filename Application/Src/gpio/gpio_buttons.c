@@ -1,8 +1,6 @@
 #include "gpio/gpio_buttons.h"
 
-#include "cmsis_os2.h"
-
-extern osThreadId_t UserInterfaceHandle;
+#include "app_tasks.h"
 
 void HAL_GPIO_EXTI_Callback(uint16_t pin) {
   if ((pin & GPIO_BUTTONS_FLAGS) == 0U) {

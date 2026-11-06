@@ -26,9 +26,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "app.h"
-#include "ble_link.h"
-#include "gui/gui.h"
-#include "music_library.h"
+#include "app_tasks.h"
 #include <stdio.h>
 
 /* USER CODE END Includes */
@@ -63,33 +61,12 @@ TIM_HandleTypeDef htim4;
 UART_HandleTypeDef huart4;
 UART_HandleTypeDef huart2;
 
-/* Definitions for UserInterface */
-osThreadId_t UserInterfaceHandle;
-const osThreadAttr_t UserInterface_attributes = {
-    .name = "UserInterface",
-    .stack_size = 1024 * 4,
+/* Definitions for Main */
+osThreadId_t MainHandle;
+const osThreadAttr_t Main_attributes = {
+    .name = "Main",
+    .stack_size = 256 * 4,
     .priority = (osPriority_t)osPriorityNormal,
-};
-/* Definitions for Storage */
-osThreadId_t StorageHandle;
-const osThreadAttr_t Storage_attributes = {
-    .name = "Storage",
-    .stack_size = 1024 * 4,
-    .priority = (osPriority_t)osPriorityAboveNormal,
-};
-/* Definitions for Audio */
-osThreadId_t AudioHandle;
-const osThreadAttr_t Audio_attributes = {
-    .name = "Audio",
-    .stack_size = 6144 * 4,
-    .priority = (osPriority_t)osPriorityHigh,
-};
-/* Definitions for ESP32 */
-osThreadId_t ESP32Handle;
-const osThreadAttr_t ESP32_attributes = {
-    .name = "ESP32",
-    .stack_size = 1024 * 4,
-    .priority = (osPriority_t)osPriorityAboveNormal,
 };
 /* USER CODE BEGIN PV */
 
@@ -105,10 +82,7 @@ static void MX_I2S2_Init(void);
 static void MX_SDIO_SD_Init(void);
 static void MX_TIM4_Init(void);
 static void MX_USART2_UART_Init(void);
-void UserInterfaceTask(void *argument);
-void StorageTask(void *argument);
-void AudioTask(void *argument);
-void ESP32Task(void *argument);
+void MainTask(void *argument);
 
 /* USER CODE BEGIN PFP */
 /* USER CODE END PFP */
@@ -180,21 +154,13 @@ int main(void) {
   /* USER CODE END RTOS_QUEUES */
 
   /* Create the thread(s) */
-  /* creation of UserInterface */
-  UserInterfaceHandle =
-      osThreadNew(UserInterfaceTask, NULL, &UserInterface_attributes);
-
-  /* creation of Storage */
-  StorageHandle = osThreadNew(StorageTask, NULL, &Storage_attributes);
-
-  /* creation of Audio */
-  AudioHandle = osThreadNew(AudioTask, NULL, &Audio_attributes);
-
-  /* creation of ESP32 */
-  ESP32Handle = osThreadNew(ESP32Task, NULL, &ESP32_attributes);
+  /* creation of Main */
+  MainHandle = osThreadNew(MainTask, NULL, &Main_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
-  /* add threads, ... */
+  if (MainHandle == NULL) {
+    Error_Handler();
+  }
   /* USER CODE END RTOS_THREADS */
 
   /* USER CODE BEGIN RTOS_EVENTS */
@@ -582,66 +548,21 @@ static void MX_GPIO_Init(void) {
 
 /* USER CODE END 4 */
 
-/* USER CODE BEGIN Header_UserInterfaceTask */
+/* USER CODE BEGIN Header_MainTask */
 /**
- * @brief  Function implementing the UserInterface thread.
+ * @brief  Function implementing the Main thread.
  * @param  argument: Not used
  * @retval None
  */
-/* USER CODE END Header_UserInterfaceTask */
-void UserInterfaceTask(void *argument) {
+/* USER CODE END Header_MainTask */
+void MainTask(void *argument) {
   /* init code for USB_DEVICE */
   MX_USB_DEVICE_Init();
   /* USER CODE BEGIN 5 */
   (void)argument;
-  gui_init();
-  for (;;) {
-    gui_loop();
-  }
+  app_tasks_start();
+  osThreadExit();
   /* USER CODE END 5 */
-}
-
-/* USER CODE BEGIN Header_StorageTask */
-/**
- * @brief Function implementing the Storage thread.
- * @param argument: Not used
- * @retval None
- */
-/* USER CODE END Header_StorageTask */
-void StorageTask(void *argument) {
-  /* USER CODE BEGIN StorageTask */
-  (void)argument;
-  music_library_run();
-  /* USER CODE END StorageTask */
-}
-
-/* USER CODE BEGIN Header_AudioTask */
-/**
- * @brief Function implementing the Audio thread.
- * @param argument: Not used
- * @retval None
- */
-/* USER CODE END Header_AudioTask */
-void AudioTask(void *argument) {
-  /* USER CODE BEGIN AudioTask */
-  /* Infinite loop */
-  for (;;) {
-    osDelay(1);
-  }
-  /* USER CODE END AudioTask */
-}
-
-/* USER CODE BEGIN Header_ESP32Task */
-/**
- * @brief Function implementing the ESP32 thread.
- * @param argument: Not used
- * @retval None
- */
-/* USER CODE END Header_ESP32Task */
-void ESP32Task(void *argument) {
-  /* USER CODE BEGIN ESP32Task */
-  ble_link_task(argument);
-  /* USER CODE END ESP32Task */
 }
 
 /**

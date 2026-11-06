@@ -1,13 +1,11 @@
 #include "music_library.h"
 
-#include "cmsis_os2.h"
+#include "app_tasks.h"
 #include "fatfs.h"
 #include <string.h>
 
 #define MUSIC_LIBRARY_SCAN_FLAG (1U << 0)
 
-extern osThreadId_t StorageHandle;
-extern osThreadId_t UserInterfaceHandle;
 extern SD_HandleTypeDef hsd;
 
 static music_library_result_t result;
