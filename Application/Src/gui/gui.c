@@ -75,6 +75,7 @@ void gui_loop(void) {
     }
     timeout_ticks = gui_ms_to_ticks(time_till_next);
   }
+
   uint32_t flags =
       osThreadFlagsWait(GUI_INPUT_FLAGS, osFlagsWaitAny, timeout_ticks);
   if ((flags & osFlagsError) == 0U) {

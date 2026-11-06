@@ -2,11 +2,9 @@
 
 #include "audio/audio.h"
 #include "audio/audio_output.h"
-#include "cmsis_os2.h"
 #include "gpio/gpio_buttons.h"
 #include "gpio/gpio_rotatary_enc.h"
 
-#define BUTTON_DEBOUNCE_MS 50U
 #define VOLUME_MAX 100
 
 static lv_obj_t *audio_screen;
@@ -21,25 +19,8 @@ static bool playing;
 static bool speaker_enabled = true;
 static int32_t volume = VOLUME_MAX;
 static int32_t encoder_partial_counts;
-static bool play_press_seen;
-static uint32_t last_play_tick;
-static bool speed_press_seen;
-static uint32_t last_speed_tick;
 static uint8_t speed = 4U;
 static audio_test_source_t source = AUDIO_TEST_SINE_FIXED;
-
-static bool gui_audio_test_button_press(bool *seen, uint32_t *last_tick) {
-  uint32_t now = osKernelGetTickCount();
-  uint32_t debounce_ticks =
-      (uint32_t)(((uint64_t)BUTTON_DEBOUNCE_MS * osKernelGetTickFreq() + 999U) /
-                 1000U);
-  if (*seen && (uint32_t)(now - *last_tick) < debounce_ticks) {
-    return false;
-  }
-  *seen = true;
-  *last_tick = now;
-  return true;
-}
 
 static void gui_audio_test_source_changed(lv_event_t *event) {
   (void)event;
@@ -124,12 +105,10 @@ void gui_audio_test_handle_input(uint32_t flags, int32_t encoder_delta) {
         volume, encoder_delta, &encoder_partial_counts, 0, VOLUME_MAX);
     gui_audio_test_volume_set(value);
   }
-  if ((flags & GPIO_BUTTON_PLAY) != 0U &&
-      gui_audio_test_button_press(&play_press_seen, &last_play_tick)) {
+  if ((flags & GPIO_BUTTON_PLAY) != 0U) {
     gui_audio_test_toggle();
   }
-  if ((flags & GPIO_BUTTON_SPEED) != 0U &&
-      gui_audio_test_button_press(&speed_press_seen, &last_speed_tick)) {
+  if ((flags & GPIO_BUTTON_SPEED) != 0U) {
     gui_audio_test_speed_next();
   }
 }
