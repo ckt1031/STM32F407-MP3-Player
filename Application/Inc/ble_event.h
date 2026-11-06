@@ -9,7 +9,10 @@
 // Called by the link task for unsolicited lines, including during commands.
 void ble_event_handle(const char *line);
 bool ble_event_take_disconnect(void);
-// Process pending events in the link task, outside a UART command.
+/* The latest LED request replaces any pending request. Safe from tasks. */
+void ble_event_request_led(bool on);
+/* Process LED requests from BLE writes or other tasks (such as the UI).
+ * Called by the link task outside a UART command. */
 bool ble_event_process(bool (*command)(const char *, const char *));
 
 #endif

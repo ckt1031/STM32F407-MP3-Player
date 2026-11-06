@@ -130,6 +130,12 @@ static bool ble_wait_for(const char *expected, uint32_t timeout_ms) {
       return true;
     }
 
+    // A peer can disconnect after the connection check but before notify.
+    if (strcmp(expected, "OK BLE_CHAR_NOTIFY") == 0 &&
+        strcmp(line, "ERROR BLE_NOT_CONNECTED") == 0) {
+      return true;
+    }
+
     if (strncmp(line, "ERROR ", 6) == 0) {
       printf("BLE: %s\r\n", line);
       return false;
@@ -243,7 +249,7 @@ void ble_link_task(void *argument) {
           !ble_command("BLE_START", "OK BLE_START")) {
         break;
       }
-      if (!ble_event_process(ble_command)) {
+      if (!ble_event_process(&ble_command)) {
         break;
       }
     }

@@ -1,5 +1,7 @@
 #include "ble_event.h"
 
+#include <stdatomic.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 #include <strings.h>
@@ -12,16 +14,17 @@ typedef enum {
 } led_request_t;
 
 static bool disconnected;
-static led_request_t led_request;
+static unsigned int connected_devices;
+static atomic_int led_request;
 static bool led_on;
 
 static void ble_event_led_write(const char *value) {
   if (strcmp(value, "00") == 0) {
-    led_request = LED_REQUEST_OFF;
+    ble_event_request_led(false);
   } else if (strcmp(value, "01") == 0) {
-    led_request = LED_REQUEST_ON;
+    ble_event_request_led(true);
   } else {
-    led_request = LED_REQUEST_INVALID;
+    atomic_store(&led_request, LED_REQUEST_INVALID);
   }
 }
 
@@ -45,7 +48,12 @@ static void ble_event_write(const char *event) {
 void ble_event_handle(const char *line) {
   static const char write_prefix[] = "BLE_WRITE ";
 
-  if (strcmp(line, "BLE_DISCONNECTED") == 0) {
+  if (strcmp(line, "BLE_CONNECTED") == 0) {
+    connected_devices++;
+  } else if (strcmp(line, "BLE_DISCONNECTED") == 0) {
+    if (connected_devices > 0U) {
+      connected_devices--;
+    }
     disconnected = true;
   } else if (strncmp(line, write_prefix, sizeof(write_prefix) - 1) == 0) {
     ble_event_write(line + sizeof(write_prefix) - 1);
@@ -58,9 +66,10 @@ bool ble_event_take_disconnect(void) {
   return result;
 }
 
-static bool ble_event_process_led(bool (*command)(const char *, const char *)) {
-  led_request_t request = led_request;
-  led_request = LED_REQUEST_NONE;
+static bool ble_event_has_connections(void) { return connected_devices > 0U; }
+
+static bool ble_event_process_led(led_request_t request,
+                                  bool (*command)(const char *, const char *)) {
   if (request == LED_REQUEST_NONE)
     return true;
 
@@ -81,13 +90,19 @@ static bool ble_event_process_led(bool (*command)(const char *, const char *)) {
                  LED_CHAR, led_on ? 1U : 0U);
   if (!command(text, "OK BLE_CHAR_SET"))
     return false;
-  if (!confirmed)
+  if (!confirmed || !ble_event_has_connections())
     return true;
   (void)snprintf(text, sizeof(text), "BLE_CHAR_NOTIFY %s %s", LED_SERVICE,
                  LED_CHAR);
   return command(text, "OK BLE_CHAR_NOTIFY");
 }
 
+void ble_event_request_led(bool on) {
+  atomic_store(&led_request, on ? LED_REQUEST_ON : LED_REQUEST_OFF);
+}
+
 bool ble_event_process(bool (*command)(const char *, const char *)) {
-  return ble_event_process_led(command);
+  led_request_t request =
+      (led_request_t)atomic_exchange(&led_request, LED_REQUEST_NONE);
+  return ble_event_process_led(request, command);
 }

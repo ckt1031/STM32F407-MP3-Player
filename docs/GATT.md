@@ -128,7 +128,7 @@ The STM32 creates the service and sets the initial value before `BLE_START`.
 When a client writes, the ESP32 forwards a `BLE_WRITE` event to the STM32. The
 STM32 validates both UUIDs and the payload, sends `LED_OFF` or `LED_ON`, and
 waits for the matching `OK` reply. It then sets the confirmed value and requests
-a notification. On invalid input, an error, or timeout, it restores the last
+a notification when at least one device is connected. On invalid input, an error, or timeout, it restores the last
 confirmed value without sending a success notification. Because the ESP32
 caches a client write before validation, a read during processing may briefly
 show the requested value.
