@@ -47,7 +47,11 @@ preset for release builds. ELF, HEX, and BIN outputs are in `build/<preset>/`.
 
 The current firmware initializes the minimp3 decoder but does not yet implement
 music playback. The home screen's Sine Wave Test page plays a low-level,
-approximately 1 kHz tone on both channels until you leave the page.
+approximately 1 kHz tone on both channels. Use the on-screen control or the
+physical Play button to pause or resume it; leaving the page stops playback.
+The test generates PCM and passes it to `audio_output`, which repeats a
+caller-owned stereo buffer through I2S DMA. Future MP3 playback will need a
+streaming buffer handoff to feed successive decoded blocks.
 The target audio path is 48 kHz, 16-bit stereo I2S, so encode music
 at 48 kHz to avoid adding a resampler. The current CubeMX clock configuration
 reports an actual I2S frame rate of approximately 48.165 kHz; see

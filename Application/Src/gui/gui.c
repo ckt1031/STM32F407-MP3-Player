@@ -6,9 +6,13 @@
 #include "pages/gui_audio_test.h"
 
 #include "cmsis_os2.h"
+#include "gpio/gpio_buttons.h"
+#include "gpio/gpio_rotatary_enc.h"
 #include "lcd.h"
 #include "lvgl.h"
 #include "stm32f4xx_hal.h"
+
+#define GUI_INPUT_FLAGS (GPIO_BUTTONS_FLAGS | GPIO_ROTATARY_ENC_FLAG)
 
 // osDelay takes scheduler ticks, not milliseconds. Round up to avoid zero
 // ticks.
@@ -53,13 +57,20 @@ void gui_loop(void) {
   // deadline.
   uint32_t time_till_next = lv_timer_handler();
 
+  uint32_t timeout_ticks;
   if (time_till_next == LV_NO_TIMER_READY) {
-    gui_hardware_test_wait(osWaitForever);
-    return;
+    timeout_ticks = osWaitForever;
+  } else {
+    // Zero would spin without yielding.
+    if (time_till_next == 0) {
+      time_till_next = 5;
+    }
+    timeout_ticks = gui_ms_to_ticks(time_till_next);
   }
-  // Zero would spin without yielding.
-  if (time_till_next == 0) {
-    time_till_next = 5;
+  uint32_t flags =
+      osThreadFlagsWait(GUI_INPUT_FLAGS, osFlagsWaitAny, timeout_ticks);
+  if ((flags & osFlagsError) == 0U) {
+    gui_hardware_test_handle_input(flags);
+    gui_audio_test_handle_input(flags);
   }
-  gui_hardware_test_wait(gui_ms_to_ticks(time_till_next));
 }

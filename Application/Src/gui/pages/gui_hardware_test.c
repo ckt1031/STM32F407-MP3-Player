@@ -1,10 +1,8 @@
 #include "gui_hardware_test.h"
 
-#include "cmsis_os2.h"
 #include "gpio/gpio_buttons.h"
 #include "gpio/gpio_rotatary_enc.h"
 
-#define HARDWARE_FLAGS (GPIO_BUTTONS_FLAGS | GPIO_ROTATARY_ENC_FLAG)
 /* One UI step per full quadrature cycle; check against the module's detents. */
 #define ENCODER_COUNTS_PER_STEP 4
 #define ENCODER_VALUE_MAX 100
@@ -66,14 +64,7 @@ static void gui_hardware_test_clicked(lv_event_t *event) {
   lv_label_set_text(status, lv_label_get_text(label));
 }
 
-void gui_hardware_test_wait(uint32_t timeout_ticks) {
-  uint32_t flags =
-      osThreadFlagsWait(HARDWARE_FLAGS, osFlagsWaitAny, timeout_ticks);
-
-  if ((flags & osFlagsError) != 0U) {
-    return;
-  }
-
+void gui_hardware_test_handle_input(uint32_t flags) {
   for (size_t i = 0; i < sizeof(button_pins) / sizeof(button_pins[0]); ++i) {
     if ((flags & button_pins[i]) != 0U) {
       lv_label_set_text_static(button_status[i], "Pressed");
