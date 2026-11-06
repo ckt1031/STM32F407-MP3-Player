@@ -4,7 +4,7 @@
 #include "gpio/gpio_rotatary_enc.h"
 #include "gui/gui.h"
 #include "main.h"
-#include "music_library.h"
+#include "storage.h"
 
 osThreadId_t UserInterfaceHandle;
 osThreadId_t StorageHandle;
@@ -20,6 +20,7 @@ static void app_ui_task(void *argument) {
   }
 
   gui_init();
+  storage_init();
 
   for (;;) {
     gui_loop();
@@ -28,7 +29,7 @@ static void app_ui_task(void *argument) {
 
 static void app_storage_task(void *argument) {
   (void)argument;
-  music_library_run();
+  storage_run();
 }
 
 static void app_audio_task(void *argument) {

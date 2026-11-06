@@ -1,0 +1,146 @@
+#include "storage.h"
+
+#include "app_tasks.h"
+#include "fatfs.h"
+#include <stdio.h>
+#include <string.h>
+
+#define STORAGE_SCAN_FLAG (1U << 0)
+
+extern SD_HandleTypeDef hsd;
+
+static storage_result_t result;
+static bool disk_failed;
+static uint32_t requested_page;
+
+/**
+ * Check if a filename ends with ".mp3" (case-sensitive).
+ * This is used to filter the files in the music library to only include MP3
+ * files.
+ */
+static bool is_filename_mp3(const char *const filename) {
+  size_t len = strlen(filename);
+  return len >= 4 && memcmp(filename + len - 4, ".mp3", 4) == 0;
+}
+
+void storage_init(void) {
+  // Registers filesystem, does not access SD card yet
+  // opt = 0 means Register now, mount lazily on first file operation
+  // opt = 1 means Register and mount now, fail if mount fails
+  FRESULT res = f_mount(&SDFatFS, SDPath, 0);
+
+  if (res != FR_OK) {
+    printf("Failed to mount SD card: %d\r\n", (int)res);
+    return;
+  }
+}
+
+bool storage_request(uint32_t page) {
+  requested_page = page;
+  return (osThreadFlagsSet(StorageHandle, STORAGE_SCAN_FLAG) & osFlagsError) ==
+         0U;
+}
+
+const storage_result_t *storage_result(void) { return &result; }
+
+typedef void (*storage_file_cb_t)(const char *filename, void *context);
+
+static FRESULT storage_scan(storage_file_cb_t callback, void *context,
+                            uint64_t offset, size_t limit) {
+  DIR dir;
+  FILINFO fno;
+
+  /* FATFS_LinkDriver supplies a drive prefix such as "0:/". */
+  char music_path[sizeof SDPath + sizeof "music" - 1U];
+  snprintf(music_path, sizeof music_path, "%smusic", SDPath);
+  FRESULT res = f_opendir(&dir, music_path);
+
+  if (res != FR_OK) {
+    return res;
+  }
+
+  while ((res = f_readdir(&dir, &fno)) == FR_OK && fno.fname[0] != '\0') {
+    // Skip directories and non-MP3 files
+    if ((fno.fattrib & AM_DIR) != 0U || !is_filename_mp3(fno.fname)) {
+      continue;
+    }
+
+    // Ignore macOS hidden files (e.g., ".DS_Store", "._filename")
+    if (fno.fname[0] == '.') {
+      continue;
+    }
+
+    if (offset > 0U) {
+      --offset;
+      continue;
+    }
+
+    callback(fno.fname, context);
+
+    // Stop if we have reached the limit of files to process
+    if (limit > 0U && --limit == 0U) {
+      break;
+    }
+  }
+
+  if (res != FR_DISK_ERR) {
+    FRESULT close_res = f_closedir(&dir);
+    if (res == FR_OK) {
+      res = close_res;
+    }
+  }
+  return res;
+}
+
+static void storage_add_file(const char *filename, void *context) {
+  storage_result_t *page = context;
+  if (page->count == STORAGE_PAGE_SIZE) {
+    page->has_next = true;
+    return;
+  }
+
+  size_t length = strlen(filename);
+  if (length >= STORAGE_NAME_SIZE) {
+    length = STORAGE_NAME_SIZE - 1U;
+  }
+  memcpy(page->names[page->count], filename, length);
+  page->names[page->count][length] = '\0';
+  ++page->count;
+}
+
+static void storage_scan_page(void) {
+  result.count = 0;
+  result.has_next = false;
+  result.error = false;
+  result.folder_missing = false;
+  result.restart_required = disk_failed;
+  if (disk_failed || retSD != 0U) {
+    result.error = true;
+    return;
+  }
+
+  uint64_t offset = (uint64_t)requested_page * STORAGE_PAGE_SIZE;
+  FRESULT res =
+      storage_scan(storage_add_file, &result, offset, STORAGE_PAGE_SIZE + 1U);
+  result.folder_missing = res == FR_NO_PATH || res == FR_NO_FILE;
+  result.error = res != FR_OK;
+  if (res == FR_DISK_ERR) {
+    /* The generated SD driver can time out without aborting DMA or draining
+     * its completion queue. Stop the transfer and do not reuse the volume.
+     */
+    disk_failed = true;
+    result.restart_required = true;
+    (void)HAL_SD_Abort(&hsd);
+  }
+}
+
+void storage_run(void) {
+  for (;;) {
+    uint32_t flags =
+        osThreadFlagsWait(STORAGE_SCAN_FLAG, osFlagsWaitAny, osWaitForever);
+    if ((flags & osFlagsError) == 0U) {
+      storage_scan_page();
+      (void)osThreadFlagsSet(UserInterfaceHandle, STORAGE_READY_FLAG);
+    }
+  }
+}

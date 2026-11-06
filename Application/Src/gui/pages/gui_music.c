@@ -1,11 +1,11 @@
 #include "gui_music.h"
 
-#include "music_library.h"
+#include "storage.h"
 
 #define MUSIC_TRACK_GAP_PX 3
 
 static lv_obj_t *music_screen;
-static lv_obj_t *track_labels[MUSIC_LIBRARY_PAGE_SIZE];
+static lv_obj_t *track_labels[STORAGE_PAGE_SIZE];
 static lv_obj_t *previous_button;
 static lv_obj_t *next_button;
 static lv_obj_t *page_label;
@@ -15,7 +15,7 @@ static bool scan_pending;
 static bool returning_from_player;
 
 static void gui_music_clear_tracks(void) {
-  for (size_t i = 0; i < MUSIC_LIBRARY_PAGE_SIZE; ++i) {
+  for (size_t i = 0; i < STORAGE_PAGE_SIZE; ++i) {
     lv_label_set_text(track_labels[i], "");
     lv_obj_set_clickable(track_labels[i], false);
     lv_obj_set_hidden(track_labels[i], true);
@@ -33,7 +33,7 @@ static void gui_music_load(void) {
   lv_label_set_text_fmt(page_label, "Page %lu", (unsigned long)page + 1UL);
   if (!scan_pending) {
     scan_page = page;
-    scan_pending = music_library_request(scan_page);
+    scan_pending = storage_request(scan_page);
     if (!scan_pending) {
       lv_label_set_text(track_labels[0], "Unable to start SD card scan");
     }
@@ -66,7 +66,7 @@ static void gui_music_next(lv_event_t *event) {
 }
 
 void gui_music_ready(void) {
-  const music_library_result_t *result = music_library_result();
+  const storage_result_t *result = storage_result();
   scan_pending = false;
   if (lv_screen_active() != music_screen) {
     return;
@@ -117,10 +117,10 @@ static void gui_music_player_back(lv_event_t *event) {
 static void gui_music_select(lv_event_t *event) {
   lv_obj_t *track = lv_event_get_target(event);
   size_t index = 0;
-  while (index < MUSIC_LIBRARY_PAGE_SIZE && track_labels[index] != track) {
+  while (index < STORAGE_PAGE_SIZE && track_labels[index] != track) {
     ++index;
   }
-  if (index == MUSIC_LIBRARY_PAGE_SIZE) {
+  if (index == STORAGE_PAGE_SIZE) {
     return;
   }
   lv_obj_t *player = lv_obj_create(NULL);
@@ -141,7 +141,7 @@ static void gui_music_select(lv_event_t *event) {
   lv_obj_set_width(name, 210);
   lv_label_set_long_mode(name, LV_LABEL_LONG_DOT);
   lv_obj_set_style_text_align(name, LV_TEXT_ALIGN_CENTER, 0);
-  lv_label_set_text(name, music_library_result()->names[index]);
+  lv_label_set_text(name, storage_result()->names[index]);
   lv_obj_align(name, LV_ALIGN_TOP_MID, 0, 85);
 
   lv_obj_t *duration = lv_label_create(player);
@@ -190,7 +190,7 @@ void gui_music_create(lv_obj_t *screen, lv_obj_t *home) {
   lv_obj_set_flex_flow(track_list, LV_FLEX_FLOW_COLUMN);
   lv_obj_set_style_pad_row(track_list, MUSIC_TRACK_GAP_PX, 0);
 
-  for (size_t i = 0; i < MUSIC_LIBRARY_PAGE_SIZE; ++i) {
+  for (size_t i = 0; i < STORAGE_PAGE_SIZE; ++i) {
     track_labels[i] = lv_label_create(track_list);
     lv_obj_set_width(track_labels[i], 216);
     lv_obj_set_height(track_labels[i], 30);
