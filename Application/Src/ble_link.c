@@ -37,6 +37,8 @@ static uint8_t rx_byte;
 static char line[1120];
 static size_t line_length;
 static bool discard_line;
+/* Link-task owned: a peer boot invalidates the entire BLE configuration. */
+static bool peer_reset;
 
 typedef enum {
   BLE_STATUS_OFFLINE,
@@ -108,6 +110,15 @@ static bool ble_receive_ok(void) {
   return (osThreadFlagsGet() & UART_ERROR_FLAG) == 0U;
 }
 
+static bool ble_peer_reset(const char *text) {
+  if (strcmp(text, "ESP_READY") == 0 ||
+      strcmp(text, "ERROR BLE_NOT_INITIALIZED") == 0) {
+    peer_reset = true;
+    return true;
+  }
+  return false;
+}
+
 static bool ble_read_line(uint32_t timeout_ticks) {
   uint8_t byte;
 
@@ -166,6 +177,16 @@ static bool ble_wait_for(const char *expected, uint32_t timeout_ms,
       return true;
     }
 
+    /* PONG is a barrier: drain replies from the interrupted command before
+     * sending setup commands, whose acknowledgements can share the same text.
+     */
+    bool synchronizing = strcmp(expected, "PONG") == 0;
+    if (ble_peer_reset(line)) {
+      if (synchronizing)
+        continue;
+      return false;
+    }
+
     // A peer can disconnect after the connection check but before notify.
     if (strcmp(expected, "OK BLE_CHAR_NOTIFY") == 0 &&
         strcmp(line, "ERROR BLE_NOT_CONNECTED") == 0) {
@@ -174,6 +195,8 @@ static bool ble_wait_for(const char *expected, uint32_t timeout_ms,
 
     if (strncmp(line, "ERROR ", 6) == 0) {
       printf("BLE: %s\r\n", line);
+      if (synchronizing)
+        continue;
       return false;
     }
 
@@ -287,17 +310,41 @@ void ble_link_task(void *argument) {
   // sending commands.
   osDelay(2000);
 
-  if (!ble_command("PING", "PONG") || !ble_command("REBOOT", "OK REBOOT") ||
-      !ble_wait_for("ESP_READY", BOOT_TIMEOUT_MS, false) || !ble_setup()) {
+  bool booted = ble_command("PING", "PONG") &&
+                ble_command("REBOOT", "OK REBOOT") &&
+                ble_wait_for("ESP_READY", BOOT_TIMEOUT_MS, false);
+  if (!booted && !peer_reset) {
     printf("BLE: startup failed\r\n");
-  } else {
-    atomic_store(&status_state, BLE_STATUS_IDLE);
+  }
+
+  while ((booted || peer_reset) && ble_receive_ok()) {
+    /* Keep an accepted status request/result across reconfiguration. */
+    int expected = BLE_STATUS_IDLE;
+    (void)atomic_compare_exchange_strong(&status_state, &expected,
+                                         BLE_STATUS_OFFLINE);
+    if (peer_reset) {
+      printf("BLE: ESP32 restarted; configuring BLE\r\n");
+      if (!ble_command("PING", "PONG"))
+        break;
+      peer_reset = false;
+    }
+    ble_event_reset();
+    if (!ble_setup()) {
+      if (peer_reset)
+        continue;
+      break;
+    }
+    expected = BLE_STATUS_OFFLINE;
+    (void)atomic_compare_exchange_strong(&status_state, &expected,
+                                         BLE_STATUS_IDLE);
     for (;;) {
       if (!ble_receive_ok()) {
         break;
       }
 
       if (ble_read_line((osKernelGetTickFreq() + 9U) / 10U)) {
+        if (ble_peer_reset(line))
+          break;
         ble_event_handle(line);
       }
 
@@ -313,9 +360,11 @@ void ble_link_task(void *argument) {
         break;
       }
     }
-    printf("BLE: link failed; reset STM32 to retry\r\n");
+    if (!peer_reset)
+      break;
   }
 
+  printf("BLE: link failed; reset STM32 to retry\r\n");
   atomic_store(&status_state, BLE_STATUS_OFFLINE);
   (void)HAL_UART_AbortReceive(&huart2);
   uint32_t flags = osThreadFlagsGet();

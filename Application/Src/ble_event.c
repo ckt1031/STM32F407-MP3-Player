@@ -18,6 +18,12 @@ static unsigned int connected_devices;
 static atomic_int led_request;
 static bool led_on;
 
+void ble_event_reset(void) {
+  disconnected = false;
+  connected_devices = 0U;
+  led_on = false;
+}
+
 static void ble_event_led_write(const char *value) {
   if (strcmp(value, "00") == 0) {
     ble_event_request_led(false);
@@ -104,5 +110,12 @@ void ble_event_request_led(bool on) {
 bool ble_event_process(bool (*command)(const char *, const char *)) {
   led_request_t request =
       (led_request_t)atomic_exchange(&led_request, LED_REQUEST_NONE);
-  return ble_event_process_led(request, command);
+  bool result = ble_event_process_led(request, command);
+  if (!result) {
+    /* Reapply an interrupted request after peer reconfiguration, unless a
+     * newer request has already replaced it. */
+    int expected = LED_REQUEST_NONE;
+    (void)atomic_compare_exchange_strong(&led_request, &expected, request);
+  }
+  return result;
 }
