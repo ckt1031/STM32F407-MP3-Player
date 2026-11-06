@@ -1,21 +1,24 @@
 #include "gui/gui.h"
-#include "pages/gui_home.h"
+#include "pages/gui_audio_test.h"
 #include "pages/gui_esp32_test.h"
 #include "pages/gui_firmware.h"
 #include "pages/gui_hardware_test.h"
-#include "pages/gui_audio_test.h"
+#include "pages/gui_home.h"
 #include "pages/gui_music.h"
 
 #include "cmsis_os2.h"
 #include "gpio/gpio_buttons.h"
 #include "gpio/gpio_rotatary_enc.h"
 #include "lcd.h"
-#include "storage.h"
 #include "lvgl.h"
 #include "stm32f4xx_hal.h"
+#include "storage.h"
+#include <lvgl/lv_types.h>
 
-#define GUI_INPUT_FLAGS \
+#define GUI_INPUT_FLAGS                                                        \
   (GPIO_BUTTONS_FLAGS | GPIO_ROTATARY_ENC_FLAG | STORAGE_READY_FLAG)
+
+lv_obj_t *hardware_test;
 
 // osDelay takes scheduler ticks, not milliseconds. Round up to avoid zero
 // ticks.
@@ -43,7 +46,7 @@ void gui_init(void) {
       lv_palette_main(LV_PALETTE_GREY), false, LV_FONT_DEFAULT);
 
   lv_obj_t *home = lv_screen_active();
-  lv_obj_t *hardware_test = lv_obj_create(NULL);
+  hardware_test = lv_obj_create(NULL);
   lv_obj_t *firmware = lv_obj_create(NULL);
   lv_obj_t *esp32_test = lv_obj_create(NULL);
   lv_obj_t *audio_test = lv_obj_create(NULL);

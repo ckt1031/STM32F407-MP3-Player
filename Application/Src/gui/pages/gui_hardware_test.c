@@ -2,9 +2,12 @@
 
 #include "gpio/gpio_buttons.h"
 #include "gpio/gpio_rotatary_enc.h"
+#include <stdio.h>
 
 #define ENCODER_VALUE_MAX 100
 #define BUTTON_STATUS_MS 1000U
+
+extern lv_obj_t *hardware_test;
 
 static const uint16_t button_pins[] = {GPIO_BUTTON_PLAY, GPIO_BUTTON_SPEED,
                                        GPIO_BUTTON_PREV, GPIO_BUTTON_NEXT};
@@ -38,18 +41,32 @@ static void gui_hardware_test_back(lv_event_t *event) {
 }
 
 static void gui_hardware_test_clicked(lv_event_t *event) {
+  // Only when the page is active.
+  if (lv_scr_act() != hardware_test) {
+    return;
+  }
+
   lv_obj_t *status = lv_event_get_user_data(event);
   lv_obj_t *button = lv_event_get_target(event);
   lv_obj_t *label = lv_obj_get_child(button, 0);
   lv_label_set_text(status, lv_label_get_text(label));
+
+  printf("GUI test button pressed: %s\r\n", lv_label_get_text(label));
 }
 
 void gui_hardware_test_handle_input(uint32_t flags, int32_t encoder_delta) {
+  // Only when the page is active.
+  if (lv_scr_act() != hardware_test) {
+    return;
+  }
+
   for (size_t i = 0; i < sizeof(button_pins) / sizeof(button_pins[0]); ++i) {
     if ((flags & button_pins[i]) != 0U) {
       lv_label_set_text_static(button_status[i], "Pressed");
       lv_timer_reset(button_timers[i]);
       lv_timer_resume(button_timers[i]);
+
+      printf("Hardware test button pressed: %s\r\n", button_names[i]);
     }
   }
 
@@ -73,8 +90,7 @@ void gui_hardware_test_create(lv_obj_t *screen, lv_obj_t *home) {
 
   lv_obj_t *instructions = lv_label_create(screen);
   lv_obj_set_width(instructions, 216);
-  lv_label_set_text(instructions,
-                    "Press buttons or turn E11.");
+  lv_label_set_text(instructions, "Press buttons or turn E11.");
   lv_obj_set_pos(instructions, 12, 65);
 
   for (size_t i = 0; i < sizeof(button_pins) / sizeof(button_pins[0]); ++i) {
