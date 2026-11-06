@@ -8,12 +8,14 @@
 /* One UI step per full quadrature cycle; check against the module's detents. */
 #define ENCODER_COUNTS_PER_STEP 4
 #define ENCODER_VALUE_MAX 100
+#define BUTTON_STATUS_MS 1000U
 
 static const uint16_t button_pins[] = {GPIO_BUTTON_PLAY, GPIO_BUTTON_SPEED,
                                        GPIO_BUTTON_PREV, GPIO_BUTTON_NEXT};
 static const char *const button_names[] = {"Play (PE0)", "Speed (PE1)",
                                            "Previous (PE2)", "Next (PE3)"};
 static lv_obj_t *button_status[4];
+static lv_timer_t *button_timers[4];
 /* Encoder value, partial steps, and counter snapshot belong to the UI task. */
 static lv_obj_t *encoder_status;
 static int32_t encoder_partial_counts;
@@ -48,6 +50,11 @@ static void gui_hardware_test_encoder_update(void) {
   }
 }
 
+static void gui_hardware_test_button_timeout(lv_timer_t *timer) {
+  lv_label_set_text_static(lv_timer_get_user_data(timer), "Waiting");
+  lv_timer_pause(timer);
+}
+
 static void gui_hardware_test_back(lv_event_t *event) {
   lv_screen_load(lv_event_get_user_data(event));
 }
@@ -69,7 +76,9 @@ void gui_hardware_test_wait(uint32_t timeout_ticks) {
 
   for (size_t i = 0; i < sizeof(button_pins) / sizeof(button_pins[0]); ++i) {
     if ((flags & button_pins[i]) != 0U) {
-      lv_label_set_text_static(button_status[i], "Detected");
+      lv_label_set_text_static(button_status[i], "Pressed");
+      lv_timer_reset(button_timers[i]);
+      lv_timer_resume(button_timers[i]);
     }
   }
 
@@ -94,7 +103,7 @@ void gui_hardware_test_create(lv_obj_t *screen, lv_obj_t *home) {
   lv_obj_t *instructions = lv_label_create(screen);
   lv_obj_set_width(instructions, 216);
   lv_label_set_text(instructions,
-                    "Press buttons or turn E11.\nButton presses stay visible.");
+                    "Press buttons or turn E11.");
   lv_obj_set_pos(instructions, 12, 65);
 
   for (size_t i = 0; i < sizeof(button_pins) / sizeof(button_pins[0]); ++i) {
@@ -106,6 +115,9 @@ void gui_hardware_test_create(lv_obj_t *screen, lv_obj_t *home) {
     button_status[i] = lv_label_create(screen);
     lv_label_set_text_static(button_status[i], "Waiting");
     lv_obj_set_pos(button_status[i], 155, y);
+    button_timers[i] = lv_timer_create(gui_hardware_test_button_timeout,
+                                       BUTTON_STATUS_MS, button_status[i]);
+    lv_timer_pause(button_timers[i]);
   }
 
   lv_obj_t *encoder_name = lv_label_create(screen);
