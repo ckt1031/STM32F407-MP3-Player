@@ -1,6 +1,7 @@
 #include "gui_audio_test.h"
 
 #include "audio.h"
+#include "audio_output.h"
 #include "cmsis_os2.h"
 #include "gpio/gpio_buttons.h"
 #include "gpio/gpio_rotatary_enc.h"
@@ -12,9 +13,11 @@ static lv_obj_t *audio_screen;
 static lv_obj_t *audio_status;
 static lv_obj_t *play_label;
 static lv_obj_t *speed_label;
+static lv_obj_t *speaker_label;
 static lv_obj_t *volume_slider;
 static lv_obj_t *volume_label;
 static bool playing;
+static bool speaker_enabled = true;
 static int32_t volume = VOLUME_MAX;
 static int32_t encoder_partial_counts;
 static bool play_press_seen;
@@ -56,6 +59,13 @@ static void gui_audio_test_speed_next(void) {
 static void gui_audio_test_speed_clicked(lv_event_t *event) {
   (void)event;
   gui_audio_test_speed_next();
+}
+
+static void gui_audio_test_speaker_clicked(lv_event_t *event) {
+  (void)event;
+  speaker_enabled = !speaker_enabled;
+  audio_output_set_speaker_enabled(speaker_enabled);
+  lv_label_set_text(speaker_label, speaker_enabled ? "Speaker Off" : "Speaker On");
 }
 
 static void gui_audio_test_volume_set(int32_t value) {
@@ -153,12 +163,12 @@ void gui_audio_test_create(lv_obj_t *screen, lv_obj_t *home) {
   lv_label_set_text(audio_status, "Paused");
   lv_obj_align(audio_status, LV_ALIGN_TOP_MID, 0, 80);
   lv_obj_t *description = lv_label_create(screen);
-  lv_label_set_text(description, "Sine tone\nLow level, both channels");
+  lv_label_set_text(description, "Sine tone");
   lv_obj_align(description, LV_ALIGN_TOP_MID, 0, 115);
 
   lv_obj_t *play = lv_button_create(screen);
   lv_obj_set_size(play, 90, 45);
-  lv_obj_set_pos(play, 22, 175);
+  lv_obj_set_pos(play, 22, 145);
   play_label = lv_label_create(play);
   lv_label_set_text(play_label, "Play");
   lv_obj_center(play_label);
@@ -166,16 +176,25 @@ void gui_audio_test_create(lv_obj_t *screen, lv_obj_t *home) {
 
   lv_obj_t *speed_button = lv_button_create(screen);
   lv_obj_set_size(speed_button, 90, 45);
-  lv_obj_set_pos(speed_button, 128, 175);
+  lv_obj_set_pos(speed_button, 128, 145);
   speed_label = lv_label_create(speed_button);
   lv_label_set_text(speed_label, "1.0x");
   lv_obj_center(speed_label);
   lv_obj_add_event_cb(speed_button, gui_audio_test_speed_clicked,
                       LV_EVENT_CLICKED, NULL);
 
+  lv_obj_t *speaker_button = lv_button_create(screen);
+  lv_obj_set_size(speaker_button, 150, 40);
+  lv_obj_align(speaker_button, LV_ALIGN_TOP_MID, 0, 195);
+  speaker_label = lv_label_create(speaker_button);
+  lv_label_set_text(speaker_label, "Speaker Off");
+  lv_obj_center(speaker_label);
+  lv_obj_add_event_cb(speaker_button, gui_audio_test_speaker_clicked,
+                      LV_EVENT_CLICKED, NULL);
+
   volume_label = lv_label_create(screen);
   lv_label_set_text(volume_label, "Volume: 100%");
-  lv_obj_align(volume_label, LV_ALIGN_TOP_MID, 0, 238);
+  lv_obj_align(volume_label, LV_ALIGN_TOP_MID, 0, 245);
 
   volume_slider = lv_slider_create(screen);
   lv_obj_set_size(volume_slider, 190, 12);

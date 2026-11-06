@@ -53,6 +53,8 @@ Adjust its linear volume from 0 to 100% using the slider or rotary encoder;
 100% is the original low-level test tone.
 The physical Speed button and on-screen speed control cycle through 0.75x,
 1.0x, and 1.25x; for this sine test, speed changes the tone's pitch.
+The on-screen speaker control mutes or enables the MAX98357A through SD_MODE;
+the PCM5102A headphone output continues while the speaker is muted.
 The test generates PCM and passes it to `audio_output`, which repeats a
 caller-owned stereo buffer through I2S DMA. Future MP3 playback will need a
 streaming buffer handoff to feed successive decoded blocks.

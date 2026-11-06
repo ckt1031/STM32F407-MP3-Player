@@ -15,4 +15,8 @@ bool audio_output_start(uint16_t *samples, size_t frames);
 /* A failed stop prevents restart; keep the buffer unchanged and alive. */
 bool audio_output_stop(void);
 
+/* Enable or mute the speaker amplifier. The PCM stream continues; the setting
+ * persists across output stops and starts. Call from the output-owning task. */
+void audio_output_set_speaker_enabled(bool enabled);
+
 #endif
