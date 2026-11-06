@@ -3,6 +3,7 @@
 #include "ble_event.h"
 #include "cmsis_os2.h"
 #include "stm32f4xx_hal.h"
+#include <stdatomic.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
@@ -36,6 +37,39 @@ static uint8_t rx_byte;
 static char line[1120];
 static size_t line_length;
 static bool discard_line;
+
+typedef enum {
+  BLE_STATUS_OFFLINE,
+  BLE_STATUS_IDLE,
+  BLE_STATUS_PENDING,
+  BLE_STATUS_READY,
+} ble_status_state_t;
+
+static atomic_int status_state;
+static char status_response[BLE_LINK_STATUS_SIZE];
+
+bool ble_link_request_status(void) {
+  int expected = BLE_STATUS_IDLE;
+  return atomic_compare_exchange_strong(&status_state, &expected,
+                                        BLE_STATUS_PENDING);
+}
+
+bool ble_link_take_status(char response[BLE_LINK_STATUS_SIZE]) {
+  int state = atomic_load(&status_state);
+  if (state == BLE_STATUS_OFFLINE) {
+    strcpy(response, "SYSTEM_STATUS failed");
+    return true;
+  }
+  if (state != BLE_STATUS_READY) {
+    return false;
+  }
+
+  /* Only this consumer can submit the next request, so the reply stays stable
+   * during the copy. Preserve OFFLINE if the link exits concurrently. */
+  strcpy(response, status_response);
+  (void)atomic_compare_exchange_strong(&status_state, &state, BLE_STATUS_IDLE);
+  return true;
+}
 
 static void ble_uart_error(uint32_t error) {
   (void)osThreadFlagsSet(link_thread,
@@ -109,7 +143,8 @@ static bool ble_read_line(uint32_t timeout_ticks) {
   return false;
 }
 
-static bool ble_wait_for(const char *expected, uint32_t timeout_ms) {
+static bool ble_wait_for(const char *expected, uint32_t timeout_ms,
+                         bool prefix) {
   uint32_t timeout =
       (uint32_t)(((uint64_t)timeout_ms * osKernelGetTickFreq() + 999U) / 1000U);
 
@@ -126,7 +161,8 @@ static bool ble_wait_for(const char *expected, uint32_t timeout_ms) {
       continue;
     }
 
-    if (strcmp(line, expected) == 0) {
+    if (prefix ? strncmp(line, expected, strlen(expected)) == 0
+               : strcmp(line, expected) == 0) {
       return true;
     }
 
@@ -150,7 +186,7 @@ static bool ble_wait_for(const char *expected, uint32_t timeout_ms) {
   return false;
 }
 
-static bool ble_command(const char *command, const char *reply) {
+static bool ble_send_command(const char *command) {
   char tx[224];
   int length = snprintf(tx, sizeof(tx), "%s\n", command);
 
@@ -160,7 +196,27 @@ static bool ble_command(const char *command, const char *reply) {
     return false;
   }
 
-  return ble_wait_for(reply, REPLY_TIMEOUT_MS);
+  return true;
+}
+
+static bool ble_command(const char *command, const char *reply) {
+  return ble_send_command(command) &&
+         ble_wait_for(reply, REPLY_TIMEOUT_MS, false);
+}
+
+static bool ble_status_process(void) {
+  if (atomic_load(&status_state) != BLE_STATUS_PENDING) {
+    return true;
+  }
+
+  if (!ble_send_command("SYSTEM_STATUS") ||
+      !ble_wait_for("OK SYSTEM_STATUS ", REPLY_TIMEOUT_MS, true) ||
+      strlen(line) >= sizeof(status_response)) {
+    return false;
+  }
+  strcpy(status_response, line);
+  atomic_store(&status_state, BLE_STATUS_READY);
+  return true;
 }
 
 static bool ble_setup(void) {
@@ -232,9 +288,10 @@ void ble_link_task(void *argument) {
   osDelay(2000);
 
   if (!ble_command("PING", "PONG") || !ble_command("REBOOT", "OK REBOOT") ||
-      !ble_wait_for("ESP_READY", BOOT_TIMEOUT_MS) || !ble_setup()) {
+      !ble_wait_for("ESP_READY", BOOT_TIMEOUT_MS, false) || !ble_setup()) {
     printf("BLE: startup failed\r\n");
   } else {
+    atomic_store(&status_state, BLE_STATUS_IDLE);
     for (;;) {
       if (!ble_receive_ok()) {
         break;
@@ -252,10 +309,14 @@ void ble_link_task(void *argument) {
       if (!ble_event_process(&ble_command)) {
         break;
       }
+      if (!ble_status_process()) {
+        break;
+      }
     }
     printf("BLE: link failed; reset STM32 to retry\r\n");
   }
 
+  atomic_store(&status_state, BLE_STATUS_OFFLINE);
   (void)HAL_UART_AbortReceive(&huart2);
   uint32_t flags = osThreadFlagsGet();
   if ((flags & UART_ERROR_FLAG) != 0U) {
