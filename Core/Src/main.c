@@ -28,6 +28,7 @@
 #include "app.h"
 #include "ble_link.h"
 #include "gui/gui.h"
+#include "music_library.h"
 #include <stdio.h>
 
 /* USER CODE END Includes */
@@ -609,10 +610,8 @@ void UserInterfaceTask(void *argument) {
 /* USER CODE END Header_StorageTask */
 void StorageTask(void *argument) {
   /* USER CODE BEGIN StorageTask */
-  /* Infinite loop */
-  for (;;) {
-    osDelay(1);
-  }
+  (void)argument;
+  music_library_run();
   /* USER CODE END StorageTask */
 }
 

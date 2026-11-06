@@ -45,6 +45,12 @@ preset for release builds. ELF, HEX, and BIN outputs are in `build/<preset>/`.
 
 ## Music Preparation
 
+The home screen's Music Player button opens a scrollable list of MP3 files in
+the SD card's `music` directory. The list is refreshed when the page opens; it
+shows up to 32 tracks and truncates names longer than 127 bytes. A message
+indicates when tracks or names were truncated. The list does not start playback.
+If an SD read fails during a transfer, restart the device before trying again.
+
 The current firmware initializes the minimp3 decoder but does not yet implement
 music playback. The home screen's Sine Wave Test page plays a low-level,
 approximately 1 kHz tone on both channels. Use the on-screen control or the

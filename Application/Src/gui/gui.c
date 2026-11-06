@@ -4,15 +4,18 @@
 #include "pages/gui_firmware.h"
 #include "pages/gui_hardware_test.h"
 #include "pages/gui_audio_test.h"
+#include "pages/gui_music.h"
 
 #include "cmsis_os2.h"
 #include "gpio/gpio_buttons.h"
 #include "gpio/gpio_rotatary_enc.h"
 #include "lcd.h"
+#include "music_library.h"
 #include "lvgl.h"
 #include "stm32f4xx_hal.h"
 
-#define GUI_INPUT_FLAGS (GPIO_BUTTONS_FLAGS | GPIO_ROTATARY_ENC_FLAG)
+#define GUI_INPUT_FLAGS \
+  (GPIO_BUTTONS_FLAGS | GPIO_ROTATARY_ENC_FLAG | MUSIC_LIBRARY_READY_FLAG)
 
 // osDelay takes scheduler ticks, not milliseconds. Round up to avoid zero
 // ticks.
@@ -44,11 +47,13 @@ void gui_init(void) {
   lv_obj_t *firmware = lv_obj_create(NULL);
   lv_obj_t *esp32_test = lv_obj_create(NULL);
   lv_obj_t *audio_test = lv_obj_create(NULL);
-  gui_home_create(home, hardware_test, firmware, esp32_test, audio_test);
+  lv_obj_t *music = lv_obj_create(NULL);
+  gui_home_create(home, hardware_test, firmware, esp32_test, audio_test, music);
   gui_hardware_test_create(hardware_test, home);
   gui_firmware_create(firmware, home);
   gui_esp32_test_create(esp32_test, home);
   gui_audio_test_create(audio_test, home);
+  gui_music_create(music, home);
 }
 
 // Keep all LVGL work in the UI task. The IRQ never creates or updates widgets.
@@ -70,6 +75,9 @@ void gui_loop(void) {
   uint32_t flags =
       osThreadFlagsWait(GUI_INPUT_FLAGS, osFlagsWaitAny, timeout_ticks);
   if ((flags & osFlagsError) == 0U) {
+    if ((flags & MUSIC_LIBRARY_READY_FLAG) != 0U) {
+      gui_music_ready();
+    }
     int32_t encoder_delta = (flags & GPIO_ROTATARY_ENC_FLAG) != 0U
                                 ? gpio_rotatary_enc_read_delta()
                                 : 0;
