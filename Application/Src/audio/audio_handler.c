@@ -4,16 +4,16 @@
 // Speed and input position use quarters, so 1x is represented by 4.
 #define SPEED_SCALE 4U
 
-static void scale_samples_volume(uint16_t *samples, size_t frames,
+static void scale_samples_volume(int16_t *samples, size_t frames,
                                  uint8_t volume) {
-  // Each stereo frame has two signed samples, stored as uint16_t bit patterns.
+  // Each stereo frame has two signed samples.
   for (size_t i = 0; i < frames * 2U; ++i) {
-    int32_t sample = (int16_t)samples[i];
-    samples[i] = (uint16_t)(int16_t)(sample * volume / 100);
+    int32_t sample = samples[i];
+    samples[i] = (int16_t)(sample * volume / 100);
   }
 }
 
-static void modify_samples_speed(uint16_t *samples, size_t frames,
+static void modify_samples_speed(int16_t *samples, size_t frames,
                                  size_t output_frames, uint8_t speed) {
   if (speed == SPEED_SCALE) {
     return;
@@ -47,16 +47,16 @@ static void modify_samples_speed(uint16_t *samples, size_t frames,
     // L and R channels are interleaved,
     // so channel 0 is at index 0, channel 1 is at index 1, etc.
     for (size_t channel = 0; channel < 2U; ++channel) {
-      int32_t current = (int16_t)samples[input_frame * 2U + channel];
-      int32_t next = (int16_t)samples[next_input_frame * 2U + channel];
+      int32_t current = samples[input_frame * 2U + channel];
+      int32_t next = samples[next_input_frame * 2U + channel];
       samples[output_frame * 2U + channel] =
-          (uint16_t)(int16_t)(current + (next - current) * fraction_quarters /
-                                            (int32_t)SPEED_SCALE);
+          (int16_t)(current + (next - current) * fraction_quarters /
+                                 (int32_t)SPEED_SCALE);
     }
   }
 }
 
-bool audio_handler_start(uint16_t *samples, size_t frames, size_t capacity,
+bool audio_handler_start(int16_t *samples, size_t frames, size_t capacity,
                          uint8_t volume, uint8_t speed) {
   if (samples == NULL || frames == 0U || frames > UINT16_MAX / 2U ||
       volume > 100U || (speed != 3U && speed != 4U && speed != 5U) ||

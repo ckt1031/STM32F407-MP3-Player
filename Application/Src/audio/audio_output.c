@@ -15,7 +15,7 @@ static atomic_bool output_error;
 _Static_assert(ATOMIC_BOOL_LOCK_FREE == 2,
                "I2S error flag must be lock-free in the interrupt handler");
 
-bool audio_output_start(uint16_t *samples, size_t frames) {
+bool audio_output_start(int16_t *samples, size_t frames) {
   if (samples == NULL || frames == 0U || frames > UINT16_MAX / AUDIO_CHANNELS ||
       output_stop_failed) {
     return false;
@@ -26,7 +26,8 @@ bool audio_output_start(uint16_t *samples, size_t frames) {
   HAL_GPIO_WritePin(AMP_SD_MODE_GPIO_Port, AMP_SD_MODE_Pin,
                     speaker_enabled ? GPIO_PIN_SET : GPIO_PIN_RESET);
   output_started = true;
-  if (HAL_I2S_Transmit_DMA(&hi2s2, samples,
+  /* HAL uses unsigned halfwords; preserve the signed PCM sample bits. */
+  if (HAL_I2S_Transmit_DMA(&hi2s2, (uint16_t *)samples,
                            (uint16_t)(frames * AUDIO_CHANNELS)) != HAL_OK) {
     output_started = false;
     HAL_GPIO_WritePin(AMP_SD_MODE_GPIO_Port, AMP_SD_MODE_Pin, GPIO_PIN_RESET);

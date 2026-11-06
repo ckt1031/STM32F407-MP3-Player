@@ -4,7 +4,7 @@
 #include <string.h>
 
 #define AUDIO_TEST_CAPACITY_FRAMES (AUDIO_SINE_SWEEP_FRAMES * 4U / 3U)
-static uint16_t sine_stereo[2 * AUDIO_TEST_CAPACITY_FRAMES];
+static int16_t sine_stereo[2 * AUDIO_TEST_CAPACITY_FRAMES];
 static bool test_playing;
 static uint8_t test_volume = 100U;
 static uint8_t test_speed = 4U;
