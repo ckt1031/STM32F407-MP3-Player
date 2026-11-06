@@ -4,6 +4,7 @@
 #include "lvgl.h"
 #include "main.h"
 #include "stm32f4xx_hal.h"
+#include <stdatomic.h>
 #include <stdio.h>
 
 /* LVGL turns labels and other UI objects into pixels. ILI9341 controls the LCD.
@@ -43,11 +44,13 @@ _Alignas(LV_DRAW_BUF_ALIGN) static uint8_t
 
 // The UI task tracks whether a transfer still needs to be waited for.
 // The semaphore holds one completion notification from the IRQ until consumed.
-// volatile makes status reloadable after IRQ writes. The semaphore handles
-// waiting.
+// The IRQ publishes its result atomically; the semaphore handles waiting.
 static osSemaphoreId_t lcd_dma_done;
 static bool lcd_dma_pending;
-static volatile HAL_StatusTypeDef lcd_dma_status;
+static _Atomic HAL_StatusTypeDef lcd_dma_status;
+
+_Static_assert(__atomic_always_lock_free(sizeof(lcd_dma_status), 0),
+               "LCD DMA status must be lock-free in the interrupt handler");
 
 // CubeMX configures SPI1 and its TX DMA. This module owns LCD transactions.
 extern SPI_HandleTypeDef hspi1;
@@ -67,12 +70,13 @@ static void lcd_wait_transfer(void) {
   osStatus_t status =
       osSemaphoreAcquire(lcd_dma_done, lcd_ms_to_ticks(LCD_DMA_TIMEOUT_MS));
   lcd_dma_pending = false;
-  if (status != osOK || lcd_dma_status != HAL_OK) {
+  HAL_StatusTypeDef dma_status = lcd_dma_status;
+  if (status != osOK || dma_status != HAL_OK) {
     // Stop the transfer before deselecting the LCD. Recovery is fatal here.
     HAL_StatusTypeDef abort_status = HAL_SPI_Abort(&hspi1);
     HAL_GPIO_WritePin(LCD_CS_GPIO_Port, LCD_CS_Pin, GPIO_PIN_SET);
     printf("LCD DMA failed: wait=%d, transfer=%d, abort=%d\r\n", (int)status,
-           (int)lcd_dma_status, (int)abort_status);
+           (int)dma_status, (int)abort_status);
     Error_Handler();
   }
 }
