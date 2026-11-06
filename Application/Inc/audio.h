@@ -14,12 +14,14 @@ void audio_test_stop(void);
 bool audio_test_set_volume(uint8_t volume);
 
 typedef enum {
-  AUDIO_TEST_SPEED_075 = 3,
-  AUDIO_TEST_SPEED_100 = 4,
-  AUDIO_TEST_SPEED_125 = 5,
-} audio_test_speed_t;
+  AUDIO_TEST_SINE_FIXED,
+  AUDIO_TEST_SINE_SWEEP,
+  AUDIO_TEST_SINE_SWEEP_300_1200,
+  AUDIO_TEST_SINE_SWEEP_500_5000,
+} audio_test_source_t;
 
-/* Set the sine test's playback speed; this also changes its pitch. */
-bool audio_test_set_speed(audio_test_speed_t speed);
+bool audio_test_set_source(audio_test_source_t source);
+/* Playback speed in quarters: 3, 4, or 5 (0.75x, 1x, 1.25x). */
+bool audio_test_set_speed(uint8_t speed);
 
 #endif

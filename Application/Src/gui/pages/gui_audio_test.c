@@ -13,6 +13,7 @@ static lv_obj_t *audio_screen;
 static lv_obj_t *audio_status;
 static lv_obj_t *play_label;
 static lv_obj_t *speed_label;
+static lv_obj_t *source_menu;
 static lv_obj_t *speaker_label;
 static lv_obj_t *volume_slider;
 static lv_obj_t *volume_label;
@@ -24,7 +25,8 @@ static bool play_press_seen;
 static uint32_t last_play_tick;
 static bool speed_press_seen;
 static uint32_t last_speed_tick;
-static audio_test_speed_t speed = AUDIO_TEST_SPEED_100;
+static uint8_t speed = 4U;
+static audio_test_source_t source = AUDIO_TEST_SINE_FIXED;
 
 static bool gui_audio_test_button_press(bool *seen, uint32_t *last_tick) {
   uint32_t now = osKernelGetTickCount();
@@ -39,26 +41,19 @@ static bool gui_audio_test_button_press(bool *seen, uint32_t *last_tick) {
   return true;
 }
 
-static void gui_audio_test_speed_next(void) {
-  audio_test_speed_t next = speed == AUDIO_TEST_SPEED_075
-                                ? AUDIO_TEST_SPEED_100
-                                : speed == AUDIO_TEST_SPEED_100
-                                      ? AUDIO_TEST_SPEED_125
-                                      : AUDIO_TEST_SPEED_075;
-  if (!audio_test_set_speed(next)) {
+static void gui_audio_test_source_changed(lv_event_t *event) {
+  (void)event;
+  /* Menu entries follow audio_test_source_t order. */
+  audio_test_source_t selected =
+      (audio_test_source_t)lv_dropdown_get_selected(source_menu);
+  if (!audio_test_set_source(selected)) {
+    lv_dropdown_set_selected(source_menu, (uint16_t)source);
     playing = false;
     lv_label_set_text(audio_status, "Audio error");
     lv_label_set_text(play_label, "Play");
     return;
   }
-  speed = next;
-  lv_label_set_text(speed_label, speed == AUDIO_TEST_SPEED_075 ? "0.75x" :
-                                 speed == AUDIO_TEST_SPEED_100 ? "1.0x" : "1.25x");
-}
-
-static void gui_audio_test_speed_clicked(lv_event_t *event) {
-  (void)event;
-  gui_audio_test_speed_next();
+  source = selected;
 }
 
 static void gui_audio_test_speaker_clicked(lv_event_t *event) {
@@ -100,6 +95,24 @@ static void gui_audio_test_toggle(void) {
                       playing ? "Playing" : "Could not start audio");
   }
   lv_label_set_text(play_label, playing ? "Pause" : "Play");
+}
+
+static void gui_audio_test_speed_next(void) {
+  uint8_t next = speed == 3U ? 4U : speed == 4U ? 5U : 3U;
+  if (!audio_test_set_speed(next)) {
+    playing = false;
+    lv_label_set_text(audio_status, "Audio error");
+    lv_label_set_text(play_label, "Play");
+    return;
+  }
+  speed = next;
+  lv_label_set_text(speed_label, speed == 3U ? "0.75x" :
+                                speed == 4U ? "1.0x" : "1.25x");
+}
+
+static void gui_audio_test_speed_clicked(lv_event_t *event) {
+  (void)event;
+  gui_audio_test_speed_next();
 }
 
 void gui_audio_test_handle_input(uint32_t flags, int32_t encoder_delta) {
@@ -161,22 +174,26 @@ void gui_audio_test_create(lv_obj_t *screen, lv_obj_t *home) {
 
   audio_status = lv_label_create(screen);
   lv_label_set_text(audio_status, "Paused");
-  lv_obj_align(audio_status, LV_ALIGN_TOP_MID, 0, 80);
-  lv_obj_t *description = lv_label_create(screen);
-  lv_label_set_text(description, "Sine tone");
-  lv_obj_align(description, LV_ALIGN_TOP_MID, 0, 115);
+  lv_obj_align(audio_status, LV_ALIGN_TOP_MID, 0, 55);
+  source_menu = lv_dropdown_create(screen);
+  lv_dropdown_set_options(source_menu, "Fixed 1000 Hz\nSweep 750-1250 Hz\n"
+                                      "Sweep 300-1200 Hz\nSweep 500-5000 Hz");
+  lv_obj_set_width(source_menu, 210);
+  lv_obj_align(source_menu, LV_ALIGN_TOP_MID, 0, 80);
+  lv_obj_add_event_cb(source_menu, gui_audio_test_source_changed,
+                      LV_EVENT_VALUE_CHANGED, NULL);
 
   lv_obj_t *play = lv_button_create(screen);
   lv_obj_set_size(play, 90, 45);
-  lv_obj_set_pos(play, 22, 145);
+  lv_obj_set_pos(play, 22, 135);
   play_label = lv_label_create(play);
   lv_label_set_text(play_label, "Play");
   lv_obj_center(play_label);
   lv_obj_add_event_cb(play, gui_audio_test_clicked, LV_EVENT_CLICKED, NULL);
 
   lv_obj_t *speed_button = lv_button_create(screen);
-  lv_obj_set_size(speed_button, 90, 45);
-  lv_obj_set_pos(speed_button, 128, 145);
+  lv_obj_set_size(speed_button, 100, 45);
+  lv_obj_set_pos(speed_button, 120, 135);
   speed_label = lv_label_create(speed_button);
   lv_label_set_text(speed_label, "1.0x");
   lv_obj_center(speed_label);
@@ -185,7 +202,7 @@ void gui_audio_test_create(lv_obj_t *screen, lv_obj_t *home) {
 
   lv_obj_t *speaker_button = lv_button_create(screen);
   lv_obj_set_size(speaker_button, 150, 40);
-  lv_obj_align(speaker_button, LV_ALIGN_TOP_MID, 0, 195);
+  lv_obj_align(speaker_button, LV_ALIGN_TOP_MID, 0, 190);
   speaker_label = lv_label_create(speaker_button);
   lv_label_set_text(speaker_label, "Speaker Off");
   lv_obj_center(speaker_label);
