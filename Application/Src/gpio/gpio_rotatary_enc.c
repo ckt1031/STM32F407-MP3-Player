@@ -17,6 +17,21 @@ void gpio_rotatary_enc_snapshot(void) {
 }
 
 int32_t gpio_rotatary_enc_read_delta(void) {
+  /* The encoder sends two digital signals to TIM4: A on CH1 (PB6) and B on
+   * CH2 (PB7).
+   *
+   * As the shaft turns, their levels follow a quadrature sequence, for example
+   * AB: 00 -> 01 -> 11 -> 10 -> 00.
+   *
+   * Turning the other way reverses the sequence.
+   *
+   * TIM4's encoder mode observes transitions on both inputs and uses
+   * the other input's level to choose whether to count up or down.
+   *
+   * The CPU reads that hardware counter, not the pins directly. The difference
+   * is net movement since the previous read or snapshot; correct for 16-bit
+   * wrap if reads are less than 32768 counts apart. */
+
   uint16_t count = (uint16_t)__HAL_TIM_GET_COUNTER(&htim4);
   int32_t delta = (int32_t)count - previous_count;
   previous_count = count;
