@@ -1,80 +1,26 @@
 #include "gui_pages.h"
 
 #include "cmsis_os2.h"
-#include "main.h"
+#include "gpio/gpio_buttons.h"
+#include "gpio/gpio_rotatary_enc.h"
 
-#define BUTTON_FLAGS                                                           \
-  (BTN_PLAY_Pin | BTN_SPEED_Pin | BTN_PREV_Pin | BTN_NEXT_Pin)
-#define ENCODER_FLAG (1U << 4)
-#define HARDWARE_FLAGS (BUTTON_FLAGS | ENCODER_FLAG)
+#define HARDWARE_FLAGS (GPIO_BUTTONS_FLAGS | GPIO_ROTATARY_ENC_FLAG)
 /* One UI step per full quadrature cycle; check against the module's detents. */
 #define ENCODER_COUNTS_PER_STEP 4
 #define ENCODER_VALUE_MAX 100
 
-/* Created before the scheduler starts; UI thread flags 0-4 belong to this page.
- */
-extern osThreadId_t UserInterfaceHandle;
-extern TIM_HandleTypeDef htim4;
-
-static const uint16_t button_pins[] = {BTN_PLAY_Pin, BTN_SPEED_Pin,
-                                       BTN_PREV_Pin, BTN_NEXT_Pin};
+static const uint16_t button_pins[] = {GPIO_BUTTON_PLAY, GPIO_BUTTON_SPEED,
+                                       GPIO_BUTTON_PREV, GPIO_BUTTON_NEXT};
 static const char *const button_names[] = {"Play (PE0)", "Speed (PE1)",
                                            "Previous (PE2)", "Next (PE3)"};
 static lv_obj_t *button_status[4];
 /* Encoder value, partial steps, and counter snapshot belong to the UI task. */
 static lv_obj_t *encoder_status;
-static uint16_t encoder_previous_count;
 static int32_t encoder_partial_counts;
 static int32_t encoder_value;
-/* Only button IRQs access this latch; all four run at NVIC priority 5. */
-static uint16_t button_detected;
-
-void HAL_GPIO_EXTI_Callback(uint16_t pin) {
-  /* Each button needs only one detection until reset. */
-  if ((pin & BUTTON_FLAGS) == 0U || (button_detected & pin) != 0U) {
-    return;
-  }
-
-  osKernelState_t state = osKernelGetState();
-  if (state != osKernelRunning && state != osKernelLocked) {
-    return;
-  }
-
-  if (HAL_GPIO_ReadPin(GPIOE, pin) == GPIO_PIN_RESET) {
-    button_detected |= pin;
-    /* Priority 5 permits this ISR-safe call. Valid handle/bits cannot fill up.
-     */
-    (void)osThreadFlagsSet(UserInterfaceHandle, pin);
-  }
-}
-
-void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef *htim) {
-  if (htim->Instance != TIM4) {
-    return;
-  }
-
-  /* The encoder starts before the scheduler and UI thread are initialized. */
-  osKernelState_t state = osKernelGetState();
-  if (state != osKernelRunning && state != osKernelLocked) {
-    return;
-  }
-
-  /* Priority 5 permits this ISR-safe call. The counter retains net movement
-   * when multiple wakeups merge; valid handle/bits cannot fill up. */
-  (void)osThreadFlagsSet(UserInterfaceHandle, ENCODER_FLAG);
-}
 
 static void gui_hardware_test_encoder_update(void) {
-  uint16_t count = (uint16_t)__HAL_TIM_GET_COUNTER(&htim4);
-  int32_t delta = (int32_t)count - encoder_previous_count;
-  encoder_previous_count = count;
-
-  /* TIM4 wraps at 65535. Reads must be less than 32768 net counts apart. */
-  if (delta > INT16_MAX) {
-    delta -= 65536;
-  } else if (delta < INT16_MIN) {
-    delta += 65536;
-  }
+  int32_t delta = gpio_rotatary_enc_read_delta();
 
   encoder_partial_counts += delta;
   int32_t value =
@@ -127,7 +73,7 @@ void gui_hardware_test_wait(uint32_t timeout_ticks) {
     }
   }
 
-  if ((flags & ENCODER_FLAG) != 0U) {
+  if ((flags & GPIO_ROTATARY_ENC_FLAG) != 0U) {
     gui_hardware_test_encoder_update();
   }
 }
@@ -170,7 +116,7 @@ void gui_hardware_test_create(lv_obj_t *screen, lv_obj_t *home) {
   lv_label_set_text_fmt(encoder_status, "%d / %d", (int)encoder_value,
                         ENCODER_VALUE_MAX);
   lv_obj_set_pos(encoder_status, 155, 205);
-  encoder_previous_count = (uint16_t)__HAL_TIM_GET_COUNTER(&htim4);
+  gpio_rotatary_enc_snapshot();
 
   lv_obj_t *status = lv_label_create(screen);
   lv_label_set_text(status, "Choose a touch button");

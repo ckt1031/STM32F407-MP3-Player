@@ -65,9 +65,10 @@ target_include_directories(minimp3
         "${minimp3_SOURCE_DIR}"
 )
 
-# Pick up application sources added to this directory on the next CMake build.
+# Pick up application sources added to these directories on the next CMake build.
 file(GLOB APPLICATION_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/Application/Src/*.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Application/Src/gpio/*.c"
 )
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE ${APPLICATION_SOURCES})
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
