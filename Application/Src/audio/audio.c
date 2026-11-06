@@ -1,6 +1,6 @@
-#include "audio.h"
-#include "audio_handler.h"
-#include "audio_sine.h"
+#include "audio/audio.h"
+#include "audio/audio_handler.h"
+#include "audio/audio_sine.h"
 #include "minimp3.h"
 #include <string.h>
 

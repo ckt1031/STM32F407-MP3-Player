@@ -50,7 +50,7 @@ target_link_libraries(lvgl PRIVATE stm32cubemx)
 
 # minimp3 is a source-only, single-header MP3 decoder. Keep it as an
 # interface target so the public header is available to application sources;
-# Application/Src/minimp3.c provides the one implementation translation unit.
+# Application/Src/audio/minimp3.c provides the implementation translation unit.
 FetchContent_Declare(
     minimp3
     GIT_REPOSITORY https://github.com/lieff/minimp3.git
@@ -68,6 +68,7 @@ target_include_directories(minimp3
 # Pick up application sources added to these directories on the next CMake build.
 file(GLOB APPLICATION_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/Application/Src/*.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Application/Src/audio/*.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/Application/Src/gpio/*.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/Application/Src/gui/*.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/Application/Src/gui/pages/*.c"

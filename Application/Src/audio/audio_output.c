@@ -1,4 +1,4 @@
-#include "audio_output.h"
+#include "audio/audio_output.h"
 
 #include "main.h"
 #include <stdatomic.h>

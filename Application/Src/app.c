@@ -1,5 +1,5 @@
 #include "app.h"
-#include "audio.h"
+#include "audio/audio.h"
 #include "gpio/gpio_rotatary_enc.h"
 #include "main.h"
 #include <stdio.h>

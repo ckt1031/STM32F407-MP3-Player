@@ -1,5 +1,5 @@
-#include "audio_handler.h"
-#include "audio_output.h"
+#include "audio/audio_handler.h"
+#include "audio/audio_output.h"
 
 // Speed and input position use quarters, so 1x is represented by 4.
 #define SPEED_SCALE 4U

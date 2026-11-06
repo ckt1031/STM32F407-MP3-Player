@@ -1,7 +1,7 @@
 #include "gui_audio_test.h"
 
-#include "audio.h"
-#include "audio_output.h"
+#include "audio/audio.h"
+#include "audio/audio_output.h"
 #include "cmsis_os2.h"
 #include "gpio/gpio_buttons.h"
 #include "gpio/gpio_rotatary_enc.h"
