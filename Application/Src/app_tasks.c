@@ -39,25 +39,38 @@ static void app_audio_task(void *argument) {
 }
 
 void app_tasks_start(void) {
-  static const osThreadAttr_t ui_attributes = {.name = "UserInterface",
-                                               .stack_size = 4096,
-                                               .priority = osPriorityNormal};
+  static const osThreadAttr_t ui_attributes = {
+      .name = "UserInterface",
+      .stack_size = 4096,
+      .priority = osPriorityNormal,
+  };
   static const osThreadAttr_t storage_attributes = {
-      .name = "Storage", .stack_size = 4096, .priority = osPriorityAboveNormal};
+      .name = "Storage",
+      .stack_size = 4096,
+      .priority = osPriorityAboveNormal,
+  };
   static const osThreadAttr_t audio_attributes = {
-      .name = "Audio", .stack_size = 24576, .priority = osPriorityHigh};
+      .name = "Audio",
+      .stack_size = 24576,
+      .priority = osPriorityHigh,
+  };
   static const osThreadAttr_t esp32_attributes = {
-      .name = "ESP32", .stack_size = 4096, .priority = osPriorityAboveNormal};
+      .name = "ESP32",
+      .stack_size = 4096,
+      .priority = osPriorityAboveNormal,
+  };
 
   /* Keep tasks from running until both shared handles have been assigned. */
   int32_t lock = osKernelLock();
   if (lock < 0) {
     Error_Handler();
   }
+
   UserInterfaceHandle = osThreadNew(app_ui_task, NULL, &ui_attributes);
   StorageHandle = osThreadNew(app_storage_task, NULL, &storage_attributes);
   osThreadId_t audio = osThreadNew(app_audio_task, NULL, &audio_attributes);
   osThreadId_t esp32 = osThreadNew(ble_link_task, NULL, &esp32_attributes);
+
   if (UserInterfaceHandle == NULL || StorageHandle == NULL || audio == NULL ||
       esp32 == NULL) {
     Error_Handler();
