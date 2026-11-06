@@ -3,6 +3,7 @@
 #include "pages/gui_esp32_test.h"
 #include "pages/gui_firmware.h"
 #include "pages/gui_hardware_test.h"
+#include "pages/gui_audio_test.h"
 
 #include "cmsis_os2.h"
 #include "lcd.h"
@@ -38,10 +39,12 @@ void gui_init(void) {
   lv_obj_t *hardware_test = lv_obj_create(NULL);
   lv_obj_t *firmware = lv_obj_create(NULL);
   lv_obj_t *esp32_test = lv_obj_create(NULL);
-  gui_home_create(home, hardware_test, firmware, esp32_test);
+  lv_obj_t *audio_test = lv_obj_create(NULL);
+  gui_home_create(home, hardware_test, firmware, esp32_test, audio_test);
   gui_hardware_test_create(hardware_test, home);
   gui_firmware_create(firmware, home);
   gui_esp32_test_create(esp32_test, home);
+  gui_audio_test_create(audio_test, home);
 }
 
 // Keep all LVGL work in the UI task. The IRQ never creates or updates widgets.

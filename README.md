@@ -46,7 +46,9 @@ preset for release builds. ELF, HEX, and BIN outputs are in `build/<preset>/`.
 ## Music Preparation
 
 The current firmware initializes the minimp3 decoder but does not yet implement
-playback. The target audio path is 48 kHz, 16-bit stereo I2S, so encode music
+music playback. The home screen's Sine Wave Test page plays a low-level,
+approximately 1 kHz tone on both channels until you leave the page.
+The target audio path is 48 kHz, 16-bit stereo I2S, so encode music
 at 48 kHz to avoid adding a resampler. The current CubeMX clock configuration
 reports an actual I2S frame rate of approximately 48.165 kHz; see
 [STM32 configuration](docs/CONFIG.md). A 128 kbit/s stereo CBR stream is a
