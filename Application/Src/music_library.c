@@ -12,6 +12,7 @@ extern SD_HandleTypeDef hsd;
 
 static music_library_result_t result;
 static bool disk_failed;
+static uint32_t requested_page;
 
 static bool music_library_is_mp3(const char *name) {
   size_t length = strlen(name);
@@ -25,7 +26,8 @@ static bool music_library_is_mp3(const char *name) {
          name[length - 1U] == '3';
 }
 
-bool music_library_request(void) {
+bool music_library_request(uint32_t page) {
+  requested_page = page;
   return (osThreadFlagsSet(StorageHandle, MUSIC_LIBRARY_SCAN_FLAG) &
           osFlagsError) == 0U;
 }
@@ -35,8 +37,9 @@ const music_library_result_t *music_library_result(void) { return &result; }
 static void music_library_scan(void) {
   DIR dir;
   FILINFO info;
+  uint64_t skip = (uint64_t)requested_page * MUSIC_LIBRARY_PAGE_SIZE;
   result.count = 0;
-  result.truncated = false;
+  result.has_next = false;
   result.error = false;
   result.folder_missing = false;
   result.restart_required = disk_failed;
@@ -64,14 +67,17 @@ static void music_library_scan(void) {
             !music_library_is_mp3(info.fname)) {
           continue;
         }
-        if (result.count == MUSIC_LIBRARY_MAX_TRACKS) {
-          result.truncated = true;
+        if (skip > 0U) {
+          --skip;
+          continue;
+        }
+        if (result.count == MUSIC_LIBRARY_PAGE_SIZE) {
+          result.has_next = true;
           break;
         }
         size_t length = strlen(info.fname);
         if (length >= MUSIC_LIBRARY_NAME_SIZE) {
           length = MUSIC_LIBRARY_NAME_SIZE - 1U;
-          result.truncated = true;
         }
         memcpy(result.names[result.count], info.fname, length);
         result.names[result.count][length] = '\0';

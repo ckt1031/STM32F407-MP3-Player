@@ -45,10 +45,10 @@ preset for release builds. ELF, HEX, and BIN outputs are in `build/<preset>/`.
 
 ## Music Preparation
 
-The home screen's Music Player button opens a scrollable list of MP3 files in
-the SD card's `music` directory. The list is refreshed when the page opens; it
-shows up to 32 tracks and truncates names longer than 127 bytes. A message
-indicates when tracks or names were truncated. The list does not start playback.
+The home screen's Music Player button lists MP3 files in the SD card's `music`
+directory. It loads six tracks at a time when the page opens or the navigation
+arrows are pressed. Long names are shortened on screen. The list does not start
+playback.
 If an SD read fails during a transfer, restart the device before trying again.
 
 The current firmware initializes the minimp3 decoder but does not yet implement
