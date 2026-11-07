@@ -1,4 +1,5 @@
-#include "ble_event.h"
+#include "ble/ble_event.h"
+#include "ble/ble_profile.h"
 
 #include <stdatomic.h>
 #include <stdbool.h>
@@ -34,7 +35,7 @@ static void ble_event_led_write(const char *value) {
   }
 }
 
-// Dispatch writes by service and characteristic. Value is a hex string.
+/* Dispatch writes by service and characteristic. Value is a hex string. */
 static void ble_event_write(const char *event) {
   char service[37];
   char characteristic[37];
@@ -45,8 +46,8 @@ static void ble_event_write(const char *event) {
     return;
 
   const char *value = event + value_offset;
-  if (strcasecmp(service, LED_SERVICE) == 0 &&
-      strcasecmp(characteristic, LED_CHAR) == 0) {
+  if (strcasecmp(service, BLE_PROFILE_LED_SERVICE) == 0 &&
+      strcasecmp(characteristic, BLE_PROFILE_LED_CHAR) == 0) {
     ble_event_led_write(value);
   }
 }
@@ -90,16 +91,17 @@ static bool ble_event_process_led(led_request_t request,
   if (confirmed)
     led_on = request == LED_REQUEST_ON;
 
-  // Restore the confirmed GATT value for an invalid write.
+  /* Restore the confirmed GATT value for an invalid write. */
   char text[128];
-  (void)snprintf(text, sizeof(text), "BLE_CHAR_SET %s %s %02X", LED_SERVICE,
-                 LED_CHAR, led_on ? 1U : 0U);
+  (void)snprintf(text, sizeof(text), "BLE_CHAR_SET %s %s %02X",
+                 BLE_PROFILE_LED_SERVICE, BLE_PROFILE_LED_CHAR,
+                 led_on ? 1U : 0U);
   if (!command(text, "OK BLE_CHAR_SET"))
     return false;
   if (!confirmed || !ble_event_has_connections())
     return true;
-  (void)snprintf(text, sizeof(text), "BLE_CHAR_NOTIFY %s %s", LED_SERVICE,
-                 LED_CHAR);
+  (void)snprintf(text, sizeof(text), "BLE_CHAR_NOTIFY %s %s",
+                 BLE_PROFILE_LED_SERVICE, BLE_PROFILE_LED_CHAR);
   return command(text, "OK BLE_CHAR_NOTIFY");
 }
 

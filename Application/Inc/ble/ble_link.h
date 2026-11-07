@@ -5,7 +5,7 @@
 
 #define BLE_LINK_STATUS_SIZE 64U
 
-/* Owns USART2 and the ESP32 BLE configuration in its task. */
+/* Owns the ESP32 UART session and BLE configuration in its task. */
 void ble_link_task(void *argument);
 
 /* UI task only: one outstanding request. False means busy or unavailable.

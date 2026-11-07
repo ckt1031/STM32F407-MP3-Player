@@ -69,6 +69,7 @@ target_include_directories(minimp3
 file(GLOB APPLICATION_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/Application/Src/*.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/Application/Src/audio/*.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Application/Src/ble/*.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/Application/Src/gpio/*.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/Application/Src/gui/*.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/Application/Src/gui/pages/*.c"

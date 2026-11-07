@@ -1,6 +1,6 @@
 #include "app_tasks.h"
 
-#include "ble_link.h"
+#include "ble/ble_link.h"
 #include "console.h"
 #include "gpio/gpio_rotatary_enc.h"
 #include "gui/gui.h"

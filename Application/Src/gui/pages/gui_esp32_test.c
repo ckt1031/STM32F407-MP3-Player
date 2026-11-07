@@ -1,7 +1,7 @@
 #include "gui_esp32_test.h"
 
-#include "ble_event.h"
-#include "ble_link.h"
+#include "ble/ble_event.h"
+#include "ble/ble_link.h"
 
 static lv_obj_t *status_button;
 static lv_obj_t *status_label;
