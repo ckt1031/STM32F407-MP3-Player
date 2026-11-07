@@ -39,5 +39,5 @@ regenerate peripheral settings through CubeMX. Wiring: [`PINS.md`](PINS.md).
   byte alignment, memory increment on, peripheral increment off, FIFO off,
   low DMA priority. DMA IRQ priority **5**, subpriority **0**.
 - I2S2 TX: DMA1 Stream 4 / Channel 0, circular, 16-bit. SDIO uses DMA2 Stream 3.
-- SPI1, SDIO, and USART2 global IRQs: priority 5, subpriority 0.
+- SPI1, SDIO, UART4, and USART2 global IRQs: priority 5, subpriority 0.
 - TIM1 supplies HAL's millisecond tick independently of SysTick.

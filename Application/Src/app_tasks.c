@@ -1,6 +1,7 @@
 #include "app_tasks.h"
 
 #include "ble_link.h"
+#include "console.h"
 #include "gpio/gpio_rotatary_enc.h"
 #include "gui/gui.h"
 #include "main.h"
@@ -40,6 +41,10 @@ static void app_audio_task(void *argument) {
 }
 
 void app_tasks_start(void) {
+  if (!console_init()) {
+    Error_Handler();
+  }
+
   static const osThreadAttr_t ui_attributes = {
       .name = "UserInterface",
       .stack_size = 4096,
