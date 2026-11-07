@@ -1,4 +1,4 @@
-#include "gui_home.h"
+#include "gui/pages/gui_home.h"
 
 static void gui_home_open_page(lv_event_t *event) {
   lv_screen_load(lv_event_get_user_data(event));

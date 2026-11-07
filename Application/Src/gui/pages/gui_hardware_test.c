@@ -1,4 +1,4 @@
-#include "gui_hardware_test.h"
+#include "gui/pages/gui_hardware_test.h"
 
 #include "gpio/gpio_buttons.h"
 #include "gpio/gpio_rotatary_enc.h"

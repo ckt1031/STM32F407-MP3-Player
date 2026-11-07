@@ -1,4 +1,4 @@
-#include "gui_audio_test.h"
+#include "gui/pages/gui_audio_test.h"
 
 #include "audio/audio.h"
 #include "audio/audio_output.h"

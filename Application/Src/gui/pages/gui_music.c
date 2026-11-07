@@ -1,4 +1,4 @@
-#include "gui_music.h"
+#include "gui/pages/gui_music.h"
 
 #include "storage.h"
 

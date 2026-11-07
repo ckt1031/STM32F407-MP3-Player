@@ -1,4 +1,4 @@
-#include "gui_firmware.h"
+#include "gui/pages/gui_firmware.h"
 
 #include "FreeRTOS.h"
 #include "cmsis_os2.h"
