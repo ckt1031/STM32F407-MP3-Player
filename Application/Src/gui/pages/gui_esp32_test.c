@@ -46,7 +46,7 @@ void gui_esp32_test_create(lv_obj_t *screen, lv_obj_t *home) {
   lv_obj_add_event_cb(back, gui_esp32_test_back, LV_EVENT_CLICKED, home);
 
   lv_obj_t *title = lv_label_create(screen);
-  lv_label_set_text(title, "ESP32 UART Test");
+  lv_label_set_text(title, "ESP32 Test");
   lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 20);
 
   lv_obj_t *heading = lv_label_create(screen);
