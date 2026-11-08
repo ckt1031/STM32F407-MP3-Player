@@ -9,6 +9,15 @@
 #include <BLE2902.h>
 #endif
 
+/*
+ * GATT database builder and BLE event bridge.
+ *
+ * UART commands create services and characteristics and store values. Phone
+ * writes and connection changes are forwarded to the STM32 as unsolicited UART
+ * lines. Callbacks do not parse player commands; they only serialize one
+ * complete event for the STM32 to validate and apply.
+ */
+
 // Safeguard against overly long device names that could cause issues.
 static constexpr size_t MAX_DEVICE_NAME_LENGTH = 20;
 static constexpr size_t MAX_DEBUG_NAME_LENGTH = 64;
@@ -51,7 +60,8 @@ public:
       line += HEX_DIGITS[byte & 0x0F]; // Second hex digit: lower 4 bits.
     }
     line += "\r\n";
-    // One write per complete line; Arduino serializes UART writes internally.
+    // One write per complete line. The Arduino serial driver serializes writes,
+    // so a callback and the main loop cannot interleave bytes within this line.
     Serial1.print(line);
     Serial.print(line);
   }
