@@ -42,7 +42,7 @@ void gui_home_create(lv_obj_t *screen, lv_obj_t *hardware_test,
   lv_obj_set_size(firmware_button, 220, 40);
   lv_obj_set_pos(firmware_button, 10, 180);
   lv_obj_t *firmware_label = lv_label_create(firmware_button);
-  lv_label_set_text(firmware_label, "Firmware Info");
+  lv_label_set_text(firmware_label, "STM32 Info");
   lv_obj_center(firmware_label);
   lv_obj_add_event_cb(firmware_button, gui_home_open_page, LV_EVENT_CLICKED,
                       firmware);
