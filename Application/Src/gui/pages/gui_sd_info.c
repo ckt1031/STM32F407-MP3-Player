@@ -6,6 +6,7 @@
 #define SD_INFO_KB_PER_MB 1024U
 #define SD_INFO_KB_PER_GB (SD_INFO_KB_PER_MB * 1024U)
 
+static lv_obj_t *sd_info_screen;
 static lv_obj_t *total_value;
 static lv_obj_t *free_value;
 static lv_obj_t *used_value;
@@ -40,25 +41,28 @@ static void gui_sd_info_format_size(char *text, size_t size, uint32_t kb) {
   }
 }
 
+static void gui_sd_info_clear(void) {
+  lv_label_set_text(total_value, "--");
+  lv_label_set_text(free_value, "--");
+  lv_label_set_text(used_value, "--");
+  lv_label_set_text(fs_type_value, "--");
+}
+
 static void gui_sd_info_update(void) {
-  storage_card_info_t info = storage_card_info();
-  if (info.failed) {
-    lv_label_set_text(total_value, "--");
-    lv_label_set_text(free_value, "--");
-    lv_label_set_text(used_value, "--");
-    lv_label_set_text(fs_type_value, "--");
+  const storage_card_info_t *info = storage_info_result();
+  if (info->failed) {
+    gui_sd_info_clear();
     lv_label_set_text(status_label, "SD card unavailable");
     return;
   }
 
-  lv_label_set_text(fs_type_value, gui_sd_info_fs_name(info.fs_type));
-
+  lv_label_set_text(fs_type_value, gui_sd_info_fs_name(info->fs_type));
   char text[24];
-  gui_sd_info_format_size(text, sizeof text, info.total_kb);
+  gui_sd_info_format_size(text, sizeof text, info->total_kb);
   lv_label_set_text(total_value, text);
-  gui_sd_info_format_size(text, sizeof text, info.free_kb);
+  gui_sd_info_format_size(text, sizeof text, info->free_kb);
   lv_label_set_text(free_value, text);
-  gui_sd_info_format_size(text, sizeof text, info.total_kb - info.free_kb);
+  gui_sd_info_format_size(text, sizeof text, info->total_kb - info->free_kb);
   lv_label_set_text(used_value, text);
   lv_label_set_text(status_label, "SD card ready");
 }
@@ -69,10 +73,22 @@ static void gui_sd_info_back(lv_event_t *event) {
 
 static void gui_sd_info_enter(lv_event_t *event) {
   (void)event;
+  gui_sd_info_clear();
+  lv_label_set_text(status_label, "Reading SD card...");
+  if (!storage_request_info()) {
+    lv_label_set_text(status_label, "Unable to start SD card read");
+  }
+}
+
+void gui_sd_info_ready(void) {
+  if (lv_screen_active() != sd_info_screen) {
+    return;
+  }
   gui_sd_info_update();
 }
 
 void gui_sd_info_create(lv_obj_t *screen, lv_obj_t *home) {
+  sd_info_screen = screen;
   lv_obj_t *back = lv_button_create(screen);
   lv_obj_set_size(back, 40, 40);
   lv_obj_set_pos(back, 8, 8);

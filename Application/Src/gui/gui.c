@@ -17,7 +17,8 @@
 #include <lvgl/lv_types.h>
 
 #define GUI_INPUT_FLAGS                                                        \
-  (GPIO_BUTTONS_FLAGS | GPIO_ROTATARY_ENC_FLAG | STORAGE_READY_FLAG)
+  (GPIO_BUTTONS_FLAGS | GPIO_ROTATARY_ENC_FLAG | STORAGE_READY_FLAG |         \
+   STORAGE_INFO_READY_FLAG)
 
 lv_obj_t *hardware_test;
 
@@ -85,6 +86,9 @@ void gui_loop(void) {
   if ((flags & osFlagsError) == 0U) {
     if ((flags & STORAGE_READY_FLAG) != 0U) {
       gui_music_ready();
+    }
+    if ((flags & STORAGE_INFO_READY_FLAG) != 0U) {
+      gui_sd_info_ready();
     }
     int32_t encoder_delta = (flags & GPIO_ROTATARY_ENC_FLAG) != 0U
                                 ? gpio_rotatary_enc_read_delta()

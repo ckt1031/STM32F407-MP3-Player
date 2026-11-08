@@ -6,11 +6,20 @@
 #include <string.h>
 
 #define STORAGE_SCAN_FLAG (1U << 0)
+#define STORAGE_INFO_FLAG (1U << 1)
+
+typedef enum {
+  STORAGE_STATE_UNPROBED,
+  STORAGE_STATE_AVAILABLE,
+  STORAGE_STATE_UNAVAILABLE,
+} storage_state_t;
 
 extern SD_HandleTypeDef hsd;
 
 static storage_result_t result;
-static bool disk_failed;
+static storage_card_info_t card_info_result = {0, 0, true, 0U};
+static storage_state_t storage_state = STORAGE_STATE_UNPROBED;
+static bool card_info_loaded;
 static uint32_t requested_page;
 
 /**
@@ -35,12 +44,12 @@ void storage_init(void) {
   }
 }
 
-storage_card_info_t storage_card_info(void) {
-  storage_card_info_t info = {0, 0, true, 0U};
-
-  if (disk_failed) {
-    return info;
+static void storage_read_card_info(void) {
+  if (card_info_loaded || storage_state == STORAGE_STATE_UNAVAILABLE) {
+    return;
   }
+
+  storage_card_info_t info = {0, 0, true, 0U};
 
   FATFS *fs;
   DWORD fre_clust;
@@ -48,7 +57,9 @@ storage_card_info_t storage_card_info(void) {
 
   if (res != FR_OK) {
     printf("Failed to get SD card free space: %d\r\n", (int)res);
-    return info;
+    card_info_result = info;
+    storage_state = STORAGE_STATE_UNAVAILABLE;
+    return;
   }
 
   /* Calculate total sectors and free sectors */
@@ -58,7 +69,9 @@ storage_card_info_t storage_card_info(void) {
   info.failed = false;
   info.fs_type = fs->fs_type;
 
-  return info;
+  card_info_result = info;
+  card_info_loaded = true;
+  storage_state = STORAGE_STATE_AVAILABLE;
 }
 
 bool storage_request(uint32_t page) {
@@ -68,6 +81,15 @@ bool storage_request(uint32_t page) {
 }
 
 const storage_result_t *storage_result(void) { return &result; }
+
+bool storage_request_info(void) {
+  return (osThreadFlagsSet(StorageHandle, STORAGE_INFO_FLAG) & osFlagsError) ==
+         0U;
+}
+
+const storage_card_info_t *storage_info_result(void) {
+  return &card_info_result;
+}
 
 typedef void (*storage_file_cb_t)(const char *filename, void *context);
 
@@ -139,9 +161,14 @@ static void storage_scan_page(void) {
   result.has_next = false;
   result.error = false;
   result.folder_missing = false;
-  result.restart_required = disk_failed;
-  if (disk_failed || retSD != 0U) {
+  result.restart_required = false;
+  if (storage_state == STORAGE_STATE_UNAVAILABLE) {
     result.error = true;
+    return;
+  }
+  if (retSD != 0U) {
+    result.error = true;
+    storage_state = STORAGE_STATE_UNAVAILABLE;
     return;
   }
 
@@ -150,11 +177,12 @@ static void storage_scan_page(void) {
       storage_scan(storage_add_file, &result, offset, STORAGE_PAGE_SIZE + 1U);
   result.folder_missing = res == FR_NO_PATH || res == FR_NO_FILE;
   result.error = res != FR_OK;
+  storage_state = result.error ? STORAGE_STATE_UNAVAILABLE
+                               : STORAGE_STATE_AVAILABLE;
   if (res == FR_DISK_ERR) {
     /* The generated SD driver can time out without aborting DMA or draining
      * its completion queue. Stop the transfer and do not reuse the volume.
      */
-    disk_failed = true;
     result.restart_required = true;
     (void)HAL_SD_Abort(&hsd);
   }
@@ -162,11 +190,17 @@ static void storage_scan_page(void) {
 
 void storage_run(void) {
   for (;;) {
-    uint32_t flags =
-        osThreadFlagsWait(STORAGE_SCAN_FLAG, osFlagsWaitAny, osWaitForever);
+    uint32_t flags = osThreadFlagsWait(STORAGE_SCAN_FLAG | STORAGE_INFO_FLAG,
+                                       osFlagsWaitAny, osWaitForever);
     if ((flags & osFlagsError) == 0U) {
-      storage_scan_page();
-      (void)osThreadFlagsSet(UserInterfaceHandle, STORAGE_READY_FLAG);
+      if ((flags & STORAGE_SCAN_FLAG) != 0U) {
+        storage_scan_page();
+        (void)osThreadFlagsSet(UserInterfaceHandle, STORAGE_READY_FLAG);
+      }
+      if ((flags & STORAGE_INFO_FLAG) != 0U) {
+        storage_read_card_info();
+        (void)osThreadFlagsSet(UserInterfaceHandle, STORAGE_INFO_READY_FLAG);
+      }
     }
   }
 }

@@ -51,6 +51,8 @@ arrows are pressed. Long names are shortened on screen. The list does not start
 playback.
 The SD Info page shows the card's filesystem type and total, used, and free
 capacity when opened.
+SD card availability is fixed after the first storage access, so insert or
+remove the card before booting the device.
 If an SD read fails during a transfer, restart the device before trying again.
 
 The current firmware initializes the minimp3 decoder but does not yet implement
