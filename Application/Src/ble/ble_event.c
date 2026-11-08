@@ -1,41 +1,40 @@
 #include "ble/ble_event.h"
+
+#include "ble/ble_event_led.h"
 #include "ble/ble_profile.h"
 
-#include <stdatomic.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 #include <strings.h>
 
-typedef enum {
-  LED_REQUEST_NONE,
-  LED_REQUEST_OFF,
-  LED_REQUEST_ON,
-  LED_REQUEST_INVALID,
-} led_request_t;
+/*
+ * BLE event orchestrator.
+ *
+ * The ESP32 emits unsolicited lines for connection changes and phone writes.
+ * ble_event_handle() records connection state and routes each write to the
+ * feature handler that owns its service and characteristic. Handlers do not
+ * transmit UART commands because an event can arrive while a reply is pending.
+ *
+ * ble_event_process() later gives each handler a chance to apply pending state
+ * through the normal synchronous command path. Add future handlers here and
+ * keep ble_link.c independent of feature-specific BLE events.
+ */
 
+/* Link-task-owned connection state. */
 static bool disconnected;
 static unsigned int connected_devices;
-static atomic_int led_request;
-static bool led_on;
 
+/* Forget state that belongs to the previous ESP32 BLE session. Feature handlers
+ * reset their own confirmed values while preserving pending requests. */
 void ble_event_reset(void) {
   disconnected = false;
   connected_devices = 0U;
-  led_on = false;
+  ble_event_led_reset();
 }
 
-static void ble_event_led_write(const char *value) {
-  if (strcmp(value, "00") == 0) {
-    ble_event_request_led(false);
-  } else if (strcmp(value, "01") == 0) {
-    ble_event_request_led(true);
-  } else {
-    atomic_store(&led_request, LED_REQUEST_INVALID);
-  }
-}
-
-/* Dispatch writes by service and characteristic. Value is a hex string. */
+/* Parse the service UUID, characteristic UUID, and hex payload of one BLE_WRITE
+ * event, then route it to the owning feature handler. */
 static void ble_event_write(const char *event) {
   char service[37];
   char characteristic[37];
@@ -48,10 +47,12 @@ static void ble_event_write(const char *event) {
   const char *value = event + value_offset;
   if (strcasecmp(service, BLE_PROFILE_LED_SERVICE) == 0 &&
       strcasecmp(characteristic, BLE_PROFILE_LED_CHAR) == 0) {
-    ble_event_led_write(value);
+    ble_event_led_handle_write(value);
   }
 }
 
+/* Entry point for unsolicited lines. It must not transmit UART commands: it
+ * only records connections and the latest phone request for the link loop. */
 void ble_event_handle(const char *line) {
   static const char write_prefix[] = "BLE_WRITE ";
 
@@ -67,6 +68,7 @@ void ble_event_handle(const char *line) {
   }
 }
 
+/* Consume the one-shot disconnect signal. */
 bool ble_event_take_disconnect(void) {
   bool result = disconnected;
   disconnected = false;
@@ -75,49 +77,13 @@ bool ble_event_take_disconnect(void) {
 
 static bool ble_event_has_connections(void) { return connected_devices > 0U; }
 
-static bool ble_event_process_led(led_request_t request,
-                                  bool (*command)(const char *, const char *)) {
-  if (request == LED_REQUEST_NONE)
-    return true;
-
-  bool confirmed = false;
-  if (request == LED_REQUEST_ON) {
-    confirmed = command("LED_ON", "OK LED_ON");
-  } else if (request == LED_REQUEST_OFF) {
-    confirmed = command("LED_OFF", "OK LED_OFF");
-  }
-  if (request != LED_REQUEST_INVALID && !confirmed)
-    return false;
-  if (confirmed)
-    led_on = request == LED_REQUEST_ON;
-
-  /* Restore the confirmed GATT value for an invalid write. */
-  char text[128];
-  (void)snprintf(text, sizeof(text), "BLE_CHAR_SET %s %s %02X",
-                 BLE_PROFILE_LED_SERVICE, BLE_PROFILE_LED_CHAR,
-                 led_on ? 1U : 0U);
-  if (!command(text, "OK BLE_CHAR_SET"))
-    return false;
-  if (!confirmed || !ble_event_has_connections())
-    return true;
-  (void)snprintf(text, sizeof(text), "BLE_CHAR_NOTIFY %s %s",
-                 BLE_PROFILE_LED_SERVICE, BLE_PROFILE_LED_CHAR);
-  return command(text, "OK BLE_CHAR_NOTIFY");
-}
-
+/* Publish the latest LED request. Safe from the UI task and link task. */
 void ble_event_request_led(bool on) {
-  atomic_store(&led_request, on ? LED_REQUEST_ON : LED_REQUEST_OFF);
+  ble_event_led_request(on);
 }
 
+/* Run pending feature-handler actions. LED is currently the only BLE feature
+ * handler; future handlers belong in this sequence. */
 bool ble_event_process(bool (*command)(const char *, const char *)) {
-  led_request_t request =
-      (led_request_t)atomic_exchange(&led_request, LED_REQUEST_NONE);
-  bool result = ble_event_process_led(request, command);
-  if (!result) {
-    /* Reapply an interrupted request after peer reconfiguration, unless a
-     * newer request has already replaced it. */
-    int expected = LED_REQUEST_NONE;
-    (void)atomic_compare_exchange_strong(&led_request, &expected, request);
-  }
-  return result;
+  return ble_event_led_process(command, ble_event_has_connections());
 }
