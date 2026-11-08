@@ -19,6 +19,7 @@ static lv_timer_t *button_timers[4];
 static lv_obj_t *encoder_status;
 static int32_t encoder_partial_counts;
 static int32_t encoder_value;
+static char touch_coordinate_text[32];
 
 static void gui_hardware_test_encoder_update(int32_t delta) {
   int32_t value = gpio_rotatary_enc_adjust(
@@ -33,6 +34,7 @@ static void gui_hardware_test_encoder_update(int32_t delta) {
 
 static void gui_hardware_test_button_timeout(lv_timer_t *timer) {
   lv_label_set_text_static(lv_timer_get_user_data(timer), "Waiting");
+  lv_obj_set_style_text_color(lv_timer_get_user_data(timer), lv_color_black(), 0);
   lv_timer_pause(timer);
 }
 
@@ -54,6 +56,15 @@ static void gui_hardware_test_clicked(lv_event_t *event) {
   printf("GUI test button pressed: %s\r\n", lv_label_get_text(label));
 }
 
+static void gui_hardware_test_touch_update(lv_event_t *event) {
+  lv_point_t point;
+  lv_indev_get_point(lv_indev_active(), &point);
+  snprintf(touch_coordinate_text, sizeof(touch_coordinate_text),
+           "X: %d Y: %d", (int)point.x, (int)point.y);
+  lv_label_set_text_static(lv_event_get_user_data(event),
+                           touch_coordinate_text);
+}
+
 void gui_hardware_test_handle_input(uint32_t flags, int32_t encoder_delta) {
   // Only when the page is active.
   if (lv_scr_act() != hardware_test) {
@@ -63,6 +74,9 @@ void gui_hardware_test_handle_input(uint32_t flags, int32_t encoder_delta) {
   for (size_t i = 0; i < sizeof(button_pins) / sizeof(button_pins[0]); ++i) {
     if ((flags & button_pins[i]) != 0U) {
       lv_label_set_text_static(button_status[i], "Pressed");
+      lv_obj_set_style_text_color(button_status[i],
+                                  lv_palette_main(LV_PALETTE_GREEN), 0);
+
       lv_timer_reset(button_timers[i]);
       lv_timer_resume(button_timers[i]);
 
@@ -76,7 +90,10 @@ void gui_hardware_test_handle_input(uint32_t flags, int32_t encoder_delta) {
 }
 
 void gui_hardware_test_create(lv_obj_t *screen, lv_obj_t *home) {
+  lv_obj_set_clickable(screen, true);
+
   lv_obj_t *back = lv_button_create(screen);
+  lv_obj_set_event_bubble(back, true);
   lv_obj_set_size(back, 40, 40);
   lv_obj_set_pos(back, 8, 8);
   lv_obj_t *back_label = lv_label_create(back);
@@ -88,10 +105,19 @@ void gui_hardware_test_create(lv_obj_t *screen, lv_obj_t *home) {
   lv_label_set_text(title, "Hardware Test");
   lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 20);
 
-  lv_obj_t *instructions = lv_label_create(screen);
-  lv_obj_set_width(instructions, 216);
-  lv_label_set_text(instructions, "Press buttons or turn E11.");
-  lv_obj_set_pos(instructions, 12, 65);
+  lv_obj_t *touch_name = lv_label_create(screen);
+  lv_label_set_text_static(touch_name, "Touch");
+  lv_obj_set_pos(touch_name, 12, 65);
+
+  lv_obj_t *touch_coordinate = lv_label_create(screen);
+  lv_label_set_text_static(touch_coordinate, "X: -- Y: --");
+  lv_obj_align(touch_coordinate, LV_ALIGN_TOP_RIGHT, -12, 65);
+  lv_obj_add_event_cb(screen, gui_hardware_test_touch_update, LV_EVENT_PRESSED,
+                      touch_coordinate);
+  lv_obj_add_event_cb(screen, gui_hardware_test_touch_update,
+                      LV_EVENT_PRESSING, touch_coordinate);
+  lv_obj_add_event_cb(screen, gui_hardware_test_touch_update,
+                      LV_EVENT_RELEASED, touch_coordinate);
 
   for (size_t i = 0; i < sizeof(button_pins) / sizeof(button_pins[0]); ++i) {
     int32_t y = 105 + (int32_t)i * 24;
@@ -122,6 +148,7 @@ void gui_hardware_test_create(lv_obj_t *screen, lv_obj_t *home) {
   lv_obj_align(status, LV_ALIGN_TOP_MID, 0, 229);
 
   lv_obj_t *left = lv_button_create(screen);
+  lv_obj_set_event_bubble(left, true);
   lv_obj_set_size(left, 80, 45);
   lv_obj_set_pos(left, 30, 257);
   lv_obj_t *left_label = lv_label_create(left);
@@ -131,6 +158,7 @@ void gui_hardware_test_create(lv_obj_t *screen, lv_obj_t *home) {
                       status);
 
   lv_obj_t *right = lv_button_create(screen);
+  lv_obj_set_event_bubble(right, true);
   lv_obj_set_size(right, 80, 45);
   lv_obj_set_pos(right, 130, 257);
   lv_obj_t *right_label = lv_label_create(right);

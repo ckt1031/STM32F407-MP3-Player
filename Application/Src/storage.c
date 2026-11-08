@@ -177,8 +177,8 @@ static void storage_scan_page(void) {
       storage_scan(storage_add_file, &result, offset, STORAGE_PAGE_SIZE + 1U);
   result.folder_missing = res == FR_NO_PATH || res == FR_NO_FILE;
   result.error = res != FR_OK;
-  storage_state = result.error ? STORAGE_STATE_UNAVAILABLE
-                               : STORAGE_STATE_AVAILABLE;
+  storage_state =
+      result.error ? STORAGE_STATE_UNAVAILABLE : STORAGE_STATE_AVAILABLE;
   if (res == FR_DISK_ERR) {
     /* The generated SD driver can time out without aborting DMA or draining
      * its completion queue. Stop the transfer and do not reuse the volume.
