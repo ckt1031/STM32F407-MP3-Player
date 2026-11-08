@@ -49,6 +49,8 @@ The home screen's Music Player button lists MP3 files in the SD card's `music`
 directory. It loads six tracks at a time when the page opens or the navigation
 arrows are pressed. Long names are shortened on screen. The list does not start
 playback.
+The SD Info page shows the card's filesystem type and total, used, and free
+capacity when opened.
 If an SD read fails during a transfer, restart the device before trying again.
 
 The current firmware initializes the minimp3 decoder but does not yet implement

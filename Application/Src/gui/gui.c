@@ -5,6 +5,7 @@
 #include "gui/pages/gui_hardware_test.h"
 #include "gui/pages/gui_home.h"
 #include "gui/pages/gui_music.h"
+#include "gui/pages/gui_sd_info.h"
 
 #include "cmsis_os2.h"
 #include "gpio/gpio_buttons.h"
@@ -50,12 +51,15 @@ void gui_init(void) {
   lv_obj_t *firmware = lv_obj_create(NULL);
   lv_obj_t *esp32_test = lv_obj_create(NULL);
   lv_obj_t *audio_test = lv_obj_create(NULL);
+  lv_obj_t *sd_info = lv_obj_create(NULL);
   lv_obj_t *music = lv_obj_create(NULL);
-  gui_home_create(home, hardware_test, firmware, esp32_test, audio_test, music);
+  gui_home_create(home, hardware_test, firmware, esp32_test, audio_test,
+                  sd_info, music);
   gui_hardware_test_create(hardware_test, home);
   gui_firmware_create(firmware, home);
   gui_esp32_test_create(esp32_test, home);
   gui_audio_test_create(audio_test, home);
+  gui_sd_info_create(sd_info, home);
   gui_music_create(music, home);
 }
 

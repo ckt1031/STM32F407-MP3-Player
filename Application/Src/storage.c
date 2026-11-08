@@ -35,6 +35,32 @@ void storage_init(void) {
   }
 }
 
+storage_card_info_t storage_card_info(void) {
+  storage_card_info_t info = {0, 0, true, 0U};
+
+  if (disk_failed) {
+    return info;
+  }
+
+  FATFS *fs;
+  DWORD fre_clust;
+  FRESULT res = f_getfree(SDPath, &fre_clust, &fs);
+
+  if (res != FR_OK) {
+    printf("Failed to get SD card free space: %d\r\n", (int)res);
+    return info;
+  }
+
+  /* Calculate total sectors and free sectors */
+  /* Total and free space in KB (assuming 512-byte sectors) */
+  info.total_kb = ((fs->n_fatent - 2) * fs->csize) / 2;
+  info.free_kb = (fre_clust * fs->csize) / 2;
+  info.failed = false;
+  info.fs_type = fs->fs_type;
+
+  return info;
+}
+
 bool storage_request(uint32_t page) {
   requested_page = page;
   return (osThreadFlagsSet(StorageHandle, STORAGE_SCAN_FLAG) & osFlagsError) ==
