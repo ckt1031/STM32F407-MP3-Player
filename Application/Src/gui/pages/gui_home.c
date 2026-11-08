@@ -47,7 +47,7 @@ void gui_home_create(lv_obj_t *screen, lv_obj_t *hardware_test,
   lv_obj_set_size(esp32_button, 220, 40);
   lv_obj_set_pos(esp32_button, 10, 220);
   lv_obj_t *esp32_label = lv_label_create(esp32_button);
-  lv_label_set_text(esp32_label, "ESP32 UART Test");
+  lv_label_set_text(esp32_label, "ESP32 Test");
   lv_obj_center(esp32_label);
   lv_obj_add_event_cb(esp32_button, gui_home_open_page, LV_EVENT_CLICKED,
                       esp32_test);
