@@ -21,4 +21,9 @@
 #define LV_THEME_DEFAULT_TRANSITION_TIME 0
 #define LV_THEME_DEFAULT_GROW 0
 
+/* Display and input-device periods are set in lcd.c. */
+#define LV_USE_LOG 0
+#define LV_USE_ASSERT 0
+#define LV_USE_CANVAS 0
+
 #endif
