@@ -5,9 +5,9 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* Each half holds 2304 stereo frames: 48 ms at 48 kHz. HAL counts 16-bit
- * samples, not bytes or stereo frames. Mono input is duplicated to both
- * channels; stereo input retains its left/right channels.
+/* Each half holds 2304 stereo frames: 48 ms at 48 kHz, 52.2 ms at 44.1 kHz.
+ * HAL counts 16-bit samples, not bytes or stereo frames. Mono input is
+ * duplicated to both channels; stereo input retains its left/right channels.
  */
 #define AUDIO_OUTPUT_HALF_SAMPLES 4608U
 #define AUDIO_OUTPUT_ERROR 2U
@@ -16,8 +16,11 @@
  * publish completed-half indices through a queue created by init. */
 bool audio_output_init(void);
 /* The SRAM buffer remains borrowed until stop succeeds. Fill both halves
- * before start. A failed stop prohibits reuse and any further playback. */
-bool audio_output_start(int16_t samples[2][AUDIO_OUTPUT_HALF_SAMPLES]);
+ * before start and pass the decoded track's sample rate, 44100 or 48000 Hz.
+ * Call only while stopped.
+ * A failed stop prohibits reuse and any further playback. */
+bool audio_output_start(int16_t samples[2][AUDIO_OUTPUT_HALF_SAMPLES],
+                        uint32_t sample_rate);
 bool audio_output_stop(void);
 bool audio_output_pause(bool paused);
 osStatus_t audio_output_wait(uint8_t *half, uint32_t timeout);
