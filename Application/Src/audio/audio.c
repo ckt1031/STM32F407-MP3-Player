@@ -2,7 +2,6 @@
 #include "audio/audio_output.h"
 
 #include "app_tasks.h"
-#include "fatfs.h"
 #include "minimp3.h"
 #include "storage.h"
 #include <stdatomic.h>
@@ -16,8 +15,6 @@
 #define AUDIO_CPU_RAM __attribute__((section(".ccmram"), aligned(8)))
 #endif
 #define AUDIO_INPUT_BYTES 4096U
-#define AUDIO_SECTOR_BYTES 512U
-#define AUDIO_READ_BYTES (4U * AUDIO_SECTOR_BYTES)
 #define AUDIO_SYNC_TAIL_BYTES                                                  \
   1536U /* One maximum standard MP3 frame + header. */
 #define AUDIO_COMMAND_CAPACITY 4U
@@ -26,18 +23,15 @@
 static AUDIO_CPU_RAM mp3dec_t decoder;
 static AUDIO_CPU_RAM uint8_t input[AUDIO_INPUT_BYTES];
 static AUDIO_CPU_RAM int16_t decoded[MINIMP3_MAX_SAMPLES_PER_FRAME];
-/* SDIO and I2S DMA require main SRAM, never CCM. */
-static _Alignas(4) uint8_t sd_read_buffer[AUDIO_READ_BYTES];
+/* I2S DMA requires main SRAM, never CCM. */
 static int16_t output[2][AUDIO_OUTPUT_HALF_SAMPLES];
 static int16_t staged[AUDIO_OUTPUT_HALF_SAMPLES];
-static FIL song;
 static size_t input_size;
 static size_t decoded_position;
 static size_t decoded_frames;
 static uint8_t decoded_channels;
 static bool input_eof;
 static bool half_eof[2];
-static bool file_open;
 static bool output_available = true;
 static uint32_t last_dma_tick;
 static uint32_t sd_read_ticks;
@@ -94,31 +88,18 @@ bool audio_stop(void) {
   return osMessageQueuePut(commands, &command, 0U, 0U) == osOK;
 }
 
-/* Read aligned sectors into SRAM, then copy compressed bytes to CCM. FatFs
- * owns card serialization; storage also serializes timeout/abort cleanup. */
+/* Storage supplies bytes; this module owns the decoder's compressed window. */
 static bool audio_read_input(void) {
-  while (!input_eof && sizeof(input) - input_size >= AUDIO_SECTOR_BYTES) {
-    /* Read whole sectors together instead of starting SDIO DMA once per
-     * sector. The maximum request is four sectors, or 2048 bytes. */
-    size_t read_bytes = sizeof(input) - input_size;
-    if (read_bytes > sizeof(sd_read_buffer)) {
-      read_bytes = sizeof(sd_read_buffer);
-    }
-    read_bytes -= read_bytes % AUDIO_SECTOR_BYTES;
-    UINT read_size = 0U;
-    uint32_t started = osKernelGetTickCount();
-    FRESULT result =
-        storage_file_read(&song, sd_read_buffer, (UINT)read_bytes, &read_size);
-    sd_read_ticks += osKernelGetTickCount() - started;
-    if (result != FR_OK) {
-      printf("Audio: SD read failed (%d)\r\n", (int)result);
-      return false;
-    }
-    memcpy(input + input_size, sd_read_buffer, read_size);
-    input_size += read_size;
-    input_eof = read_size < read_bytes;
+  if (input_eof) {
+    return true;
   }
-  return true;
+  size_t read_size = 0U;
+  uint32_t started = osKernelGetTickCount();
+  bool read_ok = storage_music_read(
+      input + input_size, sizeof(input) - input_size, &read_size, &input_eof);
+  sd_read_ticks += osKernelGetTickCount() - started;
+  input_size += read_size;
+  return read_ok;
 }
 
 /* One frame, EOF, or failure. Consumed metadata/invalid bytes are discarded;
@@ -205,12 +186,8 @@ static void audio_finish(audio_state_t final_state) {
     output_available = false;
     final_state = AUDIO_ERROR;
   }
-  if (file_open) {
-    if (storage_file_close(&song) != FR_OK) {
-      printf("Audio: could not close MP3 file\r\n");
-      final_state = AUDIO_ERROR;
-    }
-    file_open = false;
+  if (!storage_music_close()) {
+    final_state = AUDIO_ERROR;
   }
   atomic_store(&state, final_state);
 }
@@ -221,14 +198,9 @@ static bool audio_start_song(const char *filename) {
     return false;
   }
   atomic_store(&state, AUDIO_LOADING);
-  char path[sizeof SDPath + sizeof "music/" + STORAGE_NAME_SIZE];
-  snprintf(path, sizeof(path), "%smusic/%s", SDPath, filename);
-  FRESULT result = storage_file_open(&song, path);
-  if (result != FR_OK) {
-    printf("Audio: could not open MP3 file (%d)\r\n", (int)result);
+  if (!storage_music_open(filename)) {
     return false;
   }
-  file_open = true;
   memset(&decoder, 0, sizeof(decoder));
   mp3dec_init(&decoder);
   input_size = decoded_position = decoded_frames = 0U;

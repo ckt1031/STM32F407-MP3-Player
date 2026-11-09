@@ -7,6 +7,11 @@
 
 #define STORAGE_SCAN_FLAG (1U << 0)
 #define STORAGE_INFO_FLAG (1U << 1)
+#define STORAGE_SECTOR_BYTES 512U
+#define STORAGE_READ_BYTES (4U * STORAGE_SECTOR_BYTES)
+
+_Static_assert(STORAGE_NAME_SIZE == _MAX_LFN + 1U,
+               "Storage filenames must match the FatFs long-name limit");
 
 typedef enum {
   STORAGE_STATE_UNPROBED,
@@ -17,11 +22,16 @@ typedef enum {
 extern SD_HandleTypeDef hsd;
 
 static storage_result_t result;
-static storage_card_info_t card_info_result = {0, 0, true, 0U};
+static storage_card_info_t card_info_result = {0, 0, true, "Unknown"};
 static storage_state_t storage_state = STORAGE_STATE_UNPROBED;
 static bool card_info_loaded;
 static osMutexId_t filesystem_mutex;
 static uint32_t requested_page;
+/* Only the Audio task uses this stream. SDIO DMA requires aligned main SRAM;
+ * reads are copied into the caller's decoder buffer, which may be in CCM. */
+static FIL music_file;
+static bool music_file_open;
+static _Alignas(4) uint8_t music_read_buffer[STORAGE_READ_BYTES];
 
 /**
  * Check if a filename ends with ".mp3" (case-sensitive).
@@ -61,38 +71,87 @@ static void storage_check_result(FRESULT result) {
   }
 }
 
-FRESULT storage_file_open(FIL *file, const char *path) {
+bool storage_music_open(const char *filename) {
+  char path[sizeof SDPath + sizeof "music/" + STORAGE_NAME_SIZE];
+  snprintf(path, sizeof(path), "%smusic/%s", SDPath, filename);
   if (osMutexAcquire(filesystem_mutex, osWaitForever) != osOK) {
-    return FR_TIMEOUT;
+    return false;
   }
   FRESULT result = storage_state == STORAGE_STATE_UNAVAILABLE
                        ? FR_NOT_READY
-                       : f_open(file, path, FA_READ);
+                       : f_open(&music_file, path, FA_READ);
+  music_file_open = result == FR_OK;
   storage_check_result(result);
   (void)osMutexRelease(filesystem_mutex);
-  return result;
+  if (result != FR_OK) {
+    printf("Storage: could not open music file (%d)\r\n", (int)result);
+  }
+  return music_file_open;
 }
 
-FRESULT storage_file_read(FIL *file, void *buffer, UINT size, UINT *read_size) {
+bool storage_music_read(uint8_t *data, size_t capacity, size_t *read_size,
+                        bool *eof) {
+  *read_size = 0U;
+  *eof = false;
   if (osMutexAcquire(filesystem_mutex, osWaitForever) != osOK) {
-    return FR_TIMEOUT;
+    return false;
   }
-  FRESULT result = storage_state == STORAGE_STATE_UNAVAILABLE
-                       ? FR_NOT_READY
-                       : f_read(file, buffer, size, read_size);
+  FRESULT result =
+      storage_state == STORAGE_STATE_UNAVAILABLE ? FR_NOT_READY : FR_OK;
+  while (result == FR_OK && capacity >= STORAGE_SECTOR_BYTES && !*eof) {
+    size_t request = capacity;
+    if (request > sizeof(music_read_buffer)) {
+      request = sizeof(music_read_buffer);
+    }
+    request -= request % STORAGE_SECTOR_BYTES;
+    UINT received = 0U;
+    /* request is bounded by the 2048-byte buffer before narrowing to UINT. */
+    result = f_read(&music_file, music_read_buffer, (UINT)request, &received);
+    if (result == FR_OK) {
+      memcpy(data + *read_size, music_read_buffer, received);
+      *read_size += received;
+      capacity -= received;
+      *eof = received < request;
+    }
+  }
   storage_check_result(result);
   (void)osMutexRelease(filesystem_mutex);
-  return result;
+  if (result != FR_OK) {
+    printf("Storage: music read failed (%d)\r\n", (int)result);
+  }
+  return result == FR_OK;
 }
 
-FRESULT storage_file_close(FIL *file) {
-  if (osMutexAcquire(filesystem_mutex, osWaitForever) != osOK) {
-    return FR_TIMEOUT;
+bool storage_music_close(void) {
+  if (!music_file_open) {
+    return true;
   }
-  FRESULT result = f_close(file);
+  if (osMutexAcquire(filesystem_mutex, osWaitForever) != osOK) {
+    return false;
+  }
+  FRESULT result = f_close(&music_file);
+  music_file_open = false;
   storage_check_result(result);
   (void)osMutexRelease(filesystem_mutex);
-  return result;
+  if (result != FR_OK) {
+    printf("Storage: could not close music file (%d)\r\n", (int)result);
+  }
+  return result == FR_OK;
+}
+
+static const char *storage_filesystem_name(BYTE type) {
+  switch (type) {
+  case FS_FAT12:
+    return "FAT12";
+  case FS_FAT16:
+    return "FAT16";
+  case FS_FAT32:
+    return "FAT32";
+  case FS_EXFAT:
+    return "exFAT";
+  default:
+    return "Unknown";
+  }
 }
 
 static void storage_read_card_info(void) {
@@ -100,7 +159,7 @@ static void storage_read_card_info(void) {
     return;
   }
 
-  storage_card_info_t info = {0, 0, true, 0U};
+  storage_card_info_t info = {0, 0, true, "Unknown"};
 
   FATFS *fs;
   DWORD fre_clust;
@@ -119,7 +178,7 @@ static void storage_read_card_info(void) {
   info.total_kb = ((fs->n_fatent - 2) * fs->csize) / 2;
   info.free_kb = (fre_clust * fs->csize) / 2;
   info.failed = false;
-  info.fs_type = fs->fs_type;
+  info.filesystem_name = storage_filesystem_name(fs->fs_type);
 
   card_info_result = info;
   card_info_loaded = true;

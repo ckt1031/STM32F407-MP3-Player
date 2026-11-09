@@ -1,13 +1,12 @@
 #ifndef STORAGE_H
 #define STORAGE_H
 
-#include "fatfs.h"
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
 #define STORAGE_PAGE_SIZE 6U
-#define STORAGE_NAME_SIZE (_MAX_LFN + 1U)
+#define STORAGE_NAME_SIZE 256U
 #define STORAGE_READY_FLAG (1U << 5)
 #define STORAGE_INFO_READY_FLAG (1U << 6)
 
@@ -24,17 +23,25 @@ typedef struct {
   uint32_t total_kb;
   uint32_t free_kb;
   bool failed;
-  BYTE fs_type;
+  const char *filesystem_name; /* Static label owned by storage. */
 } storage_card_info_t;
 
 /* Register the filesystem before the UI requests its first scan. */
 bool storage_init(void);
 
-/* Audio task owns its FIL. These operations serialize with library scans and
- * card-error cleanup. Reads must use a word-aligned buffer in main SRAM. */
-FRESULT storage_file_open(FIL *file, const char *path);
-FRESULT storage_file_read(FIL *file, void *buffer, UINT size, UINT *read_size);
-FRESULT storage_file_close(FIL *file);
+/* One music stream, called exclusively by the Audio task. Storage owns the
+ * file and SD DMA buffer. Pass a base filename from the library, close before
+ * opening another, and retain no file handles outside storage.c. */
+bool storage_music_open(const char *filename);
+/* Fill available capacity in whole 512-byte sectors, using requests of up to
+ * four sectors. The final read may be shorter at EOF. The destination is
+ * borrowed only during this call and may be in CCM or unaligned. A capacity
+ * below one sector reads nothing and does not indicate EOF. On failure,
+ * discard any partially returned data and close the stream. */
+bool storage_music_read(uint8_t *data, size_t capacity, size_t *read_size,
+                        bool *eof);
+/* Succeeds when no music file is open. */
+bool storage_music_close(void);
 
 /* The first request determines card availability. Later information requests
  * are ignored after a successful read; all storage requests are ignored after
