@@ -6,8 +6,7 @@ static void gui_home_open_page(lv_event_t *event) {
 
 void gui_home_create(lv_obj_t *screen, lv_obj_t *hardware_test,
                      lv_obj_t *firmware, lv_obj_t *esp32_test,
-                     lv_obj_t *audio_test, lv_obj_t *sd_info, lv_obj_t *music,
-                     lv_obj_t *touch_test) {
+                     lv_obj_t *sd_info, lv_obj_t *music, lv_obj_t *touch_test) {
   lv_obj_set_scroll_dir(screen, LV_DIR_VER);
 
   lv_obj_t *title = lv_label_create(screen);
@@ -20,7 +19,8 @@ void gui_home_create(lv_obj_t *screen, lv_obj_t *hardware_test,
   lv_obj_t *music_label = lv_label_create(music_button);
   lv_label_set_text(music_label, "Music Player");
   lv_obj_center(music_label);
-  lv_obj_add_event_cb(music_button, gui_home_open_page, LV_EVENT_CLICKED, music);
+  lv_obj_add_event_cb(music_button, gui_home_open_page, LV_EVENT_CLICKED,
+                      music);
 
   lv_obj_t *sd_button = lv_button_create(screen);
   lv_obj_set_size(sd_button, 220, 40);
@@ -57,18 +57,9 @@ void gui_home_create(lv_obj_t *screen, lv_obj_t *hardware_test,
   lv_obj_add_event_cb(esp32_button, gui_home_open_page, LV_EVENT_CLICKED,
                       esp32_test);
 
-  lv_obj_t *audio_button = lv_button_create(screen);
-  lv_obj_set_size(audio_button, 220, 40);
-  lv_obj_set_pos(audio_button, 10, 268);
-  lv_obj_t *audio_label = lv_label_create(audio_button);
-  lv_label_set_text(audio_label, "Sine Wave Test");
-  lv_obj_center(audio_label);
-  lv_obj_add_event_cb(audio_button, gui_home_open_page, LV_EVENT_CLICKED,
-                      audio_test);
-
   lv_obj_t *touch_button = lv_button_create(screen);
   lv_obj_set_size(touch_button, 220, 40);
-  lv_obj_set_pos(touch_button, 10, 312);
+  lv_obj_set_pos(touch_button, 10, 268);
   lv_obj_t *touch_label = lv_label_create(touch_button);
   lv_label_set_text_static(touch_label, "Touch Coordinate Test");
   lv_obj_center(touch_label);

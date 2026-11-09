@@ -1,6 +1,10 @@
 #include "gui/pages/gui_music.h"
 
+#include "audio/audio.h"
+#include "gpio/gpio_buttons.h"
+#include "gpio/gpio_rotatary_enc.h"
 #include "storage.h"
+#include <string.h>
 
 #define MUSIC_TRACK_GAP_PX 3
 
@@ -13,6 +17,79 @@ static uint32_t page;
 static uint32_t scan_page;
 static bool scan_pending;
 static bool returning_from_player;
+static lv_obj_t *player_screen;
+static lv_obj_t *player_name;
+static lv_obj_t *player_status;
+static lv_obj_t *play_label;
+static lv_obj_t *volume_slider;
+static lv_obj_t *volume_label;
+static char selected_filename[STORAGE_NAME_SIZE];
+static int32_t encoder_partial_counts;
+static bool command_busy;
+
+static void gui_music_player_update(lv_timer_t *timer) {
+  (void)timer;
+  audio_state_t state = audio_get_state();
+  const char *status;
+  switch (state) {
+  case AUDIO_STOPPED:
+    status = "Stopped";
+    break;
+  case AUDIO_LOADING:
+    status = "Loading...";
+    break;
+  case AUDIO_PLAYING:
+    status = "Playing";
+    break;
+  case AUDIO_PAUSED:
+    status = "Paused";
+    break;
+  case AUDIO_FINISHED:
+    status = "Finished";
+    break;
+  default:
+    status = "Playback error. See console.";
+    break;
+  }
+  lv_label_set_text(player_status,
+                    command_busy ? "Player busy. Try again." : status);
+  lv_label_set_text(play_label, state == AUDIO_PLAYING ? "Pause" : "Play");
+}
+
+static void gui_music_set_volume(int32_t value) {
+  audio_set_volume((uint8_t)value);
+  lv_slider_set_value(volume_slider, value, LV_ANIM_OFF);
+  lv_label_set_text_fmt(volume_label, "Volume: %d%%", (int)value);
+}
+
+static void gui_music_volume_changed(lv_event_t *event) {
+  gui_music_set_volume(lv_slider_get_value(lv_event_get_target(event)));
+}
+
+static void gui_music_toggle_playback(lv_event_t *event) {
+  (void)event;
+  audio_state_t state = audio_get_state();
+  if (state == AUDIO_PLAYING || state == AUDIO_PAUSED) {
+    command_busy = !audio_toggle_pause();
+  } else {
+    command_busy = !audio_play(selected_filename);
+  }
+  gui_music_player_update(NULL);
+}
+
+void gui_music_handle_input(uint32_t flags, int32_t encoder_delta) {
+  if (lv_screen_active() != player_screen) {
+    return;
+  }
+  if ((flags & GPIO_BUTTON_PLAY) != 0U) {
+    gui_music_toggle_playback(NULL);
+  }
+  if ((flags & GPIO_ROTATARY_ENC_FLAG) != 0U) {
+    int32_t value = gpio_rotatary_enc_adjust(audio_get_volume(), encoder_delta,
+                                             &encoder_partial_counts, 0, 100);
+    gui_music_set_volume(value);
+  }
+}
 
 static void gui_music_clear_tracks(void) {
   for (size_t i = 0; i < STORAGE_PAGE_SIZE; ++i) {
@@ -84,8 +161,8 @@ void gui_music_ready(void) {
   if (result->error) {
     lv_obj_set_hidden(track_labels[0], false);
     lv_label_set_text(track_labels[0], result->restart_required
-                                         ? "SD read error. Restart to retry."
-                                         : "Unable to read SD card");
+                                           ? "SD read error. Restart to retry."
+                                           : "Unable to read SD card");
     return;
   }
   if (result->count == 0U) {
@@ -108,67 +185,82 @@ void gui_music_ready(void) {
 }
 
 static void gui_music_player_back(lv_event_t *event) {
-  lv_obj_t *player = lv_event_get_user_data(event);
+  (void)event;
+  /* Do not leave a hidden player running if its stop command was rejected. */
+  command_busy = !audio_stop();
+  if (command_busy) {
+    gui_music_player_update(NULL);
+    return;
+  }
   returning_from_player = true;
   lv_screen_load(music_screen);
-  lv_obj_delete_async(player);
 }
 
 static void gui_music_select(lv_event_t *event) {
   lv_obj_t *track = lv_event_get_target(event);
-  size_t index = 0;
+  size_t index = 0U;
   while (index < STORAGE_PAGE_SIZE && track_labels[index] != track) {
     ++index;
   }
   if (index == STORAGE_PAGE_SIZE) {
     return;
   }
-  lv_obj_t *player = lv_obj_create(NULL);
-  if (player == NULL) {
-    return;
-  }
-  lv_obj_set_scrollable(player, false);
+  strcpy(selected_filename, storage_result()->names[index]);
+  lv_label_set_text(player_name, selected_filename);
+  encoder_partial_counts = 0;
+  gpio_rotatary_enc_snapshot();
+  gui_music_set_volume(audio_get_volume());
+  command_busy = !audio_play(selected_filename);
+  gui_music_player_update(NULL);
+  lv_screen_load(player_screen);
+}
 
-  lv_obj_t *back = lv_button_create(player);
+static void gui_music_player_create(void) {
+  player_screen = lv_obj_create(NULL);
+  lv_obj_set_scrollable(player_screen, false);
+
+  lv_obj_t *back = lv_button_create(player_screen);
   lv_obj_set_size(back, 40, 40);
   lv_obj_set_pos(back, 8, 8);
   lv_obj_t *back_label = lv_label_create(back);
   lv_label_set_text(back_label, LV_SYMBOL_LEFT);
   lv_obj_center(back_label);
-  lv_obj_add_event_cb(back, gui_music_player_back, LV_EVENT_CLICKED, player);
+  lv_obj_add_event_cb(back, gui_music_player_back, LV_EVENT_CLICKED, NULL);
 
-  lv_obj_t *name = lv_label_create(player);
-  lv_obj_set_width(name, 210);
-  lv_label_set_long_mode(name, LV_LABEL_LONG_DOT);
-  lv_obj_set_style_text_align(name, LV_TEXT_ALIGN_CENTER, 0);
-  lv_label_set_text(name, storage_result()->names[index]);
-  lv_obj_align(name, LV_ALIGN_TOP_MID, 0, 85);
+  player_name = lv_label_create(player_screen);
+  lv_obj_set_width(player_name, 210);
+  lv_label_set_long_mode(player_name, LV_LABEL_LONG_DOT);
+  lv_obj_set_style_text_align(player_name, LV_TEXT_ALIGN_CENTER, 0);
+  lv_obj_align(player_name, LV_ALIGN_TOP_MID, 0, 70);
 
-  lv_obj_t *duration = lv_label_create(player);
-  lv_label_set_text(duration, "--:-- / --:--");
-  lv_obj_align(duration, LV_ALIGN_TOP_MID, 0, 135);
+  player_status = lv_label_create(player_screen);
+  lv_obj_set_width(player_status, 220);
+  lv_obj_set_style_text_align(player_status, LV_TEXT_ALIGN_CENTER, 0);
+  lv_obj_align(player_status, LV_ALIGN_TOP_MID, 0, 110);
 
-  lv_obj_t *status = lv_label_create(player);
-  lv_label_set_text(status, "Playback unavailable");
-  lv_obj_align(status, LV_ALIGN_TOP_MID, 0, 165);
+  lv_obj_t *play = lv_button_create(player_screen);
+  lv_obj_set_size(play, 100, 40);
+  lv_obj_align(play, LV_ALIGN_TOP_MID, 0, 150);
+  play_label = lv_label_create(play);
+  lv_label_set_text(play_label, "Play");
+  lv_obj_center(play_label);
+  lv_obj_add_event_cb(play, gui_music_toggle_playback, LV_EVENT_CLICKED, NULL);
 
-  static const char *const labels[] = {LV_SYMBOL_LEFT, "Play", LV_SYMBOL_RIGHT};
-  static const int32_t positions[] = {20, 80, 175};
-  static const int32_t widths[] = {45, 80, 45};
-  for (size_t i = 0; i < 3U; ++i) {
-    lv_obj_t *button = lv_button_create(player);
-    lv_obj_set_size(button, widths[i], 40);
-    lv_obj_set_pos(button, positions[i], 215);
-    lv_obj_t *label = lv_label_create(button);
-    lv_label_set_text(label, labels[i]);
-    lv_obj_center(label);
-    lv_obj_add_state(button, LV_STATE_DISABLED);
-  }
-  lv_screen_load(player);
+  volume_label = lv_label_create(player_screen);
+  lv_obj_align(volume_label, LV_ALIGN_TOP_MID, 0, 215);
+  volume_slider = lv_slider_create(player_screen);
+  lv_obj_set_size(volume_slider, 190, 12);
+  lv_obj_align(volume_slider, LV_ALIGN_TOP_MID, 0, 250);
+  lv_slider_set_range(volume_slider, 0, 100);
+  lv_obj_add_event_cb(volume_slider, gui_music_volume_changed,
+                      LV_EVENT_VALUE_CHANGED, NULL);
+  gui_music_set_volume(audio_get_volume());
+  lv_timer_create(gui_music_player_update, 100U, NULL);
 }
 
 void gui_music_create(lv_obj_t *screen, lv_obj_t *home) {
   music_screen = screen;
+  gui_music_player_create();
   lv_obj_set_scrollable(screen, false);
   lv_obj_t *back = lv_button_create(screen);
   lv_obj_set_size(back, 40, 40);
@@ -203,7 +295,8 @@ void gui_music_create(lv_obj_t *screen, lv_obj_t *home) {
     lv_label_set_long_mode(track_labels[i], LV_LABEL_LONG_DOT);
     lv_obj_set_clickable(track_labels[i], false);
     lv_obj_set_hidden(track_labels[i], true);
-    lv_obj_add_event_cb(track_labels[i], gui_music_select, LV_EVENT_CLICKED, NULL);
+    lv_obj_add_event_cb(track_labels[i], gui_music_select, LV_EVENT_CLICKED,
+                        NULL);
   }
 
   previous_button = lv_button_create(screen);
@@ -212,7 +305,8 @@ void gui_music_create(lv_obj_t *screen, lv_obj_t *home) {
   lv_obj_t *previous_icon = lv_label_create(previous_button);
   lv_label_set_text(previous_icon, LV_SYMBOL_LEFT);
   lv_obj_center(previous_icon);
-  lv_obj_add_event_cb(previous_button, gui_music_previous, LV_EVENT_CLICKED, NULL);
+  lv_obj_add_event_cb(previous_button, gui_music_previous, LV_EVENT_CLICKED,
+                      NULL);
 
   page_label = lv_label_create(screen);
   lv_obj_align(page_label, LV_ALIGN_BOTTOM_MID, 0, -22);
@@ -225,5 +319,6 @@ void gui_music_create(lv_obj_t *screen, lv_obj_t *home) {
   lv_obj_center(next_icon);
   lv_obj_add_event_cb(next_button, gui_music_next, LV_EVENT_CLICKED, NULL);
 
-  lv_obj_add_event_cb(screen, gui_music_enter, LV_EVENT_SCREEN_LOAD_START, NULL);
+  lv_obj_add_event_cb(screen, gui_music_enter, LV_EVENT_SCREEN_LOAD_START,
+                      NULL);
 }

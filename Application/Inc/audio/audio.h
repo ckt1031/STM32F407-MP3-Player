@@ -4,24 +4,30 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* Initialize decoder state before its first use; does not start playback. */
-void audio_init(void);
-
-/* UI task owns the test tone until audio_test_stop() completes. */
-bool audio_test_start(void);
-void audio_test_stop(void);
-/* Set the test tone's linear volume from 0 to 100 percent. */
-bool audio_test_set_volume(uint8_t volume);
+#define AUDIO_DEFAULT_VOLUME 50U
 
 typedef enum {
-  AUDIO_TEST_SINE_FIXED,
-  AUDIO_TEST_SINE_SWEEP,
-  AUDIO_TEST_SINE_SWEEP_300_1200,
-  AUDIO_TEST_SINE_SWEEP_500_5000,
-} audio_test_source_t;
+  AUDIO_STOPPED,
+  AUDIO_LOADING,
+  AUDIO_PLAYING,
+  AUDIO_PAUSED,
+  AUDIO_FINISHED,
+  AUDIO_ERROR,
+} audio_state_t;
 
-bool audio_test_set_source(audio_test_source_t source);
-/* Playback speed in quarters: 3, 4, or 5 (0.75x, 1x, 1.25x). */
-bool audio_test_set_speed(uint8_t speed);
+/* Create the command queue before starting application tasks. */
+bool audio_init(void);
+/* Owns the file, decoder and I2S output; runs only in the Audio task. */
+void audio_run(void);
+
+/* UI-task commands. Names are copied into a bounded queue, so callers retain
+ * ownership. A full queue returns false; the UI must report busy. */
+bool audio_play(const char *filename);
+bool audio_toggle_pause(void);
+bool audio_stop(void);
+/* Linear PCM amplitude, 0..100 percent; applies to newly prepared audio. */
+void audio_set_volume(uint8_t volume);
+uint8_t audio_get_volume(void);
+audio_state_t audio_get_state(void);
 
 #endif

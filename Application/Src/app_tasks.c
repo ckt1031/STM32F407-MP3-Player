@@ -1,4 +1,5 @@
 #include "app_tasks.h"
+#include "audio/audio.h"
 
 #include "ble/ble_link.h"
 #include "console.h"
@@ -21,7 +22,6 @@ static void app_ui_task(void *argument) {
   }
 
   gui_init();
-  storage_init();
 
   for (;;) {
     gui_loop();
@@ -35,13 +35,11 @@ static void app_storage_task(void *argument) {
 
 static void app_audio_task(void *argument) {
   (void)argument;
-  for (;;) {
-    osDelay(1);
-  }
+  audio_run();
 }
 
 void app_tasks_start(void) {
-  if (!console_init()) {
+  if (!console_init() || !storage_init() || !audio_init()) {
     Error_Handler();
   }
 
