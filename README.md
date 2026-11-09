@@ -43,6 +43,20 @@ reference. Use STM32CubeProgrammer in SWD mode to flash
 `build/Debug/ELEC3300-Project.elf`, then reset the board. Use the `Release`
 preset for release builds. ELF, HEX, and BIN outputs are in `build/<preset>/`.
 
+## Touchscreen coordinate test
+
+This build boots into **Touch Coordinate Test**. It shows raw and median-filtered
+controller readings, pixel X/Y, pressed/released status, and touch IRQ state.
+Each axis discards one settling conversion, then takes the median of five.
+X increases with raw X; Y is inverted to match the mounted panel. Calibration
+limits remain 200–3900. Direction and filtering apply to all screens; the red
+dot exists only on the test screen. The dot stays after release and moves on
+the next touch; resetting clears it.
+
+**Home** returns to main's menu. Scroll down to **Touch Coordinate Test** to
+reopen it. Main's music browser, hardware test, firmware info, ESP32 UART test,
+and sine wave test are retained. MP3 playback remains unimplemented in main.
+
 ## Music Preparation
 
 The home screen's Music Player button lists MP3 files in the SD card's `music`

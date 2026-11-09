@@ -33,6 +33,7 @@
 #define TOUCH_Y_MAX 3900U
 #define TOUCH_CMD_X 0xD0U
 #define TOUCH_CMD_Y 0x90U
+#define TOUCH_SAMPLE_COUNT 5U
 
 /* RGB565 = 5 red + 6 green + 5 blue bits: 2 bytes per pixel.
  * Two 10-row strips use 9,600 bytes. A full frame would need 153,600.
@@ -48,6 +49,7 @@ _Alignas(LV_DRAW_BUF_ALIGN) static uint8_t
 static osSemaphoreId_t lcd_dma_done;
 static bool lcd_dma_pending;
 static _Atomic HAL_StatusTypeDef lcd_dma_status;
+static lcd_touch_sample_t touch_sample;
 
 _Static_assert(__atomic_always_lock_free(sizeof(lcd_dma_status), 0),
                "LCD DMA status must be lock-free in the interrupt handler");
@@ -150,7 +152,33 @@ static uint16_t touch_read_axis(uint8_t command) {
   return (uint16_t)((((uint16_t)rx[1] << 8) | rx[2]) >> 3);
 }
 
-// Clamp the raw reading to the calibration range, then map it to pixels.
+/* Reject up to two outliers in each five-conversion batch. */
+static uint16_t touch_median(uint16_t samples[TOUCH_SAMPLE_COUNT]) {
+  for (size_t i = 1; i < TOUCH_SAMPLE_COUNT; ++i) {
+    uint16_t value = samples[i];
+    size_t j = i;
+    while (j > 0 && samples[j - 1] > value) {
+      samples[j] = samples[j - 1];
+      --j;
+    }
+    samples[j] = value;
+  }
+  return samples[TOUCH_SAMPLE_COUNT / 2U];
+}
+
+static uint16_t touch_read_filtered_axis(uint8_t command, uint16_t *raw) {
+  uint16_t samples[TOUCH_SAMPLE_COUNT];
+  /* Discard the first conversion after each axis switch for settling. */
+  (void)touch_read_axis(command);
+  for (size_t i = 0; i < TOUCH_SAMPLE_COUNT; ++i) {
+    samples[i] = touch_read_axis(command);
+  }
+  /* Retain an unfiltered conversion for the diagnostic screen. */
+  *raw = samples[TOUCH_SAMPLE_COUNT - 1U];
+  return touch_median(samples);
+}
+
+// Clamp the filtered reading to the calibration range, then map it to pixels.
 static int32_t touch_scale(uint16_t raw, uint16_t min, uint16_t max,
                            int32_t pixels) {
   if (raw < min)
@@ -163,7 +191,10 @@ static int32_t touch_scale(uint16_t raw, uint16_t min, uint16_t max,
 static void touch_read(lv_indev_t *indev, lv_indev_data_t *data) {
   (void)indev;
   data->state = LV_INDEV_STATE_RELEASED;
-  if (HAL_GPIO_ReadPin(TOUCH_IRQ_GPIO_Port, TOUCH_IRQ_Pin) == GPIO_PIN_SET) {
+  touch_sample.pressed = false;
+  touch_sample.irq_active =
+      HAL_GPIO_ReadPin(TOUCH_IRQ_GPIO_Port, TOUCH_IRQ_Pin) == GPIO_PIN_RESET;
+  if (!touch_sample.irq_active) {
     return;
   }
 
@@ -171,19 +202,29 @@ static void touch_read(lv_indev_t *indev, lv_indev_data_t *data) {
   uint32_t lcd_prescaler = hspi1.Init.BaudRatePrescaler;
   lcd_spi_set_prescaler(TOUCH_SPI_PRESCALER);
   HAL_GPIO_WritePin(TOUCH_CS_GPIO_Port, TOUCH_CS_Pin, GPIO_PIN_RESET);
-  /* Discard the first conversion after each axis switch for settling. */
-  (void)touch_read_axis(TOUCH_CMD_X);
-  uint16_t x = touch_read_axis(TOUCH_CMD_X);
-  (void)touch_read_axis(TOUCH_CMD_Y);
-  uint16_t y = touch_read_axis(TOUCH_CMD_Y);
+  uint16_t x = touch_read_filtered_axis(TOUCH_CMD_X, &touch_sample.raw_x);
+  uint16_t y = touch_read_filtered_axis(TOUCH_CMD_Y, &touch_sample.raw_y);
   HAL_GPIO_WritePin(TOUCH_CS_GPIO_Port, TOUCH_CS_Pin, GPIO_PIN_SET);
   lcd_spi_set_prescaler(lcd_prescaler);
-  if (HAL_GPIO_ReadPin(TOUCH_IRQ_GPIO_Port, TOUCH_IRQ_Pin) == GPIO_PIN_RESET) {
-    data->point.x =
-        LCD_H_RES - 1 - touch_scale(x, TOUCH_X_MIN, TOUCH_X_MAX, LCD_H_RES);
-    data->point.y = touch_scale(y, TOUCH_Y_MIN, TOUCH_Y_MAX, LCD_V_RES);
+  touch_sample.filtered_x = x;
+  touch_sample.filtered_y = y;
+  touch_sample.sampled = true;
+  touch_sample.irq_active =
+      HAL_GPIO_ReadPin(TOUCH_IRQ_GPIO_Port, TOUCH_IRQ_Pin) == GPIO_PIN_RESET;
+  if (touch_sample.irq_active) {
+    /* Match the mounted panel: X increases rightward, Y downward. */
+    data->point.x = touch_scale(x, TOUCH_X_MIN, TOUCH_X_MAX, LCD_H_RES);
+    data->point.y =
+        LCD_V_RES - 1 - touch_scale(y, TOUCH_Y_MIN, TOUCH_Y_MAX, LCD_V_RES);
     data->state = LV_INDEV_STATE_PRESSED;
+    touch_sample.x = data->point.x;
+    touch_sample.y = data->point.y;
+    touch_sample.pressed = true;
   }
+}
+
+lcd_touch_sample_t lcd_touch_get_sample(void) {
+  return touch_sample;
 }
 
 // LVGL calls this for settings such as the destination row/column range.
