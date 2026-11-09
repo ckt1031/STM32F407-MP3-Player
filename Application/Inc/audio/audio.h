@@ -5,6 +5,8 @@
 #include <stdint.h>
 
 #define AUDIO_DEFAULT_VOLUME 50U
+#define AUDIO_EQ_GAIN_MIN_DB (-12)
+#define AUDIO_EQ_GAIN_MAX_DB 12
 
 typedef enum {
   AUDIO_SPEED_0_75X,
@@ -12,6 +14,19 @@ typedef enum {
   AUDIO_SPEED_1_25X,
   AUDIO_SPEED_COUNT,
 } audio_speed_t;
+
+typedef enum {
+  AUDIO_FILTER_BYPASS,
+  AUDIO_FILTER_LOW_PASS,
+  AUDIO_FILTER_HIGH_PASS,
+  AUDIO_FILTER_COUNT,
+} audio_filter_t;
+
+typedef struct {
+  int8_t bass;
+  int8_t mid;
+  int8_t treble;
+} audio_eq_t;
 
 typedef enum {
   AUDIO_STOPPED,
@@ -40,6 +55,12 @@ uint8_t audio_get_volume(void);
  * tracks. Linear interpolation changes pitch as well as duration. */
 void audio_set_speed(audio_speed_t speed);
 audio_speed_t audio_get_speed(void);
+/* Applies to newly prepared audio. Invalid filter values are ignored. */
+void audio_set_filter(audio_filter_t filter);
+audio_filter_t audio_get_filter(void);
+/* Each gain is -12..+12 dB. Invalid settings are ignored and return false. */
+bool audio_set_eq(audio_eq_t equalizer);
+audio_eq_t audio_get_eq(void);
 audio_state_t audio_get_state(void);
 
 #endif

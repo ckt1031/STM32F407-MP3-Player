@@ -73,6 +73,12 @@ changes pitch; 0.75x expands the stream with interpolated samples and 1.25x
 compresses it.
 Changes apply to newly prepared DMA halves.
 
+The player screen's **Filter** button cycles bypass, 4 kHz low-pass, and 200 Hz
+high-pass modes. **EQ** opens bass, mid, and treble sliders from -12 to +12 dB,
+with **Reset flat** clearing all three bands. Filter and EQ settings remain
+active between tracks and also apply to newly prepared DMA halves. Large boosts
+can clip the 16-bit PCM output.
+
 The player accepts 44.1 and 48 kHz mono and stereo. Mono samples are
 duplicated into both 16-bit I2S channels; stereo preserves the original
 left/right channels. The I2S rate is selected for each track before starting
