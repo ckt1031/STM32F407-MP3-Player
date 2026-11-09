@@ -1,6 +1,7 @@
 #include "audio/audio.h"
 #include "audio/audio_output.h"
 
+#include "app_tasks.h"
 #include "fatfs.h"
 #include "minimp3.h"
 #include "storage.h"
@@ -16,6 +17,7 @@
 #endif
 #define AUDIO_INPUT_BYTES 4096U
 #define AUDIO_SECTOR_BYTES 512U
+#define AUDIO_READ_BYTES (4U * AUDIO_SECTOR_BYTES)
 #define AUDIO_SYNC_TAIL_BYTES                                                  \
   1536U /* One maximum standard MP3 frame + header. */
 #define AUDIO_COMMAND_CAPACITY 4U
@@ -25,7 +27,7 @@ static AUDIO_CPU_RAM mp3dec_t decoder;
 static AUDIO_CPU_RAM uint8_t input[AUDIO_INPUT_BYTES];
 static AUDIO_CPU_RAM int16_t decoded[MINIMP3_MAX_SAMPLES_PER_FRAME];
 /* SDIO and I2S DMA require main SRAM, never CCM. */
-static _Alignas(4) uint8_t sd_sector[AUDIO_SECTOR_BYTES];
+static _Alignas(4) uint8_t sd_read_buffer[AUDIO_READ_BYTES];
 static int16_t output[2][AUDIO_OUTPUT_HALF_SAMPLES];
 static int16_t staged[AUDIO_OUTPUT_HALF_SAMPLES];
 static FIL song;
@@ -38,6 +40,8 @@ static bool half_eof[2];
 static bool file_open;
 static bool output_available = true;
 static uint32_t last_dma_tick;
+static uint32_t sd_read_ticks;
+static uint32_t decode_ticks;
 
 static atomic_int state = AUDIO_STOPPED;
 static atomic_uint volume = AUDIO_DEFAULT_VOLUME;
@@ -93,15 +97,26 @@ bool audio_stop(void) {
 /* Read aligned sectors into SRAM, then copy compressed bytes to CCM. FatFs
  * owns card serialization; storage also serializes timeout/abort cleanup. */
 static bool audio_read_input(void) {
-  while (!input_eof && sizeof(input) - input_size >= sizeof(sd_sector)) {
+  while (!input_eof && sizeof(input) - input_size >= AUDIO_SECTOR_BYTES) {
+    /* Read whole sectors together instead of starting SDIO DMA once per
+     * sector. The maximum request is four sectors, or 2048 bytes. */
+    size_t read_bytes = sizeof(input) - input_size;
+    if (read_bytes > sizeof(sd_read_buffer)) {
+      read_bytes = sizeof(sd_read_buffer);
+    }
+    read_bytes -= read_bytes % AUDIO_SECTOR_BYTES;
     UINT read_size = 0U;
-    if (storage_file_read(&song, sd_sector, sizeof(sd_sector), &read_size) !=
-        FR_OK) {
+    uint32_t started = osKernelGetTickCount();
+    FRESULT result =
+        storage_file_read(&song, sd_read_buffer, (UINT)read_bytes, &read_size);
+    sd_read_ticks += osKernelGetTickCount() - started;
+    if (result != FR_OK) {
+      printf("Audio: SD read failed (%d)\r\n", (int)result);
       return false;
     }
-    memcpy(input + input_size, sd_sector, read_size);
+    memcpy(input + input_size, sd_read_buffer, read_size);
     input_size += read_size;
-    input_eof = read_size < sizeof(sd_sector);
+    input_eof = read_size < read_bytes;
   }
   return true;
 }
@@ -117,9 +132,14 @@ static int audio_decode_frame(void) {
       return 0;
     }
     mp3dec_frame_info_t info = {0};
+    uint32_t started = osKernelGetTickCount();
     int frames =
         mp3dec_decode_frame(&decoder, input, (int)input_size, decoded, &info);
+    decode_ticks += osKernelGetTickCount() - started;
     if (info.frame_bytes <= 0) {
+      if (!input_eof) {
+        printf("Audio: decoder could not advance through MP3 data\r\n");
+      }
       return input_eof ? 0 : -1;
     }
     size_t consumed = (size_t)info.frame_bytes;
@@ -151,6 +171,8 @@ static int audio_decode_frame(void) {
  * regardless of the input channel count. Volume scales both signed samples. */
 static bool audio_fill_half(int16_t *samples, bool *last) {
   *last = false;
+  sd_read_ticks = 0U;
+  decode_ticks = 0U;
   uint32_t gain = atomic_load(&volume);
   for (size_t i = 0U; i < AUDIO_OUTPUT_HALF_SAMPLES; i += 2U) {
     if (decoded_position == decoded_frames) {
@@ -273,10 +295,24 @@ void audio_run(void) {
       audio_finish(AUDIO_FINISHED);
     } else {
       bool last;
-      if (!audio_fill_half(staged, &last) ||
-          !audio_output_refill(half, staged)) {
-        printf("Audio: SD/decode failure or DMA refill deadline missed\r\n");
+      audio_output_refill_status_t refill_status = {0};
+      uint32_t started = osKernelGetTickCount();
+      if (!audio_fill_half(staged, &last)) {
         audio_finish(AUDIO_ERROR);
+      } else if (!audio_output_refill(half, staged, &refill_status)) {
+        uint32_t refill_ticks = osKernelGetTickCount() - started;
+        audio_finish(AUDIO_ERROR);
+        /* One compact message after stopping: the console may drop writes
+         * while a previous asynchronous USB/UART write is still in flight.
+         * CMSIS stack high-water marks below are in bytes, not stack words. */
+        printf("Audio: refill missed: total=%lu SD=%lu decode=%lu ticks; "
+               "DMA=%lu q=%lu; stack UI=%lu Audio=%lu B\r\n",
+               (unsigned long)refill_ticks, (unsigned long)sd_read_ticks,
+               (unsigned long)decode_ticks,
+               (unsigned long)refill_status.remaining_samples,
+               (unsigned long)refill_status.queued_halves,
+               (unsigned long)osThreadGetStackSpace(UserInterfaceHandle),
+               (unsigned long)osThreadGetStackSpace(osThreadGetId()));
       } else {
         half_eof[half] = last;
       }

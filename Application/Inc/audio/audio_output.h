@@ -21,8 +21,15 @@ bool audio_output_start(int16_t samples[2][AUDIO_OUTPUT_HALF_SAMPLES]);
 bool audio_output_stop(void);
 bool audio_output_pause(bool paused);
 osStatus_t audio_output_wait(uint8_t *half, uint32_t timeout);
+typedef struct {
+  uint32_t remaining_samples;
+  uint32_t queued_halves;
+} audio_output_refill_status_t;
+
 /* Copy staged PCM only into the inactive half, with a bounded copy margin.
+ * Capture the DMA position and pending events for task-context diagnostics.
  * Returns false on a missed deadline; the caller must stop playback. */
-bool audio_output_refill(uint8_t half, const int16_t *samples);
+bool audio_output_refill(uint8_t half, const int16_t *samples,
+                         audio_output_refill_status_t *status);
 
 #endif

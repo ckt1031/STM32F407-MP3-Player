@@ -26,6 +26,7 @@ static lv_obj_t *volume_label;
 static char selected_filename[STORAGE_NAME_SIZE];
 static int32_t encoder_partial_counts;
 static bool command_busy;
+static int32_t displayed_volume = -1;
 
 static void gui_music_player_update(lv_timer_t *timer) {
   (void)timer;
@@ -51,15 +52,26 @@ static void gui_music_player_update(lv_timer_t *timer) {
     status = "Playback error. See console.";
     break;
   }
-  lv_label_set_text(player_status,
-                    command_busy ? "Player busy. Try again." : status);
-  lv_label_set_text(play_label, state == AUDIO_PLAYING ? "Pause" : "Play");
+  if (command_busy) {
+    status = "Player busy. Try again.";
+  }
+  if (strcmp(lv_label_get_text(player_status), status) != 0) {
+    lv_label_set_text_static(player_status, status);
+  }
+  const char *play_text = state == AUDIO_PLAYING ? "Pause" : "Play";
+  if (strcmp(lv_label_get_text(play_label), play_text) != 0) {
+    lv_label_set_text_static(play_label, play_text);
+  }
 }
 
 static void gui_music_set_volume(int32_t value) {
+  if (value == displayed_volume) {
+    return;
+  }
   audio_set_volume((uint8_t)value);
   lv_slider_set_value(volume_slider, value, LV_ANIM_OFF);
   lv_label_set_text_fmt(volume_label, "Volume: %d%%", (int)value);
+  displayed_volume = value;
 }
 
 static void gui_music_volume_changed(lv_event_t *event) {
