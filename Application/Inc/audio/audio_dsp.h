@@ -6,8 +6,23 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* Four direct-form II transposed biquads run in stereo: the selected filter
- * followed by the bass, mid, and treble EQ bands. */
+/* Coefficient design follows Robert Bristow-Johnson's "Audio EQ Cookbook":
+ * https://www.w3.org/TR/audio-eq-cookbook/
+ * The direct-form II transposed structure and state recurrence follow
+ * Julius O. Smith III, "Introduction to Digital Filters with Audio
+ * Applications":
+ * https://ccrma.stanford.edu/~jos/filters/
+ *
+ * Four biquads run in stereo: the selected filter followed by the bass, mid,
+ * and treble EQ bands. Coefficients are normalized by a0 before storage.
+ * For each channel, one stage computes:
+ *
+ *   y[n]  = b0*x[n] + z1[n-1]
+ *   z1[n] = b1*x[n] - a1*y[n] + z2[n-1]
+ *   z2[n] = b2*x[n] - a2*y[n]
+ *
+ * The z1/z2 history is retained across decoder frames and DMA halves.
+ */
 typedef struct {
   float b0;
   float b1;
@@ -20,9 +35,11 @@ typedef struct {
 
 typedef struct {
   audio_dsp_biquad_t stage[4];
+  /* Coefficients are computed for 44100 or 48000 Hz. */
   uint32_t sample_rate;
   audio_filter_t filter;
   audio_eq_t equalizer;
+  /* False after reset until coefficients have been computed for a rate. */
   bool configured;
 } audio_dsp_t;
 
