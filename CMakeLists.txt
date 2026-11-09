@@ -83,9 +83,11 @@ file(GLOB APPLICATION_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/Application/Src/gui/*.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/Application/Src/gui/pages/*.c"
 )
-# MP3 synthesis must run in real time in Debug as well as Release. Keep the
-# streaming/control code debuggable; optimize only the decoder translation unit.
-set_source_files_properties(Application/Src/audio/minimp3.c
+# MP3 synthesis and per-sample PCM conversion must run in real time in Debug as
+# well as Release. Keep the streaming/control code debuggable.
+set_source_files_properties(
+    Application/Src/audio/minimp3.c
+    Application/Src/audio/audio_postprocess.c
     PROPERTIES COMPILE_OPTIONS "-O3")
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE ${APPLICATION_SOURCES})
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE

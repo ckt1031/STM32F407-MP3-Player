@@ -66,6 +66,13 @@ set linear volume from 0 to 100%, starting at 50%. Volume affects both speaker
 and headphone outputs. The back arrow stops playback and returns to the list.
 The sine-wave test has been removed to free memory for streaming.
 
+Use the physical **Speed** button or the on-screen **Speed** button to cycle
+through 0.75x, 1.0x, and 1.25x playback. The setting remains active between
+tracks. PCM is resampled with linear interpolation, so changing speed also
+changes pitch; 0.75x expands the stream with interpolated samples and 1.25x
+compresses it.
+Changes apply to newly prepared DMA halves.
+
 The player accepts 44.1 and 48 kHz mono and stereo. Mono samples are
 duplicated into both 16-bit I2S channels; stereo preserves the original
 left/right channels. The I2S rate is selected for each track before starting
