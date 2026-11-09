@@ -13,31 +13,14 @@ static lv_obj_t *used_value;
 static lv_obj_t *fs_type_value;
 static lv_obj_t *status_label;
 
-static const char *gui_sd_info_fs_name(BYTE fs_type) {
-  switch (fs_type) {
-  case FS_FAT12:
-    return "FAT12";
-  case FS_FAT16:
-    return "FAT16";
-  case FS_FAT32:
-    return "FAT32";
-  case FS_EXFAT:
-    return "exFAT";
-  default:
-    return "Unknown";
-  }
-}
-
 static void gui_sd_info_format_size(char *text, size_t size, uint32_t kb) {
   if (kb >= SD_INFO_KB_PER_GB) {
     uint32_t whole = kb / SD_INFO_KB_PER_GB;
-    uint32_t hundredths =
-        ((kb % SD_INFO_KB_PER_GB) * 100U) / SD_INFO_KB_PER_GB;
+    uint32_t hundredths = ((kb % SD_INFO_KB_PER_GB) * 100U) / SD_INFO_KB_PER_GB;
     snprintf(text, size, "%lu.%02lu GB", (unsigned long)whole,
              (unsigned long)hundredths);
   } else {
-    snprintf(text, size, "%lu MB",
-             (unsigned long)(kb / SD_INFO_KB_PER_MB));
+    snprintf(text, size, "%lu MB", (unsigned long)(kb / SD_INFO_KB_PER_MB));
   }
 }
 
@@ -56,7 +39,7 @@ static void gui_sd_info_update(void) {
     return;
   }
 
-  lv_label_set_text(fs_type_value, gui_sd_info_fs_name(info->fs_type));
+  lv_label_set_text(fs_type_value, info->filesystem_name);
   char text[24];
   gui_sd_info_format_size(text, sizeof text, info->total_kb);
   lv_label_set_text(total_value, text);
@@ -102,7 +85,8 @@ void gui_sd_info_create(lv_obj_t *screen, lv_obj_t *home) {
   lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 20);
 
   static const char *const names[] = {"File system", "Total", "Free", "Used"};
-  lv_obj_t **values[] = {&fs_type_value, &total_value, &free_value, &used_value};
+  lv_obj_t **values[] = {&fs_type_value, &total_value, &free_value,
+                         &used_value};
   for (size_t i = 0; i < sizeof(values) / sizeof(values[0]); ++i) {
     int32_t y = 65 + (int32_t)i * 36;
 

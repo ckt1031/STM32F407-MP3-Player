@@ -17,7 +17,8 @@ typedef enum {
 
 /* Create the command queue before starting application tasks. */
 bool audio_init(void);
-/* Owns the file, decoder and I2S output; runs only in the Audio task. */
+/* Owns decoding and I2S output and calls storage's music-stream API.
+ * Runs only in the Audio task. */
 void audio_run(void);
 
 /* UI-task commands. Names are copied into a bounded queue, so callers retain
