@@ -73,7 +73,7 @@ void gui_sd_info_ready(void) {
 void gui_sd_info_create(lv_obj_t *screen, lv_obj_t *home) {
   sd_info_screen = screen;
   lv_obj_t *back = lv_button_create(screen);
-  lv_obj_set_size(back, 40, 40);
+  lv_obj_set_size(back, 52, 44);
   lv_obj_set_pos(back, 8, 8);
   lv_obj_t *back_label = lv_label_create(back);
   lv_label_set_text(back_label, LV_SYMBOL_LEFT);
@@ -82,7 +82,7 @@ void gui_sd_info_create(lv_obj_t *screen, lv_obj_t *home) {
 
   lv_obj_t *title = lv_label_create(screen);
   lv_label_set_text(title, "SD Info");
-  lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 20);
+  lv_obj_align(title, LV_ALIGN_TOP_RIGHT, -12, 20);
 
   static const char *const names[] = {"File system", "Total", "Free", "Used"};
   lv_obj_t **values[] = {&fs_type_value, &total_value, &free_value,

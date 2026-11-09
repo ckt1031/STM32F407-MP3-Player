@@ -6,7 +6,7 @@
 #include "storage.h"
 #include <string.h>
 
-#define MUSIC_TRACK_GAP_PX 3
+#define MUSIC_TRACK_GAP_PX 6
 
 static lv_obj_t *music_screen;
 static lv_obj_t *track_labels[STORAGE_PAGE_SIZE];
@@ -577,7 +577,7 @@ void gui_music_create(lv_obj_t *screen, lv_obj_t *home) {
   gui_music_equalizer_create();
   lv_obj_set_scrollable(screen, false);
   lv_obj_t *back = lv_button_create(screen);
-  lv_obj_set_size(back, 40, 40);
+  lv_obj_set_size(back, 52, 44);
   lv_obj_set_pos(back, 8, 8);
   lv_obj_t *back_label = lv_label_create(back);
   lv_label_set_text(back_label, LV_SYMBOL_LEFT);
@@ -586,7 +586,7 @@ void gui_music_create(lv_obj_t *screen, lv_obj_t *home) {
 
   lv_obj_t *title = lv_label_create(screen);
   lv_label_set_text(title, "Music Player");
-  lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 20);
+  lv_obj_align(title, LV_ALIGN_TOP_RIGHT, -12, 20);
 
   lv_obj_t *track_list = lv_obj_create(screen);
   lv_obj_remove_style_all(track_list);
@@ -599,12 +599,16 @@ void gui_music_create(lv_obj_t *screen, lv_obj_t *home) {
   for (size_t i = 0; i < STORAGE_PAGE_SIZE; ++i) {
     track_labels[i] = lv_label_create(track_list);
     lv_obj_set_width(track_labels[i], 216);
-    lv_obj_set_height(track_labels[i], 30);
+    lv_obj_set_height(track_labels[i], 45);
     lv_obj_set_style_pad_all(track_labels[i], 6, 0);
+    lv_obj_set_style_pad_top(track_labels[i], 13, 0);
     lv_obj_set_style_radius(track_labels[i], 4, 0);
     lv_obj_set_style_bg_color(track_labels[i],
                               lv_palette_darken(LV_PALETTE_GREY, 3), 0);
     lv_obj_set_style_bg_opa(track_labels[i], LV_OPA_TRANSP, 0);
+    lv_obj_set_style_bg_color(track_labels[i],
+                              lv_palette_main(LV_PALETTE_GREY),
+                              LV_STATE_PRESSED);
     lv_obj_set_style_text_color(track_labels[i], lv_color_black(), 0);
     lv_label_set_long_mode(track_labels[i], LV_LABEL_LONG_DOT);
     lv_obj_set_scrollable(track_labels[i], false);
@@ -615,8 +619,8 @@ void gui_music_create(lv_obj_t *screen, lv_obj_t *home) {
   }
 
   previous_button = lv_button_create(screen);
-  lv_obj_set_size(previous_button, 45, 40);
-  lv_obj_set_pos(previous_button, 20, 270);
+  lv_obj_set_size(previous_button, 64, 48);
+  lv_obj_set_pos(previous_button, 12, 264);
   lv_obj_t *previous_icon = lv_label_create(previous_button);
   lv_label_set_text(previous_icon, LV_SYMBOL_LEFT);
   lv_obj_center(previous_icon);
@@ -624,11 +628,11 @@ void gui_music_create(lv_obj_t *screen, lv_obj_t *home) {
                       NULL);
 
   page_label = lv_label_create(screen);
-  lv_obj_align(page_label, LV_ALIGN_BOTTOM_MID, 0, -22);
+  lv_obj_align(page_label, LV_ALIGN_BOTTOM_MID, 0, -24);
 
   next_button = lv_button_create(screen);
-  lv_obj_set_size(next_button, 45, 40);
-  lv_obj_set_pos(next_button, 175, 270);
+  lv_obj_set_size(next_button, 64, 48);
+  lv_obj_set_pos(next_button, 164, 264);
   lv_obj_t *next_icon = lv_label_create(next_button);
   lv_label_set_text(next_icon, LV_SYMBOL_RIGHT);
   lv_obj_center(next_icon);
