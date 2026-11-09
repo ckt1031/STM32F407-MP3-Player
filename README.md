@@ -43,6 +43,16 @@ reference. Use STM32CubeProgrammer in SWD mode to flash
 `build/Debug/ELEC3300-Project.elf`, then reset the board. Use the `Release`
 preset for release builds. ELF, HEX, and BIN outputs are in `build/<preset>/`.
 
+## Touchscreen coordinate test
+
+Scroll down on the home screen and open **Touch Coordinate Test**. The page shows
+raw and median-filtered controller readings, pixel X/Y, pressed/released status,
+and touch IRQ state. Each axis discards one settling conversion, then takes the
+median of five. The red dot exists only on the test screen and stays at the last
+touch position after release.
+
+The back arrow returns to the main menu.
+
 ## Music Preparation
 
 The home screen's Music Player button lists MP3 files in the SD card's `music`
