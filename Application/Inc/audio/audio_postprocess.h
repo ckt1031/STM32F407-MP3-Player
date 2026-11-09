@@ -2,6 +2,7 @@
 #define AUDIO_POSTPROCESS_H
 
 #include "audio/audio.h"
+#include "audio/audio_dsp.h"
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -17,10 +18,15 @@ typedef struct {
   int16_t last[2];
   int16_t boundary[2];
   bool has_boundary;
+  audio_dsp_t dsp;
 } audio_postprocess_t;
 
 /* Call while stopped, before preparing the first output half. */
 void audio_postprocess_reset(audio_postprocess_t *process);
+/* Configure the filter/EQ cascade for this track's sample rate. */
+void audio_postprocess_configure(audio_postprocess_t *process,
+                                 uint32_t sample_rate, audio_filter_t filter,
+                                 audio_eq_t equalizer);
 /* Call after decoding a frame, once the previous frame has been exhausted.
  * The previous frame's last sample was copied when it started, so its decoder
  * buffer may be overwritten before this call. */

@@ -28,6 +28,13 @@ void audio_postprocess_reset(audio_postprocess_t *process) {
   process->boundary[0] = 0;
   process->boundary[1] = 0;
   process->has_boundary = false;
+  audio_dsp_reset(&process->dsp);
+}
+
+void audio_postprocess_configure(audio_postprocess_t *process,
+                                 uint32_t sample_rate, audio_filter_t filter,
+                                 audio_eq_t equalizer) {
+  audio_dsp_configure(&process->dsp, sample_rate, filter, equalizer);
 }
 
 void audio_postprocess_begin_frame(audio_postprocess_t *process,
@@ -107,6 +114,9 @@ size_t audio_postprocess_write(audio_postprocess_t *process,
         audio_postprocess_scale(right_first, right_second, fraction, volume);
     ++written;
     process->position_q4 += step;
+  }
+  if (written > 0U) {
+    audio_dsp_process(&process->dsp, output, written);
   }
   return written;
 }

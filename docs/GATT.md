@@ -61,8 +61,9 @@ and out-of-range values without changing state.
 | `12` | Three `int8` values: bass, mid, treble, each −12 to +12 dB | Set all three EQ gains | `12FD0003` (−3, 0, +3 dB) |
 
 Signed bytes use two's-complement encoding. Play and pause are explicit rather
-than toggles. Track navigation and DSP behavior remain subject to the eventual
-player implementation.
+than toggles. Track navigation and BLE command handling remain subject to the
+eventual player implementation; the STM32 audio API and local music screen
+already implement the filter and EQ modes.
 
 Volume command examples:
 

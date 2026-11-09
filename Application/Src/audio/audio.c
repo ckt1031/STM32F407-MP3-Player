@@ -20,6 +20,7 @@
   1536U /* One maximum standard MP3 frame + header. */
 #define AUDIO_COMMAND_CAPACITY 4U
 #define AUDIO_EVENT_WAIT_TICKS 10U /* Current CubeMX tick rate is 1 kHz. */
+#define AUDIO_EQ_STORAGE_BIAS 12U
 
 static AUDIO_CPU_RAM mp3dec_t decoder;
 static AUDIO_CPU_RAM uint8_t input[AUDIO_INPUT_BYTES];
@@ -42,6 +43,10 @@ static uint32_t decode_ticks;
 static atomic_int state = AUDIO_STOPPED;
 static atomic_uint volume = AUDIO_DEFAULT_VOLUME;
 static atomic_int speed = AUDIO_SPEED_1_0X;
+static atomic_int filter = AUDIO_FILTER_BYPASS;
+static atomic_uint equalizer = AUDIO_EQ_STORAGE_BIAS |
+                               (AUDIO_EQ_STORAGE_BIAS << 8U) |
+                               (AUDIO_EQ_STORAGE_BIAS << 16U);
 static osMessageQueueId_t commands;
 
 typedef enum {
@@ -78,6 +83,44 @@ void audio_set_speed(audio_speed_t value) {
   if ((unsigned)value < AUDIO_SPEED_COUNT) {
     atomic_store(&speed, value);
   }
+}
+
+audio_filter_t audio_get_filter(void) {
+  return (audio_filter_t)atomic_load(&filter);
+}
+
+void audio_set_filter(audio_filter_t value) {
+  if ((unsigned)value < AUDIO_FILTER_COUNT) {
+    atomic_store(&filter, value);
+  }
+}
+
+audio_eq_t audio_get_eq(void) {
+  uint32_t value = atomic_load(&equalizer);
+  return (audio_eq_t){
+      .bass = (int8_t)((int32_t)(value & 0xFFU) -
+                       (int32_t)AUDIO_EQ_STORAGE_BIAS),
+      .mid = (int8_t)((int32_t)((value >> 8U) & 0xFFU) -
+                      (int32_t)AUDIO_EQ_STORAGE_BIAS),
+      .treble = (int8_t)((int32_t)((value >> 16U) & 0xFFU) -
+                         (int32_t)AUDIO_EQ_STORAGE_BIAS),
+  };
+}
+
+bool audio_set_eq(audio_eq_t value) {
+  if (value.bass < AUDIO_EQ_GAIN_MIN_DB ||
+      value.bass > AUDIO_EQ_GAIN_MAX_DB ||
+      value.mid < AUDIO_EQ_GAIN_MIN_DB || value.mid > AUDIO_EQ_GAIN_MAX_DB ||
+      value.treble < AUDIO_EQ_GAIN_MIN_DB ||
+      value.treble > AUDIO_EQ_GAIN_MAX_DB) {
+    return false;
+  }
+  uint32_t packed =
+      (uint32_t)(value.bass + AUDIO_EQ_STORAGE_BIAS) |
+      ((uint32_t)(value.mid + AUDIO_EQ_STORAGE_BIAS) << 8U) |
+      ((uint32_t)(value.treble + AUDIO_EQ_STORAGE_BIAS) << 16U);
+  atomic_store(&equalizer, packed);
+  return true;
 }
 
 bool audio_play(const char *filename) {
@@ -170,8 +213,14 @@ static bool audio_fill_half(int16_t *samples, bool *last) {
   decode_ticks = 0U;
   const uint8_t gain = (uint8_t)atomic_load(&volume);
   const audio_speed_t playback_speed = audio_get_speed();
+  const audio_filter_t playback_filter = audio_get_filter();
+  const audio_eq_t playback_equalizer = audio_get_eq();
   size_t written = 0U;
   for (;;) {
+    if (sample_rate != 0U) {
+      audio_postprocess_configure(&postprocess, sample_rate, playback_filter,
+                                  playback_equalizer);
+    }
     written += audio_postprocess_write(
         &postprocess, playback_speed, gain, samples + written * 2U,
         AUDIO_OUTPUT_HALF_SAMPLES / 2U - written, false);

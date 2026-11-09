@@ -22,8 +22,13 @@ static lv_obj_t *player_name;
 static lv_obj_t *player_status;
 static lv_obj_t *play_label;
 static lv_obj_t *speed_label;
+static lv_obj_t *filter_label;
+static lv_obj_t *filter_value_label;
 static lv_obj_t *volume_slider;
 static lv_obj_t *volume_label;
+static lv_obj_t *equalizer_screen;
+static lv_obj_t *eq_sliders[3];
+static lv_obj_t *eq_labels[3];
 static char selected_filename[STORAGE_NAME_SIZE];
 static int32_t encoder_partial_counts;
 static bool command_busy;
@@ -109,6 +114,93 @@ static void gui_music_cycle_speed(lv_event_t *event) {
     break;
   }
   gui_music_update_speed();
+}
+
+static void gui_music_update_filter(void) {
+  const char *name;
+  const char *button_text;
+  switch (audio_get_filter()) {
+  case AUDIO_FILTER_LOW_PASS:
+    name = "low-pass";
+    button_text = "LPF";
+    break;
+  case AUDIO_FILTER_HIGH_PASS:
+    name = "high-pass";
+    button_text = "HPF";
+    break;
+  default:
+    name = "off";
+    button_text = "Filter";
+    break;
+  }
+  lv_label_set_text_static(filter_label, button_text);
+  lv_label_set_text_fmt(filter_value_label, "Filter: %s", name);
+}
+
+static void gui_music_cycle_filter(lv_event_t *event) {
+  (void)event;
+  switch (audio_get_filter()) {
+  case AUDIO_FILTER_BYPASS:
+    audio_set_filter(AUDIO_FILTER_LOW_PASS);
+    break;
+  case AUDIO_FILTER_LOW_PASS:
+    audio_set_filter(AUDIO_FILTER_HIGH_PASS);
+    break;
+  default:
+    audio_set_filter(AUDIO_FILTER_BYPASS);
+    break;
+  }
+  gui_music_update_filter();
+}
+
+static void gui_music_eq_update_label(size_t band, int32_t value) {
+  const char *name = band == 0U ? "Bass" : (band == 1U ? "Mid" : "Treble");
+  lv_label_set_text_fmt(eq_labels[band], "%s: %+d dB", name, (int)value);
+}
+
+static void gui_music_eq_refresh(void) {
+  audio_eq_t equalizer = audio_get_eq();
+  const int32_t gains[3] = {equalizer.bass, equalizer.mid,
+                            equalizer.treble};
+  for (size_t band = 0U; band < 3U; ++band) {
+    lv_slider_set_value(eq_sliders[band], gains[band], LV_ANIM_OFF);
+    gui_music_eq_update_label(band, gains[band]);
+  }
+}
+
+static void gui_music_eq_changed(lv_event_t *event) {
+  size_t band = (size_t)(uintptr_t)lv_event_get_user_data(event);
+  int32_t value = lv_slider_get_value(lv_event_get_target(event));
+  audio_eq_t equalizer = audio_get_eq();
+  if (band == 0U) {
+    equalizer.bass = (int8_t)value;
+  } else if (band == 1U) {
+    equalizer.mid = (int8_t)value;
+  } else {
+    equalizer.treble = (int8_t)value;
+  }
+  if (audio_set_eq(equalizer)) {
+    gui_music_eq_update_label(band, value);
+  }
+}
+
+static void gui_music_eq_reset(lv_event_t *event) {
+  (void)event;
+  const audio_eq_t flat = {0};
+  if (audio_set_eq(flat)) {
+    gui_music_eq_refresh();
+  }
+}
+
+static void gui_music_open_equalizer(lv_event_t *event) {
+  (void)event;
+  gui_music_eq_refresh();
+  lv_screen_load(equalizer_screen);
+}
+
+static void gui_music_equalizer_back(lv_event_t *event) {
+  (void)event;
+  lv_screen_load(player_screen);
 }
 
 static void gui_music_toggle_playback(lv_event_t *event) {
@@ -259,9 +351,50 @@ static void gui_music_select(lv_event_t *event) {
   gpio_rotatary_enc_snapshot();
   gui_music_set_volume(audio_get_volume());
   gui_music_update_speed();
+  gui_music_update_filter();
   command_busy = !audio_play(selected_filename);
   gui_music_player_update(NULL);
   lv_screen_load(player_screen);
+}
+
+static void gui_music_equalizer_create(void) {
+  equalizer_screen = lv_obj_create(NULL);
+  lv_obj_set_scrollable(equalizer_screen, false);
+
+  lv_obj_t *back = lv_button_create(equalizer_screen);
+  lv_obj_set_size(back, 40, 40);
+  lv_obj_set_pos(back, 8, 8);
+  lv_obj_t *back_label = lv_label_create(back);
+  lv_label_set_text(back_label, LV_SYMBOL_LEFT);
+  lv_obj_center(back_label);
+  lv_obj_add_event_cb(back, gui_music_equalizer_back, LV_EVENT_CLICKED, NULL);
+
+  lv_obj_t *title = lv_label_create(equalizer_screen);
+  lv_label_set_text(title, "Equalizer");
+  lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 20);
+
+  for (size_t band = 0U; band < 3U; ++band) {
+    int32_t y = 62 + (int32_t)band * 58;
+    eq_labels[band] = lv_label_create(equalizer_screen);
+    lv_obj_align(eq_labels[band], LV_ALIGN_TOP_MID, 0, y);
+    eq_sliders[band] = lv_slider_create(equalizer_screen);
+    lv_obj_set_size(eq_sliders[band], 190, 12);
+    lv_obj_align(eq_sliders[band], LV_ALIGN_TOP_MID, 0, y + 24);
+    lv_slider_set_range(eq_sliders[band], AUDIO_EQ_GAIN_MIN_DB,
+                        AUDIO_EQ_GAIN_MAX_DB);
+    lv_obj_add_event_cb(eq_sliders[band], gui_music_eq_changed,
+                        LV_EVENT_VALUE_CHANGED, (void *)(uintptr_t)band);
+  }
+
+  lv_obj_t *reset = lv_button_create(equalizer_screen);
+  lv_obj_set_size(reset, 100, 36);
+  lv_obj_align(reset, LV_ALIGN_BOTTOM_MID, 0, -16);
+  lv_obj_t *reset_label = lv_label_create(reset);
+  lv_label_set_text(reset_label, "Reset flat");
+  lv_obj_center(reset_label);
+  lv_obj_add_event_cb(reset, gui_music_eq_reset, LV_EVENT_CLICKED, NULL);
+
+  gui_music_eq_refresh();
 }
 
 static void gui_music_player_create(void) {
@@ -280,34 +413,55 @@ static void gui_music_player_create(void) {
   lv_obj_set_width(player_name, 210);
   lv_label_set_long_mode(player_name, LV_LABEL_LONG_DOT);
   lv_obj_set_style_text_align(player_name, LV_TEXT_ALIGN_CENTER, 0);
-  lv_obj_align(player_name, LV_ALIGN_TOP_MID, 0, 70);
+  lv_obj_align(player_name, LV_ALIGN_TOP_MID, 0, 58);
 
   player_status = lv_label_create(player_screen);
   lv_obj_set_width(player_status, 220);
   lv_obj_set_style_text_align(player_status, LV_TEXT_ALIGN_CENTER, 0);
-  lv_obj_align(player_status, LV_ALIGN_TOP_MID, 0, 110);
+  lv_obj_align(player_status, LV_ALIGN_TOP_MID, 0, 98);
 
   lv_obj_t *play = lv_button_create(player_screen);
-  lv_obj_set_size(play, 90, 40);
-  lv_obj_set_pos(play, 20, 150);
+  lv_obj_set_size(play, 50, 40);
+  lv_obj_set_pos(play, 8, 135);
   play_label = lv_label_create(play);
   lv_label_set_text(play_label, "Play");
   lv_obj_center(play_label);
   lv_obj_add_event_cb(play, gui_music_toggle_playback, LV_EVENT_CLICKED, NULL);
 
   lv_obj_t *speed = lv_button_create(player_screen);
-  lv_obj_set_size(speed, 90, 40);
-  lv_obj_set_pos(speed, 130, 150);
+  lv_obj_set_size(speed, 50, 40);
+  lv_obj_set_pos(speed, 64, 135);
   speed_label = lv_label_create(speed);
   lv_obj_center(speed_label);
   lv_obj_add_event_cb(speed, gui_music_cycle_speed, LV_EVENT_CLICKED, NULL);
   gui_music_update_speed();
 
+  lv_obj_t *filter_button = lv_button_create(player_screen);
+  lv_obj_set_size(filter_button, 50, 40);
+  lv_obj_set_pos(filter_button, 120, 135);
+  filter_label = lv_label_create(filter_button);
+  lv_obj_center(filter_label);
+  lv_obj_add_event_cb(filter_button, gui_music_cycle_filter, LV_EVENT_CLICKED,
+                      NULL);
+
+  lv_obj_t *equalizer_button = lv_button_create(player_screen);
+  lv_obj_set_size(equalizer_button, 50, 40);
+  lv_obj_set_pos(equalizer_button, 176, 135);
+  lv_obj_t *equalizer_label = lv_label_create(equalizer_button);
+  lv_label_set_text(equalizer_label, "EQ");
+  lv_obj_center(equalizer_label);
+  lv_obj_add_event_cb(equalizer_button, gui_music_open_equalizer,
+                      LV_EVENT_CLICKED, NULL);
+
+  filter_value_label = lv_label_create(player_screen);
+  lv_obj_align(filter_value_label, LV_ALIGN_TOP_MID, 0, 183);
+  gui_music_update_filter();
+
   volume_label = lv_label_create(player_screen);
-  lv_obj_align(volume_label, LV_ALIGN_TOP_MID, 0, 210);
+  lv_obj_align(volume_label, LV_ALIGN_TOP_MID, 0, 211);
   volume_slider = lv_slider_create(player_screen);
   lv_obj_set_size(volume_slider, 190, 12);
-  lv_obj_align(volume_slider, LV_ALIGN_TOP_MID, 0, 245);
+  lv_obj_align(volume_slider, LV_ALIGN_TOP_MID, 0, 239);
   lv_slider_set_range(volume_slider, 0, 100);
   lv_obj_add_event_cb(volume_slider, gui_music_volume_changed,
                       LV_EVENT_VALUE_CHANGED, NULL);
@@ -318,6 +472,7 @@ static void gui_music_player_create(void) {
 void gui_music_create(lv_obj_t *screen, lv_obj_t *home) {
   music_screen = screen;
   gui_music_player_create();
+  gui_music_equalizer_create();
   lv_obj_set_scrollable(screen, false);
   lv_obj_t *back = lv_button_create(screen);
   lv_obj_set_size(back, 40, 40);

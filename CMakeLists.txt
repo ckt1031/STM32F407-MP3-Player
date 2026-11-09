@@ -87,6 +87,7 @@ file(GLOB APPLICATION_SOURCES CONFIGURE_DEPENDS
 # well as Release. Keep the streaming/control code debuggable.
 set_source_files_properties(
     Application/Src/audio/minimp3.c
+    Application/Src/audio/audio_dsp.c
     Application/Src/audio/audio_postprocess.c
     PROPERTIES COMPILE_OPTIONS "-O3")
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE ${APPLICATION_SOURCES})
