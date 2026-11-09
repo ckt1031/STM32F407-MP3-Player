@@ -607,6 +607,7 @@ void gui_music_create(lv_obj_t *screen, lv_obj_t *home) {
     lv_obj_set_style_bg_opa(track_labels[i], LV_OPA_TRANSP, 0);
     lv_obj_set_style_text_color(track_labels[i], lv_color_black(), 0);
     lv_label_set_long_mode(track_labels[i], LV_LABEL_LONG_DOT);
+    lv_obj_set_scrollable(track_labels[i], false);
     lv_obj_set_clickable(track_labels[i], false);
     lv_obj_set_hidden(track_labels[i], true);
     lv_obj_add_event_cb(track_labels[i], gui_music_select, LV_EVENT_CLICKED,

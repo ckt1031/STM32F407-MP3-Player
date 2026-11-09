@@ -211,6 +211,7 @@ static void touch_read(lv_indev_t *indev, lv_indev_data_t *data) {
   touch_sample.irq_active =
       HAL_GPIO_ReadPin(TOUCH_IRQ_GPIO_Port, TOUCH_IRQ_Pin) == GPIO_PIN_RESET;
   if (touch_sample.irq_active) {
+    /* The panel reports raw X from right to left; raw Y increases downward. */
     data->point.x =
         LCD_H_RES - 1 - touch_scale(x, TOUCH_X_MIN, TOUCH_X_MAX, LCD_H_RES);
     data->point.y = touch_scale(y, TOUCH_Y_MIN, TOUCH_Y_MAX, LCD_V_RES);

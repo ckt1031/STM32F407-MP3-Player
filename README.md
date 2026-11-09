@@ -45,13 +45,27 @@ preset for release builds. ELF, HEX, and BIN outputs are in `build/<preset>/`.
 
 ## Touchscreen coordinate test
 
-Scroll down on the home screen and open **Touch Coordinate Test**. The page shows
-raw and median-filtered controller readings, pixel X/Y, pressed/released status,
-and touch IRQ state. Each axis discards one settling conversion, then takes the
-median of five. The red dot exists only on the test screen and stays at the last
-touch position after release.
+The home screen opens on startup. Scroll down and open **Touch Coordinate
+Test** to see raw and median-filtered controller readings, pixel X/Y,
+pressed/released status, and touch IRQ state. Each axis discards one settling
+conversion, then takes the median of five. Raw X increases from right to left
+and raw Y increases downward, so X is inverted while Y is used directly to match
+the mounted panel. Calibration limits remain 200–3900. Direction and filtering
+apply to all screens; the red dot exists only on the test screen. The dot stays
+after release and moves on the next touch; resetting clears it.
 
-The back arrow returns to the main menu.
+The back arrow returns to the home screen.
+
+## Encoder navigation
+
+Turn the encoder one detent clockwise to highlight the next control, or
+anticlockwise to highlight the previous one. Press the physical **Play** button
+(PE0) to activate the highlighted control. The screen scrolls to keep the
+selection visible, and navigation stops at the ends of each page.
+
+On **Sine Wave Test**, highlight the volume slider and press **Play** to enter
+adjustment mode. Turn the encoder to change the volume and press **Play** again
+to leave adjustment mode. The outline changes colour while editing.
 
 ## Music playback
 
