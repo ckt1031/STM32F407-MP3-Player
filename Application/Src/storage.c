@@ -20,6 +20,7 @@ static storage_result_t result;
 static storage_card_info_t card_info_result = {0, 0, true, 0U};
 static storage_state_t storage_state = STORAGE_STATE_UNPROBED;
 static bool card_info_loaded;
+static osMutexId_t filesystem_mutex;
 static uint32_t requested_page;
 
 /**
@@ -32,7 +33,12 @@ static bool is_filename_mp3(const char *const filename) {
   return len >= 4 && memcmp(filename + len - 4, ".mp3", 4) == 0;
 }
 
-void storage_init(void) {
+bool storage_init(void) {
+  const osMutexAttr_t attributes = {.attr_bits = osMutexPrioInherit};
+  filesystem_mutex = osMutexNew(&attributes);
+  if (filesystem_mutex == NULL) {
+    return false;
+  }
   // Registers filesystem, does not access SD card yet
   // opt = 0 means Register now, mount lazily on first file operation
   // opt = 1 means Register and mount now, fail if mount fails
@@ -40,8 +46,53 @@ void storage_init(void) {
 
   if (res != FR_OK) {
     printf("Failed to mount SD card: %d\r\n", (int)res);
-    return;
+    return false;
   }
+  return true;
+}
+
+/* Called while holding filesystem_mutex. The generated SD driver does not
+ * abort a timed-out DMA read. Abort before releasing ownership, then forbid
+ * further card access until restart so stale SD tokens cannot be reused. */
+static void storage_check_result(FRESULT result) {
+  if (result == FR_DISK_ERR) {
+    (void)HAL_SD_Abort(&hsd);
+    storage_state = STORAGE_STATE_UNAVAILABLE;
+  }
+}
+
+FRESULT storage_file_open(FIL *file, const char *path) {
+  if (osMutexAcquire(filesystem_mutex, osWaitForever) != osOK) {
+    return FR_TIMEOUT;
+  }
+  FRESULT result = storage_state == STORAGE_STATE_UNAVAILABLE
+                       ? FR_NOT_READY
+                       : f_open(file, path, FA_READ);
+  storage_check_result(result);
+  (void)osMutexRelease(filesystem_mutex);
+  return result;
+}
+
+FRESULT storage_file_read(FIL *file, void *buffer, UINT size, UINT *read_size) {
+  if (osMutexAcquire(filesystem_mutex, osWaitForever) != osOK) {
+    return FR_TIMEOUT;
+  }
+  FRESULT result = storage_state == STORAGE_STATE_UNAVAILABLE
+                       ? FR_NOT_READY
+                       : f_read(file, buffer, size, read_size);
+  storage_check_result(result);
+  (void)osMutexRelease(filesystem_mutex);
+  return result;
+}
+
+FRESULT storage_file_close(FIL *file) {
+  if (osMutexAcquire(filesystem_mutex, osWaitForever) != osOK) {
+    return FR_TIMEOUT;
+  }
+  FRESULT result = f_close(file);
+  storage_check_result(result);
+  (void)osMutexRelease(filesystem_mutex);
+  return result;
 }
 
 static void storage_read_card_info(void) {
@@ -57,6 +108,7 @@ static void storage_read_card_info(void) {
 
   if (res != FR_OK) {
     printf("Failed to get SD card free space: %d\r\n", (int)res);
+    storage_check_result(res);
     card_info_result = info;
     storage_state = STORAGE_STATE_UNAVAILABLE;
     return;
@@ -184,7 +236,7 @@ static void storage_scan_page(void) {
      * its completion queue. Stop the transfer and do not reuse the volume.
      */
     result.restart_required = true;
-    (void)HAL_SD_Abort(&hsd);
+    storage_check_result(res);
   }
 }
 
@@ -192,7 +244,8 @@ void storage_run(void) {
   for (;;) {
     uint32_t flags = osThreadFlagsWait(STORAGE_SCAN_FLAG | STORAGE_INFO_FLAG,
                                        osFlagsWaitAny, osWaitForever);
-    if ((flags & osFlagsError) == 0U) {
+    if ((flags & osFlagsError) == 0U &&
+        osMutexAcquire(filesystem_mutex, osWaitForever) == osOK) {
       if ((flags & STORAGE_SCAN_FLAG) != 0U) {
         storage_scan_page();
         (void)osThreadFlagsSet(UserInterfaceHandle, STORAGE_READY_FLAG);
@@ -201,6 +254,7 @@ void storage_run(void) {
         storage_read_card_info();
         (void)osThreadFlagsSet(UserInterfaceHandle, STORAGE_INFO_READY_FLAG);
       }
+      (void)osMutexRelease(filesystem_mutex);
     }
   }
 }

@@ -1,22 +1,28 @@
 #ifndef AUDIO_OUTPUT_H
 #define AUDIO_OUTPUT_H
 
+#include "cmsis_os2.h"
 #include <stdbool.h>
-#include <stddef.h>
 #include <stdint.h>
 
-/* Start repeating interleaved signed 16-bit stereo PCM at the configured I2S
- * frame rate. The caller supplies 1..32767 frames in DMA-accessible main SRAM
- * and keeps the buffer unchanged and alive until audio_output_stop() succeeds.
- * One task owns the output, starts only when stopped, and serializes all
- * start/stop calls. */
-bool audio_output_start(int16_t *samples, size_t frames);
+/* Each half holds 2304 stereo frames: 48 ms at 48 kHz. HAL counts 16-bit
+ * samples, not bytes or stereo frames. Mono input is duplicated to both
+ * channels; stereo input retains its left/right channels.
+ */
+#define AUDIO_OUTPUT_HALF_SAMPLES 4608U
+#define AUDIO_OUTPUT_ERROR 2U
 
-/* A failed stop prevents restart; keep the buffer unchanged and alive. */
+/* All functions below belong exclusively to the Audio task. The callbacks
+ * publish completed-half indices through a queue created by init. */
+bool audio_output_init(void);
+/* The SRAM buffer remains borrowed until stop succeeds. Fill both halves
+ * before start. A failed stop prohibits reuse and any further playback. */
+bool audio_output_start(int16_t samples[2][AUDIO_OUTPUT_HALF_SAMPLES]);
 bool audio_output_stop(void);
-
-/* Enable or mute the speaker amplifier. The PCM stream continues; the setting
- * persists across output stops and starts. Call from the output-owning task. */
-void audio_output_set_speaker_enabled(bool enabled);
+bool audio_output_pause(bool paused);
+osStatus_t audio_output_wait(uint8_t *half, uint32_t timeout);
+/* Copy staged PCM only into the inactive half, with a bounded copy margin.
+ * Returns false on a missed deadline; the caller must stop playback. */
+bool audio_output_refill(uint8_t half, const int16_t *samples);
 
 #endif

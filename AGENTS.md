@@ -5,7 +5,7 @@
 - Target STM32F407ZGTx (Cortex-M4), C11, STM32Cube HAL, and bare-metal or CMSIS-RTOS2 / FreeRTOS. Verify dependency versions in checked-in headers and pinned sources before using version-specific APIs.
 - Preserve the 240 × 320 ILI9341 display logic; limit trace/arc design planning to 90-degree geometry unless asked otherwise.
 - Implement only the requested behavior with the simplest cohesive code. Preserve unrelated changes; do not add speculative features, abstractions, protection, retries, fallbacks, or recovery machinery. Add robustness beyond what the requested behavior requires only when explicitly requested.
-- Check the source before assuming behavior: the current application initializes the MP3 decoder and rotary encoder and runs the LCD in the UI task; Storage and Audio tasks are placeholders. See `docs/CONFIG.md` and `docs/PINS.md` for hardware configuration.
+- Check the source before assuming behavior: the UI task owns LVGL and the LCD, the Storage task scans the library, and the Audio task owns SD-file playback, MP3 decoding, and I2S DMA. See `docs/CONFIG.md` and `docs/PINS.md` for hardware configuration.
 
 ## Lean C and driver contracts
 

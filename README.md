@@ -53,55 +53,35 @@ touch position after release.
 
 The back arrow returns to the main menu.
 
-## Music Preparation
+## Music playback
 
-The home screen's Music Player button lists MP3 files in the SD card's `music`
-directory. It loads six tracks at a time when the page opens or the navigation
-arrows are pressed. Long names are shortened on screen. The list does not start
-playback.
-The SD Info page shows the card's filesystem type and total, used, and free
-capacity when opened.
-SD card availability is fixed after the first storage access, so insert or
-remove the card before booting the device.
-If an SD read fails during a transfer, restart the device before trying again.
+Insert a FAT32 SD card before boot. Put **48 kHz mono or stereo MP3** files
+with a `.mp3` extension in its `music` directory. Open **Music Player** and tap a filename to
+start it. The library shows six files per page; names are shortened visually,
+but playback uses the complete filename.
 
-The current firmware initializes the minimp3 decoder but does not yet implement
-music playback. The home screen's Sine Wave Test page plays a low-level,
-approximately 1 kHz tone on both channels. Use the on-screen control or the
-physical Play button to pause or resume it; leaving the page stops playback.
-Adjust its linear volume from 0 to 100% using the slider or rotary encoder;
-100% is the original low-level test tone.
-The physical Speed button and on-screen speed control cycle through 0.75x,
-1.0x, and 1.25x; for this sine test, speed changes the tone's pitch.
-The on-screen speaker control mutes or enables the MAX98357A through SD_MODE;
-the PCM5102A headphone output continues while the speaker is muted.
-The test generates PCM and passes it to `audio_output`, which repeats a
-caller-owned stereo buffer through I2S DMA. Future MP3 playback will need a
-streaming buffer handoff to feed successive decoded blocks.
-The target audio path is 48 kHz, 16-bit stereo I2S, so encode music
-at 48 kHz to avoid adding a resampler. The current CubeMX clock configuration
-reports an actual I2S frame rate of approximately 48.165 kHz; see
-[STM32 configuration](docs/CONFIG.md). A 128 kbit/s stereo CBR stream is a
-practical quality, storage, and read-ahead balance for this board.
+Use **Play/Pause** or the physical **Play** button to pause and resume. After a
+track finishes, **Play** starts it again. The volume slider and rotary encoder
+set linear volume from 0 to 100%, starting at 50%. Volume affects both speaker
+and headphone outputs. The back arrow stops playback and returns to the list.
+The sine-wave test has been removed to free memory for streaming.
 
-Convert any FFmpeg-readable source to the target format:
+The player accepts 48 kHz mono and stereo. Mono samples are duplicated into
+both 16-bit I2S channels; stereo preserves the original left/right channels.
+The existing CubeMX clock produces approximately 48.165 kHz; see
+[STM32 configuration](docs/CONFIG.md). Convert source audio with:
 
 ```sh
-ffmpeg -i input.flac -map 0:a:0 -map_metadata 0 \
-  -c:a libmp3lame -ar 48000 -ac 2 -b:a 128k \
-  track.mp3
+ffmpeg -i input.flac -map 0:a:0 -map_metadata -1 \
+  -c:a libmp3lame -ar 48000 -ac 2 -b:a 128k track.mp3
 ```
 
-`-map 0:a:0` selects only the first audio stream, excluding artwork and video
-streams, while `-map_metadata 0` keeps track tags for the UI. If the source is
-already a 48 kHz stereo MP3, remux it instead of re-encoding to avoid generation
-loss:
+Use `-ac 1` instead for mono. Existing 48 kHz mono or stereo MP3 files can be
+copied directly without conversion. Copy `track.mp3` to `/music/` on the card.
+Insert or remove the card with power off. After an SD transfer error, restart before trying again. Playback errors
+appear on screen; format and refill failures also print console diagnostics.
 
-```sh
-ffmpeg -i input.mp3 -map 0:a:0 -map_metadata 0 -c:a copy track.mp3
-```
-
-Copy the resulting files to a FAT32-formatted SD card.
+[Playback structure, memory budget, tests, and board checks](docs/MUSIC.md).
 
 ## Documentation
 

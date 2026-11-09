@@ -7,7 +7,7 @@
 #include <stdint.h>
 
 #define STORAGE_PAGE_SIZE 6U
-#define STORAGE_NAME_SIZE 128U
+#define STORAGE_NAME_SIZE (_MAX_LFN + 1U)
 #define STORAGE_READY_FLAG (1U << 5)
 #define STORAGE_INFO_READY_FLAG (1U << 6)
 
@@ -28,7 +28,13 @@ typedef struct {
 } storage_card_info_t;
 
 /* Register the filesystem before the UI requests its first scan. */
-void storage_init(void);
+bool storage_init(void);
+
+/* Audio task owns its FIL. These operations serialize with library scans and
+ * card-error cleanup. Reads must use a word-aligned buffer in main SRAM. */
+FRESULT storage_file_open(FIL *file, const char *path);
+FRESULT storage_file_read(FIL *file, void *buffer, UINT size, UINT *read_size);
+FRESULT storage_file_close(FIL *file);
 
 /* The first request determines card availability. Later information requests
  * are ignored after a successful read; all storage requests are ignored after
