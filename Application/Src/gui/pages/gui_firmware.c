@@ -21,9 +21,11 @@ static void gui_firmware_update(lv_obj_t *values) {
   lv_mem_monitor_t lvgl_memory;
   lv_mem_monitor(&lvgl_memory);
   lv_label_set_text_fmt(values,
-                        "%lu MHz\n%lu.%lu.%lu\n%s\n%d.%d.%d\n"
+                        "%lu MHz\n0x%03lX\n0x%04lX\n%lu.%lu.%lu\n%s\n%d.%d.%d\n"
                         "%s\n%lu:%02lu:%02lu\n%lu/%lu KiB\n%lu/%lu KiB",
                         (unsigned long)(SystemCoreClock / 1000000U),
+                        (unsigned long)HAL_GetDEVID(),
+                        (unsigned long)HAL_GetREVID(),
                         (unsigned long)((hal_version >> 24) & 0xffU),
                         (unsigned long)((hal_version >> 16) & 0xffU),
                         (unsigned long)((hal_version >> 8) & 0xffU),
@@ -54,17 +56,28 @@ void gui_firmware_create(lv_obj_t *screen, lv_obj_t *home) {
   lv_obj_add_event_cb(back, gui_firmware_back, LV_EVENT_CLICKED, home);
 
   lv_obj_t *title = lv_label_create(screen);
-  lv_label_set_text(title, "Firmware Info");
+  lv_label_set_text(title, "STM32 Info");
   lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 20);
 
-  lv_obj_t *names = lv_label_create(screen);
-  lv_obj_set_pos(names, 12, 65);
-  lv_label_set_text(names, "CPU clock\nSTM32 HAL\nFreeRTOS\n"
-                           "LVGL\nFPU\nUptime\nRTOS heap\nLVGL heap");
+  lv_obj_t *table = lv_obj_create(screen);
+  lv_obj_remove_style_all(table);
+  lv_obj_set_size(table, 224, 200);
+  lv_obj_set_pos(table, 8, 60);
+  lv_obj_set_scroll_dir(table, LV_DIR_VER);
+  lv_obj_set_style_bg_color(table, lv_palette_main(LV_PALETTE_GREY),
+                            LV_PART_SCROLLBAR);
+  lv_obj_set_style_bg_opa(table, LV_OPA_50, LV_PART_SCROLLBAR);
+  lv_obj_set_style_width(table, 4, LV_PART_SCROLLBAR);
+  lv_obj_set_style_radius(table, LV_RADIUS_CIRCLE, LV_PART_SCROLLBAR);
+
+  lv_obj_t *names = lv_label_create(table);
+  lv_obj_set_pos(names, 4, 5);
+  lv_label_set_text(names, "CPU clock\nDevice ID\nRevision ID\nSTM32 HAL\n"
+                           "FreeRTOS\nLVGL\nFPU\nUptime\nRTOS heap\nLVGL heap");
   lv_obj_set_style_text_line_space(names, 7, 0);
 
-  lv_obj_t *values = lv_label_create(screen);
-  lv_obj_set_pos(values, 118, 65);
+  lv_obj_t *values = lv_label_create(table);
+  lv_obj_set_pos(values, 110, 5);
   lv_obj_set_width(values, 110);
   lv_obj_set_style_text_align(values, LV_TEXT_ALIGN_RIGHT, 0);
   lv_obj_set_style_text_line_space(values, 7, 0);

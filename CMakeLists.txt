@@ -47,6 +47,15 @@ FetchContent_MakeAvailable(lvgl)
 target_include_directories(lvgl PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 # Supply FreeRTOS config, port headers, and MCU definitions to LVGL.
 target_link_libraries(lvgl PRIVATE stm32cubemx)
+# LVGL is a static library, so its link options are not used. Optimize its
+# objects here and supply the matching LTO options when linking the firmware.
+# IPO also selects the GCC LTO-aware archiver (gcc-ar) for the library.
+target_compile_options(lvgl PRIVATE
+    -Ofast
+    -ffunction-sections
+    -fdata-sections
+)
+set_property(TARGET lvgl PROPERTY INTERPROCEDURAL_OPTIMIZATION TRUE)
 
 # minimp3 is a source-only, single-header MP3 decoder. Keep it as an
 # interface target so the public header is available to application sources;
@@ -88,6 +97,10 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
     stm32cubemx
     lvgl::lvgl
     minimp3::minimp3
+)
+target_link_options(${CMAKE_PROJECT_NAME} PRIVATE
+    -flto=auto
+    -Ofast
 )
 
 # Produce the formats accepted by STM32CubeProgrammer alongside the ELF.

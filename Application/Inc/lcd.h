@@ -16,7 +16,6 @@ typedef struct {
   bool irq_active;
 } lcd_touch_sample_t;
 
-
 /* Call once in the UI task after LVGL and its timing callbacks are set up. */
 void lcd_init(void);
 

@@ -208,17 +208,16 @@ static void touch_read(lv_indev_t *indev, lv_indev_data_t *data) {
   lcd_spi_set_prescaler(lcd_prescaler);
   touch_sample.filtered_x = x;
   touch_sample.filtered_y = y;
-  touch_sample.sampled = true;
   touch_sample.irq_active =
       HAL_GPIO_ReadPin(TOUCH_IRQ_GPIO_Port, TOUCH_IRQ_Pin) == GPIO_PIN_RESET;
   if (touch_sample.irq_active) {
-    /* Match the mounted panel: X increases rightward, Y downward. */
-    data->point.x = touch_scale(x, TOUCH_X_MIN, TOUCH_X_MAX, LCD_H_RES);
-    data->point.y =
-        LCD_V_RES - 1 - touch_scale(y, TOUCH_Y_MIN, TOUCH_Y_MAX, LCD_V_RES);
+    data->point.x =
+        LCD_H_RES - 1 - touch_scale(x, TOUCH_X_MIN, TOUCH_X_MAX, LCD_H_RES);
+    data->point.y = touch_scale(y, TOUCH_Y_MIN, TOUCH_Y_MAX, LCD_V_RES);
     data->state = LV_INDEV_STATE_PRESSED;
     touch_sample.x = data->point.x;
     touch_sample.y = data->point.y;
+    touch_sample.sampled = true;
     touch_sample.pressed = true;
   }
 }

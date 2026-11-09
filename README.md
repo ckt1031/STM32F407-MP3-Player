@@ -45,17 +45,13 @@ preset for release builds. ELF, HEX, and BIN outputs are in `build/<preset>/`.
 
 ## Touchscreen coordinate test
 
-This build boots into **Touch Coordinate Test**. It shows raw and median-filtered
-controller readings, pixel X/Y, pressed/released status, and touch IRQ state.
-Each axis discards one settling conversion, then takes the median of five.
-X increases with raw X; Y is inverted to match the mounted panel. Calibration
-limits remain 200–3900. Direction and filtering apply to all screens; the red
-dot exists only on the test screen. The dot stays after release and moves on
-the next touch; resetting clears it.
+Scroll down on the home screen and open **Touch Coordinate Test**. The page shows
+raw and median-filtered controller readings, pixel X/Y, pressed/released status,
+and touch IRQ state. Each axis discards one settling conversion, then takes the
+median of five. The red dot exists only on the test screen and stays at the last
+touch position after release.
 
-**Home** returns to main's menu. Scroll down to **Touch Coordinate Test** to
-reopen it. Main's music browser, hardware test, firmware info, ESP32 UART test,
-and sine wave test are retained. MP3 playback remains unimplemented in main.
+**Home** returns to the main menu.
 
 ## Music Preparation
 
@@ -63,6 +59,10 @@ The home screen's Music Player button lists MP3 files in the SD card's `music`
 directory. It loads six tracks at a time when the page opens or the navigation
 arrows are pressed. Long names are shortened on screen. The list does not start
 playback.
+The SD Info page shows the card's filesystem type and total, used, and free
+capacity when opened.
+SD card availability is fixed after the first storage access, so insert or
+remove the card before booting the device.
 If an SD read fails during a transfer, restart the device before trying again.
 
 The current firmware initializes the minimp3 decoder but does not yet implement

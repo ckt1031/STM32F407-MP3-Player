@@ -2,6 +2,15 @@
 #include "led.h"
 #include <Arduino.h>
 
+/*
+ * ESP32-S3 bridge between the STM32 UART link and the BLE GATT server.
+ *
+ * Serial1 is the STM32 protocol link. The main loop handles one command per
+ * complete line and returns one reply. BLE callbacks may also emit event lines
+ * between replies; every outgoing message is framed as one CRLF-terminated
+ * line so the STM32 can resynchronize at newline boundaries.
+ */
+
 static constexpr unsigned long SERIAL_BAUD = 115200;
 static constexpr int RX_PIN = 44;
 static constexpr int TX_PIN = 43;
@@ -18,14 +27,15 @@ void setup() {
 }
 
 void loop() {
-  // Listen for incoming data on TX/RX pins
+  // Commands are handled synchronously; BLE events may still be emitted by
+  // callbacks while commands_handle() is running.
   if (Serial1.available() > 0) {
-    // Read the line up to the '\n' character
+    // Read one complete command line. trim() also removes a CR from CRLF.
     String command = Serial1.readStringUntil('\n');
-    command.trim(); // Also removes '\r' when the sender uses CRLF
+    command.trim();
 
     if (command.length() == sizeof("REBOOT") - 1 && command == "REBOOT") {
-      // Finish the acknowledgement before restarting the UART and BLE stack.
+      // Flush the acknowledgement before the reset discards UART state.
       Serial1.print("OK REBOOT\r\n");
       Serial1.flush();
 
@@ -36,7 +46,7 @@ void loop() {
       ESP.restart();
     } else if (command.length() > 0) {
       const char *const reply = commands_handle(command);
-      // One UART write keeps the reply intact alongside BLE events.
+      // Keep the reply in one write so a BLE callback cannot split its bytes.
       Serial1.print(String(reply) + "\r\n");
     }
   }

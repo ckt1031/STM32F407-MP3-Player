@@ -5,6 +5,7 @@
 #include "gui/pages/gui_hardware_test.h"
 #include "gui/pages/gui_home.h"
 #include "gui/pages/gui_music.h"
+#include "gui/pages/gui_sd_info.h"
 #include "gui/pages/gui_touch_test.h"
 
 #include "cmsis_os2.h"
@@ -17,7 +18,8 @@
 #include <lvgl/lv_types.h>
 
 #define GUI_INPUT_FLAGS                                                        \
-  (GPIO_BUTTONS_FLAGS | GPIO_ROTATARY_ENC_FLAG | STORAGE_READY_FLAG)
+  (GPIO_BUTTONS_FLAGS | GPIO_ROTATARY_ENC_FLAG | STORAGE_READY_FLAG |         \
+   STORAGE_INFO_READY_FLAG)
 
 lv_obj_t *hardware_test;
 
@@ -51,18 +53,18 @@ void gui_init(void) {
   lv_obj_t *firmware = lv_obj_create(NULL);
   lv_obj_t *esp32_test = lv_obj_create(NULL);
   lv_obj_t *audio_test = lv_obj_create(NULL);
+  lv_obj_t *sd_info = lv_obj_create(NULL);
   lv_obj_t *music = lv_obj_create(NULL);
   lv_obj_t *touch_test = lv_obj_create(NULL);
-  gui_home_create(home, hardware_test, firmware, esp32_test, audio_test, music,
-                   touch_test);
+  gui_home_create(home, hardware_test, firmware, esp32_test, audio_test,
+                  sd_info, music, touch_test);
   gui_hardware_test_create(hardware_test, home);
   gui_firmware_create(firmware, home);
   gui_esp32_test_create(esp32_test, home);
   gui_audio_test_create(audio_test, home);
+  gui_sd_info_create(sd_info, home);
   gui_music_create(music, home);
   gui_touch_test_create(touch_test, home);
-  /* Start here so testing does not depend on accurate touch navigation. */
-  lv_screen_load(touch_test);
 }
 
 // Keep all LVGL work in the UI task. The IRQ never creates or updates widgets.
@@ -87,6 +89,9 @@ void gui_loop(void) {
   if ((flags & osFlagsError) == 0U) {
     if ((flags & STORAGE_READY_FLAG) != 0U) {
       gui_music_ready();
+    }
+    if ((flags & STORAGE_INFO_READY_FLAG) != 0U) {
+      gui_sd_info_ready();
     }
     int32_t encoder_delta = (flags & GPIO_ROTATARY_ENC_FLAG) != 0U
                                 ? gpio_rotatary_enc_read_delta()

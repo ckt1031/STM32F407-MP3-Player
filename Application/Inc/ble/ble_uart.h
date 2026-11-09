@@ -4,11 +4,15 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* The link task owns these USART2 operations and all receive processing. */
+/* USART2 transport for the ESP32. The BLE link task must be the only caller of
+ * the blocking operations; the HAL interrupt calls the callbacks in the .c. */
 bool ble_uart_start(void);
 void ble_uart_stop(void);
+/* Timeout is in RTOS ticks. */
 bool ble_uart_read_byte(uint8_t *byte, uint32_t timeout_ticks);
+/* Blocking. Appends '\n' and returns false for an oversized command. */
 bool ble_uart_write_line(const char *text);
+/* False after the interrupt path reports an overrun or other UART failure. */
 bool ble_uart_receive_ok(void);
 /* Returns false when no UART error is pending. */
 bool ble_uart_error_get(uint32_t *error);
