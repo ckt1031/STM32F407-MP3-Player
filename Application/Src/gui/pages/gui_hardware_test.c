@@ -19,7 +19,6 @@ static lv_timer_t *button_timers[4];
 static lv_obj_t *encoder_status;
 static int32_t encoder_partial_counts;
 static int32_t encoder_value;
-static char touch_coordinate_text[32];
 
 static void gui_hardware_test_encoder_update(int32_t delta) {
   int32_t value = gpio_rotatary_enc_adjust(
@@ -54,15 +53,6 @@ static void gui_hardware_test_clicked(lv_event_t *event) {
   lv_label_set_text(status, lv_label_get_text(label));
 
   printf("GUI test button pressed: %s\r\n", lv_label_get_text(label));
-}
-
-static void gui_hardware_test_touch_update(lv_event_t *event) {
-  lv_point_t point;
-  lv_indev_get_point(lv_indev_active(), &point);
-  snprintf(touch_coordinate_text, sizeof(touch_coordinate_text),
-           "X: %d Y: %d", (int)point.x, (int)point.y);
-  lv_label_set_text_static(lv_event_get_user_data(event),
-                           touch_coordinate_text);
 }
 
 void gui_hardware_test_handle_input(uint32_t flags, int32_t encoder_delta) {
@@ -105,22 +95,8 @@ void gui_hardware_test_create(lv_obj_t *screen, lv_obj_t *home) {
   lv_label_set_text(title, "Hardware Test");
   lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 20);
 
-  lv_obj_t *touch_name = lv_label_create(screen);
-  lv_label_set_text_static(touch_name, "Touch");
-  lv_obj_set_pos(touch_name, 12, 65);
-
-  lv_obj_t *touch_coordinate = lv_label_create(screen);
-  lv_label_set_text_static(touch_coordinate, "X: -- Y: --");
-  lv_obj_align(touch_coordinate, LV_ALIGN_TOP_RIGHT, -12, 65);
-  lv_obj_add_event_cb(screen, gui_hardware_test_touch_update, LV_EVENT_PRESSED,
-                      touch_coordinate);
-  lv_obj_add_event_cb(screen, gui_hardware_test_touch_update,
-                      LV_EVENT_PRESSING, touch_coordinate);
-  lv_obj_add_event_cb(screen, gui_hardware_test_touch_update,
-                      LV_EVENT_RELEASED, touch_coordinate);
-
   for (size_t i = 0; i < sizeof(button_pins) / sizeof(button_pins[0]); ++i) {
-    int32_t y = 105 + (int32_t)i * 24;
+    int32_t y = 65 + (int32_t)i * 24;
     lv_obj_t *name = lv_label_create(screen);
     lv_label_set_text(name, button_names[i]);
     lv_obj_set_pos(name, 12, y);
@@ -135,22 +111,22 @@ void gui_hardware_test_create(lv_obj_t *screen, lv_obj_t *home) {
 
   lv_obj_t *encoder_name = lv_label_create(screen);
   lv_label_set_text_static(encoder_name, "E11 encoder");
-  lv_obj_set_pos(encoder_name, 12, 205);
+  lv_obj_set_pos(encoder_name, 12, 165);
 
   encoder_status = lv_label_create(screen);
   lv_label_set_text_fmt(encoder_status, "%d / %d", (int)encoder_value,
                         ENCODER_VALUE_MAX);
-  lv_obj_set_pos(encoder_status, 155, 205);
+  lv_obj_set_pos(encoder_status, 155, 165);
   gpio_rotatary_enc_snapshot();
 
   lv_obj_t *status = lv_label_create(screen);
   lv_label_set_text(status, "Choose a touch button");
-  lv_obj_align(status, LV_ALIGN_TOP_MID, 0, 229);
+  lv_obj_align(status, LV_ALIGN_TOP_MID, 0, 189);
 
   lv_obj_t *left = lv_button_create(screen);
   lv_obj_set_event_bubble(left, true);
   lv_obj_set_size(left, 80, 45);
-  lv_obj_set_pos(left, 30, 257);
+  lv_obj_set_pos(left, 30, 217);
   lv_obj_t *left_label = lv_label_create(left);
   lv_label_set_text(left_label, "Left");
   lv_obj_center(left_label);
@@ -160,7 +136,7 @@ void gui_hardware_test_create(lv_obj_t *screen, lv_obj_t *home) {
   lv_obj_t *right = lv_button_create(screen);
   lv_obj_set_event_bubble(right, true);
   lv_obj_set_size(right, 80, 45);
-  lv_obj_set_pos(right, 130, 257);
+  lv_obj_set_pos(right, 130, 217);
   lv_obj_t *right_label = lv_label_create(right);
   lv_label_set_text(right_label, "Right");
   lv_obj_center(right_label);

@@ -51,7 +51,7 @@ and touch IRQ state. Each axis discards one settling conversion, then takes the
 median of five. The red dot exists only on the test screen and stays at the last
 touch position after release.
 
-**Home** returns to the main menu.
+The back arrow returns to the main menu.
 
 ## Music Preparation
 
