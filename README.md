@@ -55,10 +55,10 @@ The back arrow returns to the main menu.
 
 ## Music playback
 
-Insert a FAT32 SD card before boot. Put **48 kHz mono or stereo MP3** files
-with a `.mp3` extension in its `music` directory. Open **Music Player** and tap a filename to
-start it. The library shows six files per page; names are shortened visually,
-but playback uses the complete filename.
+Insert a FAT32 SD card before boot. Put **44.1 or 48 kHz mono or stereo MP3**
+files with a `.mp3` extension in its `music` directory. Open **Music Player**
+and tap a filename to start it. The library shows six files per page; names
+are shortened visually, but playback uses the complete filename.
 
 Use **Play/Pause** or the physical **Play** button to pause and resume. After a
 track finishes, **Play** starts it again. The volume slider and rotary encoder
@@ -66,20 +66,22 @@ set linear volume from 0 to 100%, starting at 50%. Volume affects both speaker
 and headphone outputs. The back arrow stops playback and returns to the list.
 The sine-wave test has been removed to free memory for streaming.
 
-The player accepts 48 kHz mono and stereo. Mono samples are duplicated into
-both 16-bit I2S channels; stereo preserves the original left/right channels.
-The existing CubeMX clock produces approximately 48.165 kHz; see
-[STM32 configuration](docs/CONFIG.md). Convert source audio with:
+The player accepts 44.1 and 48 kHz mono and stereo. Mono samples are
+duplicated into both 16-bit I2S channels; stereo preserves the original
+left/right channels. The I2S rate is selected for each track before starting
+DMA. The existing CubeMX clock produces approximately 44.118 kHz or 48.165
+kHz; see [STM32 configuration](docs/CONFIG.md). Convert source audio with:
 
 ```sh
 ffmpeg -i input.flac -map 0:a:0 -map_metadata -1 \
   -c:a libmp3lame -ar 48000 -ac 2 -b:a 128k track.mp3
 ```
 
-Use `-ac 1` instead for mono. Existing 48 kHz mono or stereo MP3 files can be
-copied directly without conversion. Copy `track.mp3` to `/music/` on the card.
-Insert or remove the card with power off. After an SD transfer error, restart before trying again. Playback errors
-appear on screen; format and refill failures also print console diagnostics.
+Use `-ac 1` instead for mono. Existing 44.1 or 48 kHz mono or stereo MP3 files
+can be copied directly without conversion. Copy `track.mp3` to `/music/` on
+the card. Insert or remove the card with power off. After an SD transfer
+error, restart before trying again. Playback errors appear on screen; format
+and refill failures also print console diagnostics.
 
 [Playback structure, memory budget, tests, and board checks](docs/MUSIC.md).
 

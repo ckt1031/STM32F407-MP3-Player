@@ -30,6 +30,7 @@ static size_t input_size;
 static size_t decoded_position;
 static size_t decoded_frames;
 static uint8_t decoded_channels;
+static uint32_t sample_rate;
 static bool input_eof;
 static bool half_eof[2];
 static bool output_available = true;
@@ -132,13 +133,18 @@ static int audio_decode_frame(void) {
     input_size -= consumed;
     memmove(input, input + consumed, input_size);
     if (frames > 0) {
-      if (info.hz != 48000 || (info.channels != 1 && info.channels != 2) ||
-          info.layer != 3) {
-        printf("Audio: expected 48 kHz mono/stereo MP3; "
+      if ((info.hz != 44100 && info.hz != 48000) ||
+          (info.channels != 1 && info.channels != 2) || info.layer != 3) {
+        printf("Audio: expected 44.1/48 kHz mono/stereo MP3; "
                "got %d Hz, %d channels, layer %d\r\n",
                info.hz, info.channels, info.layer);
         return -1;
       }
+      if (sample_rate != 0U && sample_rate != (uint32_t)info.hz) {
+        printf("Audio: sample rate changed within the track\r\n");
+        return -1;
+      }
+      sample_rate = (uint32_t)info.hz;
       decoded_position = 0U;
       decoded_frames = (size_t)frames;
       decoded_channels = (uint8_t)info.channels;
@@ -205,13 +211,14 @@ static bool audio_start_song(const char *filename) {
   mp3dec_init(&decoder);
   input_size = decoded_position = decoded_frames = 0U;
   decoded_channels = 0U;
+  sample_rate = 0U;
   input_eof = false;
   if (!audio_fill_half(output[0], &half_eof[0]) ||
       !audio_fill_half(output[1], &half_eof[1]) || decoded_frames == 0U) {
     printf("Audio: could not decode MP3 data\r\n");
     return false;
   }
-  if (!audio_output_start(output)) {
+  if (!audio_output_start(output, sample_rate)) {
     printf("Audio: I2S DMA start failed\r\n");
     return false;
   }

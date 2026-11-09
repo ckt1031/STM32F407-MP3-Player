@@ -41,3 +41,26 @@ regenerate peripheral settings through CubeMX. Wiring: [`PINS.md`](PINS.md).
 - I2S2 TX: DMA1 Stream 4 / Channel 0, circular, 16-bit. SDIO uses DMA2 Stream 3.
 - SPI1, SDIO, UART4, and USART2 global IRQs: priority 5, subpriority 0.
 - TIM1 supplies HAL's millisecond tick independently of SysTick.
+
+## Runtime music sample rates
+
+CubeMX initializes I2S2 for 48 kHz. The application also accepts 44.1 kHz
+tracks. Before each track starts, with the previous DMA transfer stopped,
+`audio_output.c` sets `hi2s2.Init.AudioFreq` to the decoded rate and calls
+`HAL_I2S_Init()`. The pinned HAL recomputes the I2S divider from the existing
+168 MHz PLLI2S clock. No PLL, pin, DMA or IRQ settings are changed.
+
+With 16-bit stereo slots and MCLK disabled, RM0090 Rev 19, section 28.4.4,
+gives `Fs = I2SCLK / (32 * (2 * I2SDIV + ODD))`. The HAL's integer-divider
+selection gives the following derived rates, not board measurements:
+
+| Requested | I2SDIV | ODD | Derived output rate | Error |
+| --- | ---: | ---: | ---: | ---: |
+| 44100 Hz | 59 | 1 | 44117.647 Hz | +0.0400% |
+| 48000 Hz | 54 | 1 | 48165.138 Hz | +0.3440% |
+
+The MAX98357A supports 44.1/48 kHz (datasheet LRCLK section); the PCM5102A
+supports both with its existing three-wire BCK PLL setup (SLAS859C, Table 11).
+See the checked-in [MAX98357A](datasheets/MAX98357A.pdf),
+[PCM5102A](datasheets/PCM5102A.pdf), and
+[STM32 reference manual](datasheets/stm32f407-reference-sheet.pdf).
