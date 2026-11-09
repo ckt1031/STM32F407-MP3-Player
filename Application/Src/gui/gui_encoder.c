@@ -21,7 +21,7 @@ static void gui_encoder_read(lv_indev_t *indev, lv_indev_data_t *data) {
   pending_detents = 0;
 }
 
-static void gui_encoder_add_controls(lv_obj_t *parent) {
+static void gui_encoder_add_controls(lv_obj_t *parent, bool navigation_mode) {
   uint32_t count = lv_obj_get_child_count(parent);
   for (uint32_t i = 0; i < count; ++i) {
     lv_obj_t *child = lv_obj_get_child(parent, (int32_t)i);
@@ -31,7 +31,10 @@ static void gui_encoder_add_controls(lv_obj_t *parent) {
                       lv_obj_check_type(child, &lv_slider_class) ||
                       lv_obj_check_type(child, &lv_switch_class) ||
                       lv_obj_check_type(child, &lv_label_class);
-    if (is_control && lv_obj_is_clickable(child)) {
+    if (is_control && !lv_obj_check_type(child, &lv_slider_class)) {
+      lv_obj_set_press_lock(child, false);
+    }
+    if (is_control && navigation_mode && lv_obj_is_clickable(child)) {
       lv_obj_add_style(child, &navigation_outline,
                        LV_STATE_FOCUSED | LV_STATE_FOCUS_KEY);
       lv_obj_add_style(child, &editing_outline,
@@ -39,7 +42,7 @@ static void gui_encoder_add_controls(lv_obj_t *parent) {
       lv_obj_set_scroll_on_focus(child, true);
       lv_group_add_obj(encoder_group, child);
     }
-    gui_encoder_add_controls(child);
+    gui_encoder_add_controls(child, navigation_mode);
   }
 }
 
@@ -47,9 +50,7 @@ void gui_encoder_refresh_controls(bool navigation_mode) {
   lv_group_set_editing(encoder_group, false);
   lv_group_remove_all_objs(encoder_group);
   encoder_partial_counts = 0;
-  if (navigation_mode) {
-    gui_encoder_add_controls(lv_screen_active());
-  }
+  gui_encoder_add_controls(lv_screen_active(), navigation_mode);
 }
 
 void gui_encoder_rotate(int32_t counter_delta) {

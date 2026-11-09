@@ -84,7 +84,7 @@ void gui_hardware_test_create(lv_obj_t *screen, lv_obj_t *home) {
 
   lv_obj_t *back = lv_button_create(screen);
   lv_obj_set_event_bubble(back, true);
-  lv_obj_set_size(back, 40, 40);
+  lv_obj_set_size(back, 52, 44);
   lv_obj_set_pos(back, 8, 8);
   lv_obj_t *back_label = lv_label_create(back);
   lv_label_set_text(back_label, LV_SYMBOL_LEFT);
@@ -93,7 +93,7 @@ void gui_hardware_test_create(lv_obj_t *screen, lv_obj_t *home) {
 
   lv_obj_t *title = lv_label_create(screen);
   lv_label_set_text(title, "Hardware Test");
-  lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 20);
+  lv_obj_align(title, LV_ALIGN_TOP_RIGHT, -12, 20);
 
   for (size_t i = 0; i < sizeof(button_pins) / sizeof(button_pins[0]); ++i) {
     int32_t y = 65 + (int32_t)i * 24;

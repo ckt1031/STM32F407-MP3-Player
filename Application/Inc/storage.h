@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define STORAGE_PAGE_SIZE 6U
+#define STORAGE_PAGE_SIZE 4U
 #define STORAGE_NAME_SIZE 256U
 #define STORAGE_READY_FLAG (1U << 5)
 #define STORAGE_INFO_READY_FLAG (1U << 6)

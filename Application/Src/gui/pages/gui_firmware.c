@@ -48,7 +48,7 @@ static void gui_firmware_timer(lv_timer_t *timer) {
 
 void gui_firmware_create(lv_obj_t *screen, lv_obj_t *home) {
   lv_obj_t *back = lv_button_create(screen);
-  lv_obj_set_size(back, 40, 40);
+  lv_obj_set_size(back, 52, 44);
   lv_obj_set_pos(back, 8, 8);
   lv_obj_t *back_label = lv_label_create(back);
   lv_label_set_text(back_label, LV_SYMBOL_LEFT);
@@ -57,7 +57,7 @@ void gui_firmware_create(lv_obj_t *screen, lv_obj_t *home) {
 
   lv_obj_t *title = lv_label_create(screen);
   lv_label_set_text(title, "STM32 Info");
-  lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 20);
+  lv_obj_align(title, LV_ALIGN_TOP_RIGHT, -12, 20);
 
   lv_obj_t *table = lv_obj_create(screen);
   lv_obj_remove_style_all(table);

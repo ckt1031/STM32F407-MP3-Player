@@ -45,8 +45,8 @@ preset for release builds. ELF, HEX, and BIN outputs are in `build/<preset>/`.
 
 ## Touchscreen coordinate test
 
-The home screen opens on startup. Scroll down and open **Touch Coordinate
-Test** to see raw and median-filtered controller readings, pixel X/Y,
+The home screen opens on startup. Open **Touch Test** to see raw and
+median-filtered controller readings, pixel X/Y,
 pressed/released status, and touch IRQ state. Each axis discards one settling
 conversion, then takes the median of five. Raw X increases from right to left
 and raw Y increases downward, so X is inverted while Y is used directly to match
@@ -73,7 +73,7 @@ and Next keep their normal player functions in both modes.
 
 Insert a FAT32 SD card before boot. Put **44.1 or 48 kHz mono or stereo MP3**
 files with a `.mp3` extension in its `music` directory. Open **Music Player**
-and tap a filename to start it. The library shows six files per page; names
+and tap a filename to start it. The library shows four files per page; names
 are shortened visually, but playback uses the complete filename.
 
 Use **Play/Pause** to pause and resume. After a track finishes, **Play** starts
