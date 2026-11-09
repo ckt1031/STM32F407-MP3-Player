@@ -21,6 +21,7 @@ static lv_obj_t *player_screen;
 static lv_obj_t *player_name;
 static lv_obj_t *player_status;
 static lv_obj_t *play_label;
+static lv_obj_t *speed_label;
 static lv_obj_t *volume_slider;
 static lv_obj_t *volume_label;
 static char selected_filename[STORAGE_NAME_SIZE];
@@ -78,6 +79,38 @@ static void gui_music_volume_changed(lv_event_t *event) {
   gui_music_set_volume(lv_slider_get_value(lv_event_get_target(event)));
 }
 
+static void gui_music_update_speed(void) {
+  const char *text;
+  switch (audio_get_speed()) {
+  case AUDIO_SPEED_0_75X:
+    text = "0.75x";
+    break;
+  case AUDIO_SPEED_1_25X:
+    text = "1.25x";
+    break;
+  default:
+    text = "1.0x";
+    break;
+  }
+  lv_label_set_text_fmt(speed_label, "Speed: %s", text);
+}
+
+static void gui_music_cycle_speed(lv_event_t *event) {
+  (void)event;
+  switch (audio_get_speed()) {
+  case AUDIO_SPEED_0_75X:
+    audio_set_speed(AUDIO_SPEED_1_0X);
+    break;
+  case AUDIO_SPEED_1_25X:
+    audio_set_speed(AUDIO_SPEED_0_75X);
+    break;
+  default:
+    audio_set_speed(AUDIO_SPEED_1_25X);
+    break;
+  }
+  gui_music_update_speed();
+}
+
 static void gui_music_toggle_playback(lv_event_t *event) {
   (void)event;
   audio_state_t state = audio_get_state();
@@ -95,6 +128,9 @@ void gui_music_handle_input(uint32_t flags, int32_t encoder_delta) {
   }
   if ((flags & GPIO_BUTTON_PLAY) != 0U) {
     gui_music_toggle_playback(NULL);
+  }
+  if ((flags & GPIO_BUTTON_SPEED) != 0U) {
+    gui_music_cycle_speed(NULL);
   }
   if ((flags & GPIO_ROTATARY_ENC_FLAG) != 0U) {
     int32_t value = gpio_rotatary_enc_adjust(audio_get_volume(), encoder_delta,
@@ -222,6 +258,7 @@ static void gui_music_select(lv_event_t *event) {
   encoder_partial_counts = 0;
   gpio_rotatary_enc_snapshot();
   gui_music_set_volume(audio_get_volume());
+  gui_music_update_speed();
   command_busy = !audio_play(selected_filename);
   gui_music_player_update(NULL);
   lv_screen_load(player_screen);
@@ -251,18 +288,26 @@ static void gui_music_player_create(void) {
   lv_obj_align(player_status, LV_ALIGN_TOP_MID, 0, 110);
 
   lv_obj_t *play = lv_button_create(player_screen);
-  lv_obj_set_size(play, 100, 40);
-  lv_obj_align(play, LV_ALIGN_TOP_MID, 0, 150);
+  lv_obj_set_size(play, 90, 40);
+  lv_obj_set_pos(play, 20, 150);
   play_label = lv_label_create(play);
   lv_label_set_text(play_label, "Play");
   lv_obj_center(play_label);
   lv_obj_add_event_cb(play, gui_music_toggle_playback, LV_EVENT_CLICKED, NULL);
 
+  lv_obj_t *speed = lv_button_create(player_screen);
+  lv_obj_set_size(speed, 90, 40);
+  lv_obj_set_pos(speed, 130, 150);
+  speed_label = lv_label_create(speed);
+  lv_obj_center(speed_label);
+  lv_obj_add_event_cb(speed, gui_music_cycle_speed, LV_EVENT_CLICKED, NULL);
+  gui_music_update_speed();
+
   volume_label = lv_label_create(player_screen);
-  lv_obj_align(volume_label, LV_ALIGN_TOP_MID, 0, 215);
+  lv_obj_align(volume_label, LV_ALIGN_TOP_MID, 0, 210);
   volume_slider = lv_slider_create(player_screen);
   lv_obj_set_size(volume_slider, 190, 12);
-  lv_obj_align(volume_slider, LV_ALIGN_TOP_MID, 0, 250);
+  lv_obj_align(volume_slider, LV_ALIGN_TOP_MID, 0, 245);
   lv_slider_set_range(volume_slider, 0, 100);
   lv_obj_add_event_cb(volume_slider, gui_music_volume_changed,
                       LV_EVENT_VALUE_CHANGED, NULL);

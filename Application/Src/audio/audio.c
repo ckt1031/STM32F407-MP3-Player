@@ -1,5 +1,6 @@
 #include "audio/audio.h"
 #include "audio/audio_output.h"
+#include "audio/audio_postprocess.h"
 
 #include "app_tasks.h"
 #include "minimp3.h"
@@ -26,8 +27,8 @@ static AUDIO_CPU_RAM int16_t decoded[MINIMP3_MAX_SAMPLES_PER_FRAME];
 /* I2S DMA requires main SRAM, never CCM. */
 static int16_t output[2][AUDIO_OUTPUT_HALF_SAMPLES];
 static int16_t staged[AUDIO_OUTPUT_HALF_SAMPLES];
+static audio_postprocess_t postprocess;
 static size_t input_size;
-static size_t decoded_position;
 static size_t decoded_frames;
 static uint8_t decoded_channels;
 static uint32_t sample_rate;
@@ -40,6 +41,7 @@ static uint32_t decode_ticks;
 
 static atomic_int state = AUDIO_STOPPED;
 static atomic_uint volume = AUDIO_DEFAULT_VOLUME;
+static atomic_int speed = AUDIO_SPEED_1_0X;
 static osMessageQueueId_t commands;
 
 typedef enum {
@@ -66,6 +68,16 @@ uint8_t audio_get_volume(void) { return (uint8_t)atomic_load(&volume); }
 
 void audio_set_volume(uint8_t value) {
   atomic_store(&volume, value <= 100U ? value : 100U);
+}
+
+audio_speed_t audio_get_speed(void) {
+  return (audio_speed_t)atomic_load(&speed);
+}
+
+void audio_set_speed(audio_speed_t value) {
+  if ((unsigned)value < AUDIO_SPEED_COUNT) {
+    atomic_store(&speed, value);
+  }
 }
 
 bool audio_play(const char *filename) {
@@ -145,7 +157,6 @@ static int audio_decode_frame(void) {
         return -1;
       }
       sample_rate = (uint32_t)info.hz;
-      decoded_position = 0U;
       decoded_frames = (size_t)frames;
       decoded_channels = (uint8_t)info.channels;
       return 1;
@@ -153,35 +164,36 @@ static int audio_decode_frame(void) {
   }
 }
 
-/* Preserve stereo left/right, or duplicate mono into both output channels.
- * minimp3 returns frames per channel, so advance once per output stereo frame,
- * regardless of the input channel count. Volume scales both signed samples. */
 static bool audio_fill_half(int16_t *samples, bool *last) {
   *last = false;
   sd_read_ticks = 0U;
   decode_ticks = 0U;
-  uint32_t gain = atomic_load(&volume);
-  for (size_t i = 0U; i < AUDIO_OUTPUT_HALF_SAMPLES; i += 2U) {
-    if (decoded_position == decoded_frames) {
-      int result = audio_decode_frame();
-      if (result < 0) {
-        return false;
-      }
-      if (result == 0) {
-        memset(samples + i, 0,
-               (AUDIO_OUTPUT_HALF_SAMPLES - i) * sizeof(*samples));
-        *last = true;
-        return true;
-      }
+  const uint8_t gain = (uint8_t)atomic_load(&volume);
+  const audio_speed_t playback_speed = audio_get_speed();
+  size_t written = 0U;
+  for (;;) {
+    written += audio_postprocess_write(
+        &postprocess, playback_speed, gain, samples + written * 2U,
+        AUDIO_OUTPUT_HALF_SAMPLES / 2U - written, false);
+    if (written == AUDIO_OUTPUT_HALF_SAMPLES / 2U) {
+      return true;
     }
-    size_t left_index = decoded_position * decoded_channels;
-    size_t right_index = left_index + (decoded_channels == 2U ? 1U : 0U);
-    samples[i] = (int16_t)((int32_t)decoded[left_index] * (int32_t)gain / 100);
-    samples[i + 1U] =
-        (int16_t)((int32_t)decoded[right_index] * (int32_t)gain / 100);
-    ++decoded_position;
+    int result = audio_decode_frame();
+    if (result < 0) {
+      return false;
+    }
+    if (result == 0) {
+      written += audio_postprocess_write(
+          &postprocess, playback_speed, gain, samples + written * 2U,
+          AUDIO_OUTPUT_HALF_SAMPLES / 2U - written, true);
+      memset(samples + written * 2U, 0,
+             (AUDIO_OUTPUT_HALF_SAMPLES - written * 2U) * sizeof(*samples));
+      *last = true;
+      return true;
+    }
+    audio_postprocess_begin_frame(&postprocess, decoded, decoded_frames,
+                                  decoded_channels);
   }
-  return true;
 }
 
 static void audio_finish(audio_state_t final_state) {
@@ -209,7 +221,8 @@ static bool audio_start_song(const char *filename) {
   }
   memset(&decoder, 0, sizeof(decoder));
   mp3dec_init(&decoder);
-  input_size = decoded_position = decoded_frames = 0U;
+  audio_postprocess_reset(&postprocess);
+  input_size = decoded_frames = 0U;
   decoded_channels = 0U;
   sample_rate = 0U;
   input_eof = false;

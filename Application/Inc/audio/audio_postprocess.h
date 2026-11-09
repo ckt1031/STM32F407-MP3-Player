@@ -1,0 +1,38 @@
+#ifndef AUDIO_POSTPROCESS_H
+#define AUDIO_POSTPROCESS_H
+
+#include "audio/audio.h"
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+/* Streaming PCM conversion for the Audio task. Input frames are minimp3's
+ * interleaved mono or stereo samples. Output is interleaved stereo. The state
+ * retains one boundary sample so interpolation can cross decoder frames. */
+typedef struct {
+  const int16_t *frame;
+  size_t frame_frames;
+  int32_t position_q4;
+  uint8_t channels;
+  int16_t last[2];
+  int16_t boundary[2];
+  bool has_boundary;
+} audio_postprocess_t;
+
+/* Call while stopped, before preparing the first output half. */
+void audio_postprocess_reset(audio_postprocess_t *process);
+/* Call after decoding a frame, once the previous frame has been exhausted.
+ * The previous frame's last sample was copied when it started, so its decoder
+ * buffer may be overwritten before this call. */
+void audio_postprocess_begin_frame(audio_postprocess_t *process,
+                                   const int16_t *samples, size_t frames,
+                                   uint8_t channels);
+/* Convert up to output_frames stereo frames. Returns early when the current
+ * input frame is exhausted and another decoded frame is required. At EOF,
+ * end_of_stream holds the last sample for a final interpolation step. */
+size_t audio_postprocess_write(audio_postprocess_t *process,
+                               audio_speed_t speed, uint8_t volume,
+                               int16_t *output, size_t output_frames,
+                               bool end_of_stream);
+
+#endif
