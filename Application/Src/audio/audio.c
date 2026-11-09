@@ -71,7 +71,7 @@ void audio_set_volume(uint8_t value) {
 bool audio_play(const char *filename) {
   size_t length = strlen(filename);
   if (length == 0U || length >= STORAGE_NAME_SIZE ||
-      strchr(filename, '/') != NULL || strchr(filename, '\\') != NULL) {
+      strpbrk(filename, "/\\") != NULL) {
     return false;
   }
   audio_command_t command = {.type = AUDIO_COMMAND_PLAY};
