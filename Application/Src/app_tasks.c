@@ -45,7 +45,9 @@ void app_tasks_start(void) {
 
   static const osThreadAttr_t ui_attributes = {
       .name = "UserInterface",
-      .stack_size = 4096,
+      /* LVGL touch, text and drawing calls share this stack. The ARM UI
+       * exercise used about 3.5 KiB before real peripheral/RTOS overhead. */
+      .stack_size = 8192,
       .priority = osPriorityNormal,
   };
   static const osThreadAttr_t storage_attributes = {
