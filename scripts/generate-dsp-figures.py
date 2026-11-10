@@ -281,6 +281,10 @@ def plot_filter_responses():
     left.axvline(LOW_PASS_HZ, color=BLUE, linestyle=":", linewidth=1.1)
     left.axvline(HIGH_PASS_HZ, color=ORANGE, linestyle=":", linewidth=1.1)
     left.axhline(-3.0, color=GRID, linewidth=1.0)
+    left.annotate("200 Hz, −3 dB", (HIGH_PASS_HZ, -3), xytext=(260, -12),
+                  arrowprops={"arrowstyle": "->", "color": ORANGE}, color=INK)
+    left.annotate("4 kHz, −3 dB", (LOW_PASS_HZ, -3), xytext=(1300, -20),
+                  arrowprops={"arrowstyle": "->", "color": BLUE}, color=INK)
     left.set_xlim(20, 20_000)
     left.set_ylim(-48, 6)
     left.set_xlabel("Frequency (Hz)")
@@ -334,7 +338,7 @@ def plot_time_responses():
         axis.set_title(title)
         axis.set_xlabel("Time (ms)")
         axis.set_ylabel("Amplitude")
-        axis.set_xlim(0, 8 if "impulse" in title else 25)
+        axis.set_xlim(0, 0.8 if "Low-pass" in title else 8)
         if "step" in title:
             axis.set_ylim(-0.25, 1.12)
         style_axis(axis)
@@ -485,7 +489,7 @@ def plot_music_example():
         label="EQ processed",
     )
     spectrum_axis.set_xlim(20, 20_000)
-    spectrum_axis.set_ylim(-45, 12)
+    spectrum_axis.set_ylim(-80, 12)
     spectrum_axis.set_xticks([20, 50, 100, 250, 1000, 4000, 10000, 20000])
     spectrum_axis.set_xticklabels(["20", "50", "100", "250", "1k", "4k", "10k", "20k"])
     spectrum_axis.set_title("Average spectrum")

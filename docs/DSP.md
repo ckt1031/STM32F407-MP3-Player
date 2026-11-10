@@ -6,6 +6,9 @@ documents the processing order, coefficient equations, and expected responses.
 
 ![Music DSP signal path](images/dsp/pipeline.png)
 
+Q4 interpolation uses quarter-sample input positions for speed control.
+Saturation limits samples to the signed 16-bit output range.
+
 ## Processing order
 
 1. Decode MP3 samples with minimp3.
@@ -178,13 +181,17 @@ linear filter response without 16-bit clipping.
 
 ![Filter magnitude responses](images/dsp/filter-responses.png)
 
-The low-pass and high-pass are −3 dB at their cutoff frequencies. Bass and
-treble are shelving filters; mid is a 1 kHz peaking band.
+Read the frequency response as the gain applied to each frequency: 0 dB means
+no change, and negative values mean attenuation. The low-pass and high-pass
+are −3 dB at their cutoff frequencies. Bass and treble are shelving filters;
+mid is a 1 kHz peaking band. The black curve combines the three EQ stages.
 
 ![Biquad impulse and step responses](images/dsp/time-responses.png)
 
-The low-pass smooths the impulse and passes the step value. The high-pass
-creates a short positive impulse and removes the constant step level.
+The impulse input is one sample of value 1 followed by zeros; the step input
+is 1 from the first sample onward. The plots show the filter outputs, with a
+shorter time scale for the faster low-pass transient. The low-pass eventually
+passes the constant step value; the high-pass output returns to zero.
 
 ## Music example
 
@@ -194,10 +201,13 @@ kick pulses, and hi-hat noise. It compares the original signal with a
 
 ![Music waveform and spectrum before and after EQ](images/dsp/music-eq-example.png)
 
-The time plot shows the bass and treble emphasis around a chord attack.
-The averaged spectrum and band-energy bars show the intended low/high emphasis
-and mid cut. This is an illustrative synthetic signal, not a decoded MP3 test
-fixture.
+The waveform shows how sample values change around a chord attack; the spectrum
+shows how the signal's frequency content changes. Spectrum levels use the
+original spectrum's peak as their shared 0 dB reference. The bars show each
+band's energy relative to the original total energy. A band's change depends
+on the signal and all three overlapping EQ curves: the 250 Hz–4 kHz total can
+increase even with the 1 kHz band set to −6 dB. This is an illustrative
+synthetic signal, not a decoded MP3 test fixture.
 
 ## Numeric behavior
 
