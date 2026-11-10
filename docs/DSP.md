@@ -23,20 +23,20 @@ samples produce each output sample, not the output sample rate.
 
 Let the Q4 input position be
 
-\[
+$$
 p[n] = p[n-1] + \frac{3}{4},\ 1,\ \text{or}\ \frac{5}{4}
-\]
+$$
 
 for 0.75x, 1.0x, or 1.25x respectively. For integer input index
-\(i=\lfloor p\rfloor\), fractional part \(\delta=p-i\), and input channel
-sample \(x[i]\),
+$i=\lfloor p\rfloor$, fractional part $\delta=p-i$, and input channel
+sample $x[i]$,
 
-\[
+$$
 x_{\mathrm{resampled}}[n] = x[i] + \delta\,(x[i+1]-x[i]).
-\]
+$$
 
 Mono input uses the same value for left and right. The interpolated sample is
-then multiplied by \(V/100\), where \(V\) is the 0–100 volume setting.
+then multiplied by $V/100$, where $V$ is the 0–100 volume setting.
 
 This is linear interpolation without pitch preservation, so changing speed also
 changes pitch.
@@ -45,31 +45,31 @@ changes pitch.
 
 Each active filter or EQ band is a second-order IIR biquad:
 
-\[
+$$
 H(z) = \frac{b_0 + b_1 z^{-1} + b_2 z^{-2}}
             {1 + a_1 z^{-1} + a_2 z^{-2}}.
-\]
+$$
 
 The implementation uses direct-form II transposed state, independently for
 left and right:
 
-\[
+$$
 \begin{aligned}
 y[n]  &= b_0 x[n] + z_1[n-1],\\
 z_1[n] &= b_1 x[n] - a_1 y[n] + z_2[n-1],\\
 z_2[n] &= b_2 x[n] - a_2 y[n].
 \end{aligned}
-\]
+$$
 
-All coefficients are normalized by \(a_0\) before being stored. Filter history
+All coefficients are normalized by $a_0$ before being stored. Filter history
 continues across MP3 frames and DMA halves.
 
 | Stage | RBJ design | Frequency | Other parameters |
 | --- | --- | ---: | --- |
-| Tone filter | Low-pass or high-pass | 4 kHz or 200 Hz | \(Q=1/\sqrt{2}\) |
-| Bass | Low shelf | 150 Hz | \(S=1\) |
-| Mid | Peaking EQ | 1 kHz | \(Q=1\) |
-| Treble | High shelf | 5 kHz | \(S=1\) |
+| Tone filter | Low-pass or high-pass | 4 kHz or 200 Hz | $Q=1/\sqrt{2}$ |
+| Bass | Low shelf | 150 Hz | $S=1$ |
+| Mid | Peaking EQ | 1 kHz | $Q=1$ |
+| Treble | High shelf | 5 kHz | $S=1$ |
 
 Each EQ gain is an integer from −12 to +12 dB. A zero-gain EQ stage and bypass
 are coefficient identities and are skipped. The DSP always processes stereo,
@@ -79,53 +79,53 @@ so there are at most four stages per channel.
 
 The equations follow the RBJ Audio EQ Cookbook. Define
 
-\[
+$$
 \omega_0 = \frac{2\pi f_0}{f_s},\qquad
 c=\cos\omega_0,\qquad s=\sin\omega_0.
-\]
+$$
 
 ### Low-pass
 
-\[
+$$
 \begin{aligned}
 Q &= \frac{1}{\sqrt{2}},\qquad \alpha=\frac{s}{2Q},\\
 b_0 &= b_2=\frac{1-c}{2},\qquad b_1=1-c,\\
 a_0 &= 1+\alpha,\qquad a_1=-2c,\qquad a_2=1-\alpha.
 \end{aligned}
-\]
+$$
 
 ### High-pass
 
-\[
+$$
 \begin{aligned}
 b_0 &= b_2=\frac{1+c}{2},\qquad b_1=-(1+c),\\
 a_0 &= 1+\alpha,\qquad a_1=-2c,\qquad a_2=1-\alpha,
 \end{aligned}
-\]
+$$
 
-with the same \(\alpha\) and \(Q\) as the low-pass.
+with the same $\alpha$ and $Q$ as the low-pass.
 
 ### Peaking EQ
 
-For gain \(G\) in dB,
+For gain $G$ in dB,
 
-\[
+$$
 \begin{aligned}
 A &= 10^{G/40},\qquad \alpha=\frac{s}{2Q},\\
 b_0 &= 1+\alpha A,\qquad b_1=-2c,\qquad b_2=1-\alpha A,\\
 a_0 &= 1+\frac{\alpha}{A},\qquad a_1=-2c,\qquad a_2=1-\frac{\alpha}{A}.
 \end{aligned}
-\]
+$$
 
 ### Low shelf
 
-The shelf slope is \(S=1\):
+The shelf slope is $S=1$:
 
-\[
+$$
 \alpha=\frac{s}{2}\sqrt{2\left(A+\frac{1}{A}\right)}.
-\]
+$$
 
-\[
+$$
 \begin{aligned}
 b_0 &= A\left((A+1)-(A-1)c+2\sqrt{A}\alpha\right),\\
 b_1 &= 2A\left((A-1)-(A+1)c\right),\\
@@ -134,11 +134,11 @@ a_0 &= (A+1)+(A-1)c+2\sqrt{A}\alpha,\\
 a_1 &= -2\left((A-1)+(A+1)c\right),\\
 a_2 &= (A+1)+(A-1)c-2\sqrt{A}\alpha.
 \end{aligned}
-\]
+$$
 
 ### High shelf
 
-\[
+$$
 \begin{aligned}
 b_0 &= A\left((A+1)+(A-1)c+2\sqrt{A}\alpha\right),\\
 b_1 &= -2A\left((A-1)+(A+1)c\right),\\
@@ -147,9 +147,9 @@ a_0 &= (A+1)-(A-1)c+2\sqrt{A}\alpha,\\
 a_1 &= 2\left((A-1)-(A+1)c\right),\\
 a_2 &= (A+1)-(A-1)c-2\sqrt{A}\alpha.
 \end{aligned}
-\]
+$$
 
-Bypass uses the identity transfer function \(H(z)=1\).
+Bypass uses the identity transfer function $H(z)=1$.
 
 ## Response examples
 
