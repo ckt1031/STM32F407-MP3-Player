@@ -62,7 +62,9 @@ and out-of-range values without changing state.
 Signed bytes use two's-complement encoding. Play and pause are explicit rather
 than toggles. Select a track on the device first. Previous and next are available while the
 player screen is open. Commands are queued for the UI task; if its eight-entry
-queue is full the incoming command is dropped.
+queue is full the incoming command is dropped. The UI also holds up to eight
+pending previous/next requests while a library scan completes; further skips
+are rejected as busy.
 
 Volume command examples:
 

@@ -2,7 +2,7 @@
 
 STM32 supplies BLE names, UUIDs, and values; ESP32-S3 owns UART, BLE, and the
 LED. The STM32 configures the profile in [GATT.md](../docs/GATT.md); player
-control and live player state are not implemented yet.
+control and live player state are handled by the STM32.
 
 ## Install and build
 
@@ -39,7 +39,8 @@ Use `pio device list` to find ports. Add `--upload-port <port>` to upload or
 BOOT, press and release RESET, then release BOOT before uploading. Reset after
 upload to run; Ctrl-C exits the monitor.
 
-Firmware logs use USB CDC. STM32 UART communication still requires firmware on
+Firmware logs use USB CDC and may be dropped if the host does not read them;
+they do not wait for USB buffer space. STM32 UART communication requires firmware on
 both MCUs; see [wiring notes](../docs/PINS.md#esp32-s3-devkitc-1-v11).
 
 ## UART commands

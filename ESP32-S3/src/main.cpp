@@ -20,6 +20,8 @@ void setup() {
   setupLED();
 
   Serial.begin(SERIAL_BAUD);
+  // USB diagnostics must never delay UART replies if the host stops reading.
+  Serial.setTxTimeoutMs(0);
   Serial1.begin(SERIAL_BAUD, SERIAL_8N1, RX_PIN, TX_PIN);
 
   Serial.println("ESP32-S3 is ready!");
