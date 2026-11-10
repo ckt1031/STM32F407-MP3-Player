@@ -18,7 +18,8 @@
 #include <lvgl/lv_types.h>
 
 #define GUI_INPUT_FLAGS                                                        \
-  (GPIO_BUTTONS_FLAGS | GPIO_ROTATARY_ENC_FLAG | STORAGE_READY_FLAG |          \
+  (GPIO_BUTTONS_FLAGS | GPIO_BUTTON_SPEED_HOLD | GPIO_ROTATARY_ENC_FLAG |      \
+   STORAGE_READY_FLAG |                                                       \
    STORAGE_INFO_READY_FLAG)
 
 lv_obj_t *hardware_test;
@@ -26,11 +27,14 @@ lv_obj_t *hardware_test;
 static lv_group_t *encoder_group;
 static lv_indev_t *encoder_input;
 static lv_obj_t *encoder_screen;
+static lv_obj_t *home_screen;
 static lv_style_t navigation_outline;
 static lv_style_t editing_outline;
 static int32_t encoder_partial_counts;
 static int16_t pending_detents;
 static bool select_pressed;
+static bool navigation_mode;
+static bool speed_hold_on_home;
 
 static void gui_encoder_read(lv_indev_t *indev, lv_indev_data_t *data) {
   (void)indev;
@@ -68,7 +72,9 @@ static void gui_encoder_refresh_controls(void) {
   lv_group_remove_all_objs(encoder_group);
   encoder_screen = lv_screen_active();
   encoder_partial_counts = 0;
-  gui_encoder_add_controls(encoder_screen);
+  if (navigation_mode) {
+    gui_encoder_add_controls(encoder_screen);
+  }
 }
 
 static void gui_encoder_rotate(int32_t counter_delta) {
@@ -157,6 +163,7 @@ void gui_init(void) {
       lv_palette_main(LV_PALETTE_GREY), false, LV_FONT_DEFAULT);
 
   lv_obj_t *home = lv_screen_active();
+  home_screen = home;
   hardware_test = lv_obj_create(NULL);
   lv_obj_t *firmware = lv_obj_create(NULL);
   lv_obj_t *esp32_test = lv_obj_create(NULL);
@@ -180,6 +187,7 @@ void gui_loop(void) {
   // deadline.
   uint32_t time_till_next = lv_timer_handler();
   if (lv_screen_active() != encoder_screen) {
+    speed_hold_on_home = false;
     gui_encoder_refresh_controls();
   }
 
@@ -208,11 +216,28 @@ void gui_loop(void) {
     int32_t encoder_delta = (flags & GPIO_ROTATARY_ENC_FLAG) != 0U
                                 ? gpio_rotatary_enc_read_delta()
                                 : 0;
+    if ((flags & GPIO_BUTTON_SPEED) != 0U) {
+      speed_hold_on_home = lv_screen_active() == home_screen;
+    }
+    if ((flags & GPIO_BUTTON_SPEED_HOLD) != 0U &&
+        speed_hold_on_home && lv_screen_active() == home_screen) {
+      speed_hold_on_home = false;
+      navigation_mode = !navigation_mode;
+      gui_home_set_navigation_mode(navigation_mode);
+      gui_encoder_refresh_controls();
+      encoder_delta = 0;
+      flags &= ~(GPIO_ROTATARY_ENC_FLAG | GPIO_BUTTON_PLAY);
+    }
     gui_hardware_test_handle_input(flags, encoder_delta);
-    gui_music_handle_input(flags, encoder_delta);
-    gui_encoder_rotate(encoder_delta);
-    if ((flags & GPIO_BUTTON_PLAY) != 0U) {
-      gui_encoder_select();
+    if (navigation_mode) {
+      gui_music_handle_input(flags & ~(GPIO_BUTTON_PLAY | GPIO_ROTATARY_ENC_FLAG),
+                             0);
+      gui_encoder_rotate(encoder_delta);
+      if ((flags & GPIO_BUTTON_PLAY) != 0U) {
+        gui_encoder_select();
+      }
+    } else {
+      gui_music_handle_input(flags, encoder_delta);
     }
   }
 }

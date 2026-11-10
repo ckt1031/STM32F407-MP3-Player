@@ -1,0 +1,72 @@
+#include "gpio/gpio_buttons.h"
+#include <assert.h>
+#include <setjmp.h>
+#include <stdbool.h>
+#include <stdio.h>
+
+/* Virtual time drives the real Input task, including its falling-edge wakeups. */
+typedef struct { uint32_t start, end; } interval_t;
+static const interval_t *intervals;
+static size_t interval_count;
+static uint32_t now, finish;
+static unsigned presses, holds;
+static jmp_buf done;
+
+static bool speed_down(uint32_t tick) {
+  for (size_t i = 0; i < interval_count; ++i) {
+    if (tick >= intervals[i].start && tick < intervals[i].end) return true;
+  }
+  return false;
+}
+int HAL_GPIO_ReadPin(void *port, uint16_t pin) {
+  (void)port;
+  return pin == GPIO_BUTTON_SPEED && speed_down(now) ? GPIO_PIN_RESET : GPIO_PIN_SET;
+}
+uint32_t osKernelGetTickFreq(void) { return 1000U; }
+uint32_t osKernelGetTickCount(void) { return now; }
+uint32_t osThreadFlagsWait(uint32_t flags, uint32_t options, uint32_t timeout) {
+  (void)flags;
+  (void)options;
+  uint32_t next = timeout == osWaitForever ? finish : now + timeout;
+  bool edge = false;
+  for (size_t i = 0; i < interval_count; ++i) {
+    if (intervals[i].start > now && intervals[i].start <= next) {
+      next = intervals[i].start;
+      edge = true;
+    }
+  }
+  now = next;
+  if (now >= finish) longjmp(done, 1);
+  return edge ? GPIO_BUTTON_SPEED : osFlagsError;
+}
+uint32_t osThreadFlagsSet(osThreadId_t thread, uint32_t flags) {
+  (void)thread;
+  if ((flags & GPIO_BUTTON_SPEED) != 0U) ++presses;
+  if ((flags & GPIO_BUTTON_SPEED_HOLD) != 0U) ++holds;
+  return flags;
+}
+static void run(const interval_t *events, size_t count, uint32_t until,
+                unsigned expected_presses, unsigned expected_holds) {
+  intervals = events;
+  interval_count = count;
+  now = presses = holds = 0;
+  finish = until;
+  if (setjmp(done) == 0) gpio_buttons_run(NULL);
+  assert(presses == expected_presses);
+  assert(holds == expected_holds);
+}
+int main(void) {
+  const interval_t short_press[] = {{100, 1000}};
+  const interval_t before_threshold[] = {{100, 2125}};
+  const interval_t after_threshold[] = {{100, 2140}};
+  const interval_t long_press[] = {{100, 4000}};
+  const interval_t repeated[] = {{100, 2400}, {2600, 5000}};
+  const interval_t startup[] = {{0, 2500}, {2700, 5000}};
+  run(short_press, 1, 1200, 1, 0);
+  run(before_threshold, 1, 2300, 1, 0);
+  run(after_threshold, 1, 2300, 1, 1);
+  run(long_press, 1, 4200, 1, 1);
+  run(repeated, 2, 5200, 2, 2);
+  run(startup, 2, 5200, 1, 1);
+  puts("Button hold tests passed");
+}

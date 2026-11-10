@@ -8,6 +8,7 @@
  * level change or a falling-edge interrupt; sample while a button is active. */
 #define BUTTON_DEBOUNCE_MS 30U
 #define BUTTON_SAMPLE_MS 5U
+#define BUTTON_SPEED_HOLD_MS 2000U
 #define BUTTON_COUNT (sizeof(button_pins) / sizeof(button_pins[0]))
 
 static const uint16_t button_pins[] = {GPIO_BUTTON_PLAY, GPIO_BUTTON_SPEED,
@@ -39,11 +40,15 @@ void gpio_buttons_run(void *argument) {
   uint32_t sampled_pressed = 0U;
   uint32_t pressed = 0U;
   uint32_t active = GPIO_BUTTONS_FLAGS;
+  uint32_t speed_pressed_at = 0U;
+  bool speed_hold_armed = false;
   const uint32_t tick_freq = osKernelGetTickFreq();
   const uint32_t debounce_ticks =
       (uint32_t)(((uint64_t)BUTTON_DEBOUNCE_MS * tick_freq + 999U) / 1000U);
   const uint32_t sample_ticks =
       (uint32_t)(((uint64_t)BUTTON_SAMPLE_MS * tick_freq + 999U) / 1000U);
+  const uint32_t hold_ticks =
+      (uint32_t)(((uint64_t)BUTTON_SPEED_HOLD_MS * tick_freq + 999U) / 1000U);
   uint32_t now = osKernelGetTickCount();
 
   /* A button held at startup must be released before its first press event. */
@@ -89,13 +94,25 @@ void gpio_buttons_run(void *argument) {
           if ((pressed & pin) == 0U) {
             pressed |= pin;
             presses |= pin;
+            if (pin == GPIO_BUTTON_SPEED) {
+              speed_pressed_at = now;
+              speed_hold_armed = true;
+            }
           }
         } else {
           /* A stable release rearms the button and ends its sampling. */
           pressed &= ~(uint32_t)pin;
           active &= ~(uint32_t)pin;
+          if (pin == GPIO_BUTTON_SPEED) {
+            speed_hold_armed = false;
+          }
         }
       }
+    }
+    if (speed_hold_armed && (sampled_pressed & GPIO_BUTTON_SPEED) != 0U &&
+        now - speed_pressed_at >= hold_ticks) {
+      presses |= GPIO_BUTTON_SPEED_HOLD;
+      speed_hold_armed = false;
     }
     if (presses != 0U) {
       (void)osThreadFlagsSet(target, presses);

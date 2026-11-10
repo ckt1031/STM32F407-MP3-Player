@@ -56,16 +56,18 @@ after release and moves on the next touch; resetting clears it.
 
 The back arrow returns to the home screen.
 
-## Encoder navigation
+## Control modes
 
-Turn the encoder one detent clockwise to highlight the next control, or
-anticlockwise to highlight the previous one. Press the physical **Play** button
-(PE0) to activate the highlighted control. The screen scrolls to keep the
-selection visible, and navigation stops at the ends of each page.
+Hold the physical **Speed** button for two seconds on the home screen to switch
+between Music controls and UI navigation. The current mode is shown on Home;
+the device starts in Music controls mode. Touch remains available in both.
 
-On **Sine Wave Test**, highlight the volume slider and press **Play** to enter
-adjustment mode. Turn the encoder to change the volume and press **Play** again
-to leave adjustment mode. The outline changes colour while editing.
+In Music controls mode, the encoder adjusts volume and the physical **Play**
+button controls playback on the player screen. In UI navigation mode, turn the
+encoder to move focus and press **Play** to activate a control. For a slider,
+press **Play** to enter adjustment mode, turn the encoder, then press **Play**
+again to leave it. The outline changes colour while editing. Speed, Previous,
+and Next keep their normal player functions in both modes.
 
 ## Music playback
 
@@ -74,9 +76,10 @@ files with a `.mp3` extension in its `music` directory. Open **Music Player**
 and tap a filename to start it. The library shows six files per page; names
 are shortened visually, but playback uses the complete filename.
 
-Use **Play/Pause** or the physical **Play** button to pause and resume. After a
-track finishes, **Play** starts it again. The volume slider and rotary encoder
-set linear volume from 0 to 100%, starting at 50%. Volume affects both speaker
+Use **Play/Pause** to pause and resume. After a track finishes, **Play** starts
+it again. The volume slider sets linear volume from 0 to 100%, starting at 50%.
+The physical Play button and encoder control playback and volume in Music
+controls mode. Volume affects both speaker
 and headphone outputs. The back arrow stops playback and returns to the list.
 The sine-wave test has been removed to free memory for streaming.
 
