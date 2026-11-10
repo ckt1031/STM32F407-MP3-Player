@@ -5,6 +5,7 @@
 ![Labeled overview of the ELEC3300 MP3 player hardware](images/electronics-overview.jpg)
 
 - Music playback and memory budget: [`MUSIC.md`](MUSIC.md)
+- Digital filters, EQ, formulas, and response plots: [`DSP.md`](DSP.md)
 - STM32 configuration: [`CONFIG.md`](CONFIG.md)
 - Pin assignments and wiring: [`PINS.md`](PINS.md)
 - Proposed BLE services and player controls: [`GATT.md`](GATT.md)

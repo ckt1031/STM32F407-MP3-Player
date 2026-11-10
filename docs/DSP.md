@@ -1,0 +1,197 @@
+# Digital signal processing
+
+The music path uses a small, custom floating-point DSP implementation in
+`Application/Src/audio/audio_dsp.c`. It does not use CMSIS-DSP. This page
+documents the processing order, coefficient equations, and expected responses.
+
+![Music DSP signal path](images/dsp/pipeline.png)
+
+## Processing order
+
+1. Decode MP3 samples with minimp3.
+2. Expand mono to stereo or preserve the decoded left/right channels.
+3. Resample for the selected playback speed.
+4. Apply linear volume.
+5. Apply the bypass/low-pass/high-pass filter.
+6. Apply bass, mid, and treble EQ.
+7. Round and saturate the result to signed 16-bit PCM for I2S.
+
+Samples remain at the decoded 44.1 or 48 kHz rate. Speed changes how many input
+samples produce each output sample, not the output sample rate.
+
+## Speed and volume
+
+Let the Q4 input position be
+
+\[
+p[n] = p[n-1] + \frac{3}{4},\ 1,\ \text{or}\ \frac{5}{4}
+\]
+
+for 0.75x, 1.0x, or 1.25x respectively. For integer input index
+\(i=\lfloor p\rfloor\), fractional part \(\delta=p-i\), and input channel
+sample \(x[i]\),
+
+\[
+x_{\mathrm{resampled}}[n] = x[i] + \delta\,(x[i+1]-x[i]).
+\]
+
+Mono input uses the same value for left and right. The interpolated sample is
+then multiplied by \(V/100\), where \(V\) is the 0–100 volume setting.
+
+This is linear interpolation without pitch preservation, so changing speed also
+changes pitch.
+
+## Biquad structure
+
+Each active filter or EQ band is a second-order IIR biquad:
+
+\[
+H(z) = \frac{b_0 + b_1 z^{-1} + b_2 z^{-2}}
+            {1 + a_1 z^{-1} + a_2 z^{-2}}.
+\]
+
+The implementation uses direct-form II transposed state, independently for
+left and right:
+
+\[
+\begin{aligned}
+y[n]  &= b_0 x[n] + z_1[n-1],\\
+z_1[n] &= b_1 x[n] - a_1 y[n] + z_2[n-1],\\
+z_2[n] &= b_2 x[n] - a_2 y[n].
+\end{aligned}
+\]
+
+All coefficients are normalized by \(a_0\) before being stored. Filter history
+continues across MP3 frames and DMA halves.
+
+| Stage | RBJ design | Frequency | Other parameters |
+| --- | --- | ---: | --- |
+| Tone filter | Low-pass or high-pass | 4 kHz or 200 Hz | \(Q=1/\sqrt{2}\) |
+| Bass | Low shelf | 150 Hz | \(S=1\) |
+| Mid | Peaking EQ | 1 kHz | \(Q=1\) |
+| Treble | High shelf | 5 kHz | \(S=1\) |
+
+Each EQ gain is an integer from −12 to +12 dB. A zero-gain EQ stage and bypass
+are coefficient identities and are skipped. The DSP always processes stereo,
+so there are at most four stages per channel.
+
+## Coefficient equations
+
+The equations follow the RBJ Audio EQ Cookbook. Define
+
+\[
+\omega_0 = \frac{2\pi f_0}{f_s},\qquad
+c=\cos\omega_0,\qquad s=\sin\omega_0.
+\]
+
+### Low-pass
+
+\[
+\begin{aligned}
+Q &= \frac{1}{\sqrt{2}},\qquad \alpha=\frac{s}{2Q},\\
+b_0 &= b_2=\frac{1-c}{2},\qquad b_1=1-c,\\
+a_0 &= 1+\alpha,\qquad a_1=-2c,\qquad a_2=1-\alpha.
+\end{aligned}
+\]
+
+### High-pass
+
+\[
+\begin{aligned}
+b_0 &= b_2=\frac{1+c}{2},\qquad b_1=-(1+c),\\
+a_0 &= 1+\alpha,\qquad a_1=-2c,\qquad a_2=1-\alpha,
+\end{aligned}
+\]
+
+with the same \(\alpha\) and \(Q\) as the low-pass.
+
+### Peaking EQ
+
+For gain \(G\) in dB,
+
+\[
+\begin{aligned}
+A &= 10^{G/40},\qquad \alpha=\frac{s}{2Q},\\
+b_0 &= 1+\alpha A,\qquad b_1=-2c,\qquad b_2=1-\alpha A,\\
+a_0 &= 1+\frac{\alpha}{A},\qquad a_1=-2c,\qquad a_2=1-\frac{\alpha}{A}.
+\end{aligned}
+\]
+
+### Low shelf
+
+The shelf slope is \(S=1\):
+
+\[
+\alpha=\frac{s}{2}\sqrt{2\left(A+\frac{1}{A}\right)}.
+\]
+
+\[
+\begin{aligned}
+b_0 &= A\left((A+1)-(A-1)c+2\sqrt{A}\alpha\right),\\
+b_1 &= 2A\left((A-1)-(A+1)c\right),\\
+b_2 &= A\left((A+1)-(A-1)c-2\sqrt{A}\alpha\right),\\
+a_0 &= (A+1)+(A-1)c+2\sqrt{A}\alpha,\\
+a_1 &= -2\left((A-1)+(A+1)c\right),\\
+a_2 &= (A+1)+(A-1)c-2\sqrt{A}\alpha.
+\end{aligned}
+\]
+
+### High shelf
+
+\[
+\begin{aligned}
+b_0 &= A\left((A+1)+(A-1)c+2\sqrt{A}\alpha\right),\\
+b_1 &= -2A\left((A-1)+(A+1)c\right),\\
+b_2 &= A\left((A+1)+(A-1)c-2\sqrt{A}\alpha\right),\\
+a_0 &= (A+1)-(A-1)c+2\sqrt{A}\alpha,\\
+a_1 &= 2\left((A-1)-(A+1)c\right),\\
+a_2 &= (A+1)-(A-1)c-2\sqrt{A}\alpha.
+\end{aligned}
+\]
+
+Bypass uses the identity transfer function \(H(z)=1\).
+
+## Response examples
+
+These plots are generated at 48 kHz at small signal levels, so they show the
+linear filter response without 16-bit clipping.
+
+![Filter magnitude responses](images/dsp/filter-responses.png)
+
+The low-pass and high-pass are −3 dB at their cutoff frequencies. Bass and
+treble are shelving filters; mid is a 1 kHz peaking band.
+
+![Biquad impulse and step responses](images/dsp/time-responses.png)
+
+The low-pass smooths the impulse and passes the step value. The high-pass
+creates a short positive impulse and removes the constant step level.
+
+## Music example
+
+The figure below uses a deterministic, music-like mix with notes, harmonics,
+kick pulses, and hi-hat noise. It compares the original signal with a
++9 dB bass, −6 dB mid, and +9 dB treble setting.
+
+![Music waveform and spectrum before and after EQ](images/dsp/music-eq-example.png)
+
+The time plot shows the bass and treble emphasis around a chord attack.
+The averaged spectrum and band-energy bars show the intended low/high emphasis
+and mid cut. This is an illustrative synthetic signal, not a decoded MP3 test
+fixture.
+
+## Numeric behavior
+
+- Filter coefficients and state use 32-bit `float`.
+- Coefficient calculations use `sinf`, `cosf`, `powf`, and `sqrtf` only when a
+  setting or sample rate changes.
+- Each biquad result is rounded and clamped to `INT16_MIN..INT16_MAX` before
+  the next stage. Large EQ boosts can therefore clip.
+- The processing loop is built with `-O3` in both firmware presets.
+- No dynamic allocation or CMSIS-DSP call occurs in the audio path.
+
+## References
+
+- Robert Bristow-Johnson, [Audio EQ Cookbook](https://www.w3.org/TR/audio-eq-cookbook/)
+- Julius O. Smith III, [Introduction to Digital Filters with Audio Applications](https://ccrma.stanford.edu/~jos/filters/)
+- Implementation: `Application/Src/audio/audio_dsp.c`
+- Tests: `tests/audio/test_dsp.c`
