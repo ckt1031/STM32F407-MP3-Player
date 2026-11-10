@@ -72,7 +72,8 @@ static void gui_music_player_update(lv_timer_t *timer) {
   if (strcmp(lv_label_get_text(player_status), status) != 0) {
     lv_label_set_text_static(player_status, status);
   }
-  const char *play_text = state == AUDIO_PLAYING ? "Pause" : "Play";
+  const char *play_text =
+      state == AUDIO_PLAYING ? LV_SYMBOL_PAUSE : LV_SYMBOL_PLAY;
   if (strcmp(lv_label_get_text(play_label), play_text) != 0) {
     lv_label_set_text_static(play_label, play_text);
   }
@@ -510,7 +511,7 @@ static void gui_music_player_create(void) {
   lv_obj_set_size(play, 50, 40);
   lv_obj_set_pos(play, 8, 135);
   play_label = lv_label_create(play);
-  lv_label_set_text(play_label, "Play");
+  lv_label_set_text_static(play_label, LV_SYMBOL_PLAY);
   lv_obj_center(play_label);
   lv_obj_add_event_cb(play, gui_music_toggle_playback, LV_EVENT_CLICKED, NULL);
 
@@ -556,7 +557,7 @@ static void gui_music_player_create(void) {
   lv_obj_set_size(previous, 80, 40);
   lv_obj_set_pos(previous, 28, 270);
   lv_obj_t *previous_label = lv_label_create(previous);
-  lv_label_set_text(previous_label, "Prev");
+  lv_label_set_text_static(previous_label, LV_SYMBOL_PREV);
   lv_obj_center(previous_label);
   lv_obj_add_event_cb(previous, gui_music_player_previous, LV_EVENT_CLICKED, NULL);
 
@@ -564,7 +565,7 @@ static void gui_music_player_create(void) {
   lv_obj_set_size(next, 80, 40);
   lv_obj_set_pos(next, 132, 270);
   lv_obj_t *next_label = lv_label_create(next);
-  lv_label_set_text(next_label, "Next");
+  lv_label_set_text_static(next_label, LV_SYMBOL_NEXT);
   lv_obj_center(next_label);
   lv_obj_add_event_cb(next, gui_music_player_next, LV_EVENT_CLICKED, NULL);
   lv_timer_create(gui_music_player_update, 100U, NULL);
