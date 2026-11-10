@@ -19,6 +19,8 @@
 /* Bit 0 flags a UART failure; remaining bits carry the HAL error code. */
 #define BLE_UART_ERROR_FLAG 1U
 #define BLE_UART_HAL_ERROR_SHIFT 8U
+#define BLE_UART_ERROR_MASK                                                    \
+  (BLE_UART_ERROR_FLAG | (0xFFU << BLE_UART_HAL_ERROR_SHIFT))
 
 extern UART_HandleTypeDef huart2;
 
@@ -96,6 +98,19 @@ void ble_uart_stop(void) {
     (void)osMessageQueueDelete(rx_queue);
     rx_queue = NULL;
   }
+}
+
+/* The task calls this only after an RX error. Abort first, so no callback can
+ * touch the queue while it is reset or publish a stale error after it is
+ * cleared. The next bytes can begin in the middle of an ESP32 line. */
+bool ble_uart_restart_receive(void) {
+  if (HAL_UART_AbortReceive(&huart2) != HAL_OK ||
+      osMessageQueueReset(rx_queue) != osOK) {
+    return false;
+  }
+  (void)osThreadFlagsClear(BLE_UART_ERROR_MASK);
+  __HAL_UART_CLEAR_OREFLAG(&huart2);
+  return HAL_UART_Receive_IT(&huart2, &rx_byte, 1) == HAL_OK;
 }
 
 /* timeout_ticks is an RTOS tick count. */

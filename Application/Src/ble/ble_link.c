@@ -134,7 +134,7 @@ static bool ble_read_line(uint32_t timeout_ticks) {
 /* Wait for a command reply while dispatching unsolicited events.
  *
  * expected is compared exactly unless prefix is true. Most ERROR and
- * peer-reset lines abort normal waits; PONG synchronization and the notify
+ * peer-reset lines abort normal waits; PONG/SYNC synchronization and the notify
  * disconnect race are explicit exceptions. The PONG barrier drains replies
  * left by an interrupted command before setup is retried. */
 static bool ble_wait_for(const char *expected, uint32_t timeout_ms,
@@ -156,10 +156,10 @@ static bool ble_wait_for(const char *expected, uint32_t timeout_ms,
       return true;
     }
 
-    /* PONG is a barrier: drain replies from the interrupted command before
-     * sending setup commands, whose acknowledgements can share the same text.
-     */
-    bool synchronizing = strcmp(expected, "PONG") == 0;
+    /* PONG and SYNC are barriers that drain replies from interrupted
+     * commands before later commands reuse the same acknowledgement text. */
+    bool synchronizing = strcmp(expected, "PONG") == 0 ||
+                         strcmp(expected, "OK SYNC") == 0;
     if (ble_peer_reset(line)) {
       if (synchronizing)
         continue;
@@ -194,6 +194,27 @@ static bool ble_wait_for(const char *expected, uint32_t timeout_ms,
 static bool ble_command(const char *command, const char *reply) {
   return ble_uart_write_line(command) &&
          ble_wait_for(reply, REPLY_TIMEOUT_MS, false);
+}
+
+/* An overrun loses bytes and can corrupt both an event and the reply to an
+ * in-flight command. SYNC starts its reply with a newline and ends after all
+ * prior commands, giving the parser and request/reply stream a fresh boundary. */
+static bool ble_recover_receive(void) {
+  uint32_t error = 0;
+  (void)ble_uart_error_get(&error);
+  printf("BLE: UART receive error (HAL=0x%lX); resynchronizing\r\n",
+         (unsigned long)error);
+  if (!ble_uart_restart_receive()) {
+    return false;
+  }
+  line_length = 0;
+  discard_line = false;
+  if (!ble_uart_write_line("\nSYNC") ||
+      !ble_wait_for("OK SYNC", REPLY_TIMEOUT_MS, false)) {
+    return false;
+  }
+  ble_event_resync();
+  return true;
 }
 
 /* Service at most one UI status request. The reply stays in `line`, so check
@@ -258,32 +279,36 @@ void ble_link_task(void *argument) {
     (void)atomic_compare_exchange_strong(&status_state, &expected,
                                          BLE_STATUS_IDLE);
 
-    /* Steady state: receive events and service at most one pending action at a
-     * time. A peer-reset line breaks out to reconfigure the new peer. */
+    /* The UART can overrun during a burst. Reestablish framing after a
+     * receive error instead of abandoning a still-connected BLE session. */
     for (;;) {
-      if (!ble_uart_receive_ok()) {
-        break;
-      }
-
-      /* Read a line without blocking the loop. */
-      if (ble_read_line((osKernelGetTickFreq() + 9U) / 10U)) {
+      bool ok = ble_uart_receive_ok();
+      if (ok && ble_read_line((osKernelGetTickFreq() + 9U) / 10U)) {
         if (ble_peer_reset(line))
           break;
         ble_event_handle(line);
       }
-
-      /* Continue advertising after a disconnect, so the phone can reconnect. */
-      if (ble_event_take_disconnect() &&
-          !ble_command("BLE_START", "OK BLE_START")) {
-        break;
+      ok = ok && ble_uart_receive_ok();
+      if (ok && ble_event_take_disconnect()) {
+        ok = ble_command("BLE_START", "OK BLE_START");
       }
-      if (!ble_event_process(&ble_command)) {
-        break;
+      if (ok) {
+        ok = ble_event_process(&ble_command);
       }
-      /* Status is serviced after event-driven actions on each pass. */
-      if (!ble_status_process()) {
-        break;
+      if (ok) {
+        ok = ble_status_process();
       }
+      if (peer_reset)
+        break;
+      if (!ble_uart_receive_ok()) {
+        if (ble_recover_receive())
+          continue;
+        if (peer_reset)
+          break;
+        ok = false;
+      }
+      if (!ok)
+        break;
     }
     if (!peer_reset)
       break;
