@@ -71,13 +71,14 @@ Public ownership and control contracts are in `Application/Inc/`.
 ## Memory
 
 There is no allocation per decoded frame or DMA half, and the FreeRTOS heap
-remains **65,536 B**. These figures include that heap once.
+remains **65,536 B**. These figures include that heap once. Debug reflects the
+current build; Release is from the previous measurement.
 
 | Region | Debug | Release | Capacity |
 | --- | ---: | ---: | ---: |
 | Main SRAM | 124,184 B | 124,176 B | 131,072 B |
 | CCM | 64,528 B | 64,528 B | 65,536 B |
-| Flash | 673,152 B | 621,100 B | 1,048,576 B |
+| Flash | 674,592 B | 621,100 B | 1,048,576 B |
 
 | Region | Main allocations |
 | --- | --- |
@@ -89,11 +90,15 @@ review. DMA never uses CCM.
 
 | RTOS heap use | Budget |
 | --- | ---: |
-| Dynamic task stacks and TCBs | 41,408 B |
+| Dynamic task stacks and TCBs | 42,544 B |
 | Four playback commands | 1,128 B |
 | Other RTOS/middleware objects | 4,016 B |
-| **Budgeted peak** | **46,552 B** |
-| **Remaining** | **18,984 B** |
+| **Budgeted peak** | **47,688 B** |
+| **Remaining** | **17,848 B** |
+
+The Input task adds a 1,024 B stack and a 92 B TCB. With 8-byte heap
+headers and alignment, these allocations consume 1,136 B. The budget retains
+the existing allowances for other RTOS and middleware allocations.
 
 The Audio stack is 24 KiB because the optimized decoder alone reports a
 16,560-byte Debug frame. The UI stack is 8 KiB. Heap, stack high-water marks,

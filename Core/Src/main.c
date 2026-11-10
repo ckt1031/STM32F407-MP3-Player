@@ -472,19 +472,13 @@ static void MX_GPIO_Init(void) {
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(TOUCH_CS_GPIO_Port, TOUCH_CS_Pin, GPIO_PIN_SET);
 
-  /*Configure GPIO pins : BTN_PREV_Pin BTN_NEXT_Pin BTN_PLAY_Pin BTN_SPEED_Pin
-   */
-  GPIO_InitStruct.Pin =
-      BTN_PREV_Pin | BTN_NEXT_Pin | BTN_PLAY_Pin | BTN_SPEED_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING_FALLING;
-  GPIO_InitStruct.Pull = GPIO_PULLUP;
-  HAL_GPIO_Init(GPIOE, &GPIO_InitStruct);
-
-  /*Configure GPIO pin : TOUCH_IRQ_Pin */
-  GPIO_InitStruct.Pin = TOUCH_IRQ_Pin;
+  /*Configure GPIO pins : BTN_PREV_Pin BTN_NEXT_Pin TOUCH_IRQ_Pin BTN_PLAY_Pin
+                           BTN_SPEED_Pin */
+  GPIO_InitStruct.Pin = BTN_PREV_Pin | BTN_NEXT_Pin | TOUCH_IRQ_Pin |
+                        BTN_PLAY_Pin | BTN_SPEED_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_IT_FALLING;
   GPIO_InitStruct.Pull = GPIO_PULLUP;
-  HAL_GPIO_Init(TOUCH_IRQ_GPIO_Port, &GPIO_InitStruct);
+  HAL_GPIO_Init(GPIOE, &GPIO_InitStruct);
 
   /*Configure GPIO pin : PF1 */
   GPIO_InitStruct.Pin = GPIO_PIN_1;

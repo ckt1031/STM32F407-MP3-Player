@@ -3,6 +3,7 @@
 
 #include "ble/ble_link.h"
 #include "console.h"
+#include "gpio/gpio_buttons.h"
 #include "gpio/gpio_rotatary_enc.h"
 #include "gui/gui.h"
 #include "main.h"
@@ -50,6 +51,11 @@ void app_tasks_start(void) {
       .stack_size = 8192,
       .priority = osPriorityNormal,
   };
+  static const osThreadAttr_t input_attributes = {
+      .name = "Input",
+      .stack_size = 1024,
+      .priority = osPriorityNormal,
+  };
   static const osThreadAttr_t storage_attributes = {
       .name = "Storage",
       .stack_size = 4096,
@@ -66,19 +72,22 @@ void app_tasks_start(void) {
       .priority = osPriorityAboveNormal,
   };
 
-  /* Keep tasks from running until both shared handles have been assigned. */
+  /* Keep tasks from running until their shared handles have been assigned. */
   int32_t lock = osKernelLock();
   if (lock < 0) {
     Error_Handler();
   }
 
   UserInterfaceHandle = osThreadNew(app_ui_task, NULL, &ui_attributes);
+  osThreadId_t input =
+      osThreadNew(gpio_buttons_run, UserInterfaceHandle, &input_attributes);
+  gpio_buttons_set_task(input);
   StorageHandle = osThreadNew(app_storage_task, NULL, &storage_attributes);
   osThreadId_t audio = osThreadNew(app_audio_task, NULL, &audio_attributes);
   osThreadId_t esp32 = osThreadNew(ble_link_task, NULL, &esp32_attributes);
 
   if (UserInterfaceHandle == NULL || StorageHandle == NULL || audio == NULL ||
-      esp32 == NULL) {
+      esp32 == NULL || input == NULL) {
     Error_Handler();
   }
   if (osKernelRestoreLock(lock) < 0) {

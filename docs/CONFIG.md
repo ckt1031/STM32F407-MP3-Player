@@ -27,14 +27,14 @@ regenerate peripheral settings through CubeMX. Wiring: [`PINS.md`](PINS.md).
 | Display GPIO | PB0 (CS) and PB1 (DC) are push-pull outputs at very high speed with no pulls; CS starts low and DC starts high. PB10 (RESET) is a high-speed push-pull output with a pull-up and starts low. | ILI9341 control signals. |
 | Touch GPIO | PA15 (`TOUCH_CS`) is a low-speed push-pull output with pull-up, initially high. PE6 (`TOUCH_IRQ`) is a pull-up input with a falling-edge interrupt through EXTI9_5, priority 5, subpriority 0. | XPT2046 selection and touch detection. |
 | Amplifier GPIO | PD12 (`AMP_SD_MODE`) is a low-speed open-drain output with no internal pull, initially low. | MAX98357A shutdown. |
-| Button GPIO | PE0–PE3 have pull-ups and interrupts on both rising and falling edges, with interrupt priority 5. | Play, speed, previous, and next buttons. |
+| Button GPIO | PE0–PE3 have pull-ups and interrupts on falling edges, with interrupt priority 5. | Play, speed, previous, and next buttons. |
 | TIM1 | HAL 1 ms time base from the 168 MHz APB2 timer clock, interrupt priority 15. | HAL timing and delays. |
 
 ## FreeRTOS and DMA
 
 - CMSIS-RTOS2 / FreeRTOS: 1 kHz SysTick and a 64 KiB heap.
 - Task stacks: `UserInterface` 8 KiB, `Storage` 4 KiB, `Audio` 24 KiB,
-  `ESP32` 4 KiB; all dynamically allocated.
+  `ESP32` 4 KiB, `Input` 1 KiB; all dynamically allocated.
 - SPI1 TX: DMA2 Stream 5 / Channel 3, memory-to-peripheral, normal mode,
   byte alignment, memory increment on, peripheral increment off, FIFO off,
   low DMA priority. DMA IRQ priority **5**, subpriority **0**.
