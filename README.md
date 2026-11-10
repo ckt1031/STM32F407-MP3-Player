@@ -59,7 +59,7 @@ The back arrow returns to the home screen.
 ## Control modes
 
 Hold the physical **Speed** button for two seconds on the home screen to switch
-between Music controls and UI navigation. The current mode is shown on Home;
+between Music controls and UI navigation. A message confirms the new mode;
 the device starts in Music controls mode. Touch remains available in both.
 
 In Music controls mode, the encoder adjusts volume and the physical **Play**
