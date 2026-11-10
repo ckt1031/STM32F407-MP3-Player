@@ -1,6 +1,7 @@
 #include "ble/ble_event.h"
 
 #include "ble/ble_event_led.h"
+#include "ble/ble_player.h"
 #include "ble/ble_profile.h"
 
 #include <stdbool.h>
@@ -31,6 +32,7 @@ void ble_event_reset(void) {
   disconnected = false;
   connected_devices = 0U;
   ble_event_led_reset();
+  ble_player_reset();
 }
 
 /* Parse the service UUID, characteristic UUID, and hex payload of one BLE_WRITE
@@ -45,7 +47,10 @@ static void ble_event_write(const char *event) {
     return;
 
   const char *value = event + value_offset;
-  if (strcasecmp(service, BLE_PROFILE_LED_SERVICE) == 0 &&
+  if (strcasecmp(service, BLE_PLAYER_SERVICE) == 0 &&
+      strcasecmp(characteristic, BLE_PLAYER_COMMAND) == 0) {
+    ble_player_write(value);
+  } else if (strcasecmp(service, BLE_PROFILE_LED_SERVICE) == 0 &&
       strcasecmp(characteristic, BLE_PROFILE_LED_CHAR) == 0) {
     ble_event_led_handle_write(value);
   }
@@ -82,8 +87,8 @@ void ble_event_request_led(bool on) {
   ble_event_led_request(on);
 }
 
-/* Run pending feature-handler actions. LED is currently the only BLE feature
- * handler; future handlers belong in this sequence. */
+/* Publish LED and player state through the serialized link. */
 bool ble_event_process(bool (*command)(const char *, const char *)) {
-  return ble_event_led_process(command, ble_event_has_connections());
+  return ble_event_led_process(command, ble_event_has_connections()) &&
+         ble_player_process(command, ble_event_has_connections());
 }

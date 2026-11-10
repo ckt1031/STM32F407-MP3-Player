@@ -1,10 +1,9 @@
 # BLE GATT profile
 
-This is the proposed phone-to-player interface. The ESP32-S3 is the BLE
+This is the phone-to-player interface. The ESP32-S3 is the BLE
 peripheral and GATT server; the phone is the client. The STM32 configures the
 ESP32 over UART, validates commands, and owns playback and audio settings.
-The STM32 configures this profile and handles the debug LED. Player commands
-and live player state are not implemented yet; audio is not streamed over BLE.
+The STM32 implements player commands, live player state, and the debug LED; audio is not streamed over BLE.
 
 Use the fixed UUIDs below on every boot. Custom UUIDs are 128-bit UUIDs generated
 for this project; 16-bit UUIDs are Bluetooth-assigned identifiers. UUID strings
@@ -38,7 +37,7 @@ Service UUID: `4bbaba4d-45cf-4cfc-bbd0-c41d84b0216f`.
 | Track Changed | `969a195c-e8a0-4f29-9c39-217f466b8d08` | Read, Notify | Change signal, one byte |
 
 The client subscribes to Status, then reads it for the initial state. The STM32
-sets Status before advertising and updates it after a change has been applied,
+updates Status after advertising starts and after a change has been applied,
 including changes from local controls. Notifications use the standard Client
 Characteristic Configuration descriptor; clients enable notifications before
 expecting updates. The ESP32 stores the last value, so reads can be stale if the
@@ -61,9 +60,9 @@ and out-of-range values without changing state.
 | `12` | Three `int8` values: bass, mid, treble, each −12 to +12 dB | Set all three EQ gains | `12FD0003` (−3, 0, +3 dB) |
 
 Signed bytes use two's-complement encoding. Play and pause are explicit rather
-than toggles. Track navigation and BLE command handling remain subject to the
-eventual player implementation; the STM32 audio API and local music screen
-already implement the filter and EQ modes.
+than toggles. Select a track on the device first. Previous and next are available while the
+player screen is open. Commands are queued for the UI task; if its eight-entry
+queue is full the incoming command is dropped.
 
 Volume command examples:
 
@@ -110,8 +109,7 @@ For example, the UTF-8 title `Hello` is set with `BLE_CHAR_SET` using the hex
 value `0148656c6c6f`; `00` clears it. Set Track Changed to `01` at setup, and
 request `BLE_CHAR_NOTIFY` on it after a successful title update when a phone is
 connected. These values are available over GATT after connecting; the title is
-not broadcast in BLE advertising packets. The STM32 playback and UART control
-needed to publish real track titles are not implemented yet.
+not broadcast in BLE advertising packets. The title is the selected filename.
 
 ## ESP32 Debug LED service
 

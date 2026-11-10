@@ -47,6 +47,8 @@ void audio_run(void);
  * ownership. A full queue returns false; the UI must report busy. */
 bool audio_play(const char *filename);
 bool audio_toggle_pause(void);
+/* Explicit remote play/pause; play starts filename if no track is active. */
+bool audio_set_playing(bool playing, const char *filename);
 bool audio_stop(void);
 /* Linear PCM amplitude, 0..100 percent; applies to newly prepared audio. */
 void audio_set_volume(uint8_t volume);

@@ -2,6 +2,7 @@
 #include "audio/audio.h"
 
 #include "ble/ble_link.h"
+#include "ble/ble_player.h"
 #include "console.h"
 #include "gpio/gpio_buttons.h"
 #include "gpio/gpio_rotatary_enc.h"
@@ -40,7 +41,8 @@ static void app_audio_task(void *argument) {
 }
 
 void app_tasks_start(void) {
-  if (!console_init() || !storage_init() || !audio_init()) {
+  if (!console_init() || !storage_init() || !audio_init() ||
+      !ble_player_init()) {
     Error_Handler();
   }
 
