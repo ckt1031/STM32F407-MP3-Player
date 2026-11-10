@@ -105,7 +105,7 @@ static void gui_music_update_speed(void) {
     text = "1.0x";
     break;
   }
-  lv_label_set_text_fmt(speed_label, "Speed: %s", text);
+  lv_label_set_text_static(speed_label, text);
 }
 
 static void gui_music_cycle_speed(lv_event_t *event) {
