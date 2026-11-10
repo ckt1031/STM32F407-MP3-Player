@@ -14,6 +14,7 @@ The player streams MP3 files from a FAT32 SD card through minimp3 and a
 PCM is resampled with a Q4 phase accumulator. The filter/EQ path is a
 four-stage stereo biquad cascade: a 150 Hz bass shelf, 1 kHz mid peak, and
 5 kHz treble shelf follow the selected filter. Flat stages are skipped.
+See [DSP equations and response plots](DSP.md) for design details.
 
 ## Signal path
 
