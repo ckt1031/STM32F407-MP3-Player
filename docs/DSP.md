@@ -41,6 +41,26 @@ then multiplied by $V/100$, where $V$ is the 0–100 volume setting.
 This is linear interpolation without pitch preservation, so changing speed also
 changes pitch.
 
+## Optional pitch-preserving speed: WSOLA
+
+Waveform Similarity Overlap-Add (WSOLA) is a future **opt-in** mode. The current pitch-changing speed control remains the default.
+WSOLA searches for similar overlaps between short input segments, then
+crossfades them to change duration while approximately preserving pitch.
+
+![Pitch comparison with and without WSOLA at 1.25x speed](images/dsp/wsola-pitch.png)
+
+This idealized 440 Hz tone illustrates pitch, not measured WSOLA output. Both
+1.25x examples play the source in approximately 80% of its original duration.
+
+For speed $r$, the nominal analysis hop $H_a$ and synthesis hop $H_s$ satisfy
+$H_a = rH_s$. The similarity search adjusts the actual input positions. A
+crossfade between an existing overlap $u$ and a selected input
+overlap $v$ uses complementary weights:
+
+$$
+y[n] = (1-w[n])u[n] + w[n]v[n].
+$$
+
 ## Biquad structure
 
 Each active filter or EQ band is a second-order IIR biquad:
