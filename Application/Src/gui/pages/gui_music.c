@@ -32,6 +32,12 @@ static lv_obj_t *eq_labels[3];
 static char selected_filename[STORAGE_NAME_SIZE];
 static int32_t encoder_partial_counts;
 static bool command_busy;
+static bool navigation_pending;
+static bool navigation_error;
+static bool navigation_previous;
+static size_t selected_index;
+static size_t selected_count;
+static bool selected_has_next;
 static int32_t displayed_volume = -1;
 
 static void gui_music_player_update(lv_timer_t *timer) {
@@ -60,6 +66,8 @@ static void gui_music_player_update(lv_timer_t *timer) {
   }
   if (command_busy) {
     status = "Player busy. Try again.";
+  } else if (navigation_error) {
+    status = "Unable to read music library";
   }
   if (strcmp(lv_label_get_text(player_status), status) != 0) {
     lv_label_set_text_static(player_status, status);
@@ -214,12 +222,58 @@ static void gui_music_toggle_playback(lv_event_t *event) {
   gui_music_player_update(NULL);
 }
 
+static void gui_music_navigate(bool previous) {
+  if (scan_pending) {
+    return;
+  }
+  uint32_t target_page = page;
+  if (previous) {
+    if (selected_index == 0U) {
+      if (page == 0U) {
+        return;
+      }
+      --target_page;
+    }
+  } else if (selected_index + 1U == selected_count) {
+    if (!selected_has_next || page == UINT32_MAX - 1U) {
+      return;
+    }
+    ++target_page;
+  }
+  navigation_error = false;
+  scan_page = target_page;
+  scan_pending = storage_request(scan_page);
+  if (scan_pending) {
+    navigation_pending = true;
+    navigation_previous = previous;
+  } else {
+    command_busy = true;
+    gui_music_player_update(NULL);
+  }
+}
+
+static void gui_music_player_previous(lv_event_t *event) {
+  (void)event;
+  gui_music_navigate(true);
+}
+
+static void gui_music_player_next(lv_event_t *event) {
+  (void)event;
+  gui_music_navigate(false);
+}
+
 void gui_music_handle_input(uint32_t flags, int32_t encoder_delta) {
   if (lv_screen_active() != player_screen) {
     return;
   }
   if ((flags & GPIO_BUTTON_PLAY) != 0U) {
     gui_music_toggle_playback(NULL);
+  }
+  if ((flags & GPIO_BUTTON_PREV) != 0U) {
+    gui_music_navigate(true);
+  }
+  if ((flags & GPIO_BUTTON_NEXT) != 0U) {
+    gui_music_navigate(false);
   }
   if ((flags & GPIO_BUTTON_SPEED) != 0U) {
     gui_music_cycle_speed(NULL);
@@ -285,6 +339,34 @@ static void gui_music_next(lv_event_t *event) {
 void gui_music_ready(void) {
   const storage_result_t *result = storage_result();
   scan_pending = false;
+  if (navigation_pending) {
+    navigation_pending = false;
+    if (lv_screen_active() == player_screen) {
+      if (result->error || result->folder_missing || result->count == 0U) {
+        navigation_error = true;
+        gui_music_player_update(NULL);
+        return;
+      }
+      size_t index = scan_page != page
+                         ? (navigation_previous ? result->count - 1U : 0U)
+                         : (navigation_previous ? selected_index - 1U
+                                                : selected_index + 1U);
+      if (index >= result->count) {
+        return;
+      }
+      command_busy = !audio_play(result->names[index]);
+      if (!command_busy) {
+        page = scan_page;
+        selected_index = index;
+        selected_count = result->count;
+        selected_has_next = result->has_next;
+        strcpy(selected_filename, result->names[index]);
+        lv_label_set_text(player_name, selected_filename);
+      }
+      gui_music_player_update(NULL);
+      return;
+    }
+  }
   if (lv_screen_active() != music_screen) {
     return;
   }
@@ -345,6 +427,10 @@ static void gui_music_select(lv_event_t *event) {
   if (index == STORAGE_PAGE_SIZE) {
     return;
   }
+  navigation_error = false;
+  selected_index = index;
+  selected_count = storage_result()->count;
+  selected_has_next = storage_result()->has_next;
   strcpy(selected_filename, storage_result()->names[index]);
   lv_label_set_text(player_name, selected_filename);
   encoder_partial_counts = 0;
@@ -466,6 +552,21 @@ static void gui_music_player_create(void) {
   lv_obj_add_event_cb(volume_slider, gui_music_volume_changed,
                       LV_EVENT_VALUE_CHANGED, NULL);
   gui_music_set_volume(audio_get_volume());
+  lv_obj_t *previous = lv_button_create(player_screen);
+  lv_obj_set_size(previous, 80, 40);
+  lv_obj_set_pos(previous, 28, 270);
+  lv_obj_t *previous_label = lv_label_create(previous);
+  lv_label_set_text(previous_label, "Prev");
+  lv_obj_center(previous_label);
+  lv_obj_add_event_cb(previous, gui_music_player_previous, LV_EVENT_CLICKED, NULL);
+
+  lv_obj_t *next = lv_button_create(player_screen);
+  lv_obj_set_size(next, 80, 40);
+  lv_obj_set_pos(next, 132, 270);
+  lv_obj_t *next_label = lv_label_create(next);
+  lv_label_set_text(next_label, "Next");
+  lv_obj_center(next_label);
+  lv_obj_add_event_cb(next, gui_music_player_next, LV_EVENT_CLICKED, NULL);
   lv_timer_create(gui_music_player_update, 100U, NULL);
 }
 
