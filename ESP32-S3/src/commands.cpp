@@ -56,8 +56,12 @@ const char *commands_handle(const String &command) {
     }
   }
 
-  // Polled status stays off the USB console so periodic checks cannot fill
-  // the CDC buffer and delay the UART reply.
+  // SYNC and polled status stay off the USB diagnostic console.
+  // The leading newline ends a possibly damaged STM32 receive line. The
+  // following reply is ordered after all previous UART commands.
+  if (command == "SYNC") {
+    return "\r\nOK SYNC";
+  }
   if (command == "SYSTEM_STATUS") {
     return system_status();
   }
