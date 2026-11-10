@@ -222,9 +222,7 @@ static void touch_read(lv_indev_t *indev, lv_indev_data_t *data) {
   }
 }
 
-lcd_touch_sample_t lcd_touch_get_sample(void) {
-  return touch_sample;
-}
+lcd_touch_sample_t lcd_touch_get_sample(void) { return touch_sample; }
 
 // LVGL calls this for settings such as the destination row/column range.
 // HAL polls SPI flags and feeds each byte. Simple for short command sequences.
