@@ -1,33 +1,4 @@
 #include "gui/pages/gui_home.h"
-#include "main.h"
-
-#define MODE_MESSAGE_MS 2000U
-
-static lv_obj_t *mode_message;
-static lv_timer_t *mode_timer;
-
-static void gui_home_mode_timeout(lv_timer_t *timer) {
-  lv_msgbox_close(mode_message);
-  mode_message = NULL;
-  lv_timer_pause(timer);
-}
-
-void gui_home_set_navigation_mode(bool enabled) {
-  if (mode_message != NULL) {
-    lv_msgbox_close(mode_message);
-  }
-  mode_message = lv_msgbox_create(lv_layer_top());
-  if (mode_message == NULL) {
-    Error_Handler();
-    return;
-  }
-  lv_obj_set_width(mode_message, 210);
-  lv_msgbox_add_title(mode_message, "Control mode");
-  lv_msgbox_add_text(mode_message, enabled ? "UI navigation enabled"
-                                           : "Music controls enabled");
-  lv_timer_reset(mode_timer);
-  lv_timer_resume(mode_timer);
-}
 
 static void gui_home_open_page(lv_event_t *event) {
   lv_screen_load(lv_event_get_user_data(event));
@@ -36,12 +7,6 @@ static void gui_home_open_page(lv_event_t *event) {
 void gui_home_create(lv_obj_t *screen, lv_obj_t *hardware_test,
                      lv_obj_t *firmware, lv_obj_t *esp32_test,
                      lv_obj_t *sd_info, lv_obj_t *music, lv_obj_t *touch_test) {
-  mode_timer = lv_timer_create(gui_home_mode_timeout, MODE_MESSAGE_MS, NULL);
-  if (mode_timer == NULL) {
-    Error_Handler();
-    return;
-  }
-  lv_timer_pause(mode_timer);
   lv_obj_set_scroll_dir(screen, LV_DIR_VER);
 
   lv_obj_t *title = lv_label_create(screen);
