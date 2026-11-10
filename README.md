@@ -124,3 +124,12 @@ and refill failures also print console diagnostics.
 - [BLE profile](docs/GATT.md)
 - [PCB assembly](docs/PCB_ASSEMBLY.md)
 - [Project documentation index](docs/README.md)
+
+### Web Bluetooth controller
+
+Open [demo.html](demo.html) using a Web Bluetooth compatible browser on HTTPS or
+localhost (for example, run `python3 -m http.server` and visit
+`http://localhost:8000/demo.html`). Connect to **ELEC3300 Music 32** after the
+STM32 and ESP32 firmware are running. Select a track on the player first;
+previous/next require the player screen to be open. A Bluetooth write does not
+confirm that a command was applied. See [the GATT profile](docs/GATT.md).

@@ -52,7 +52,9 @@ static osMessageQueueId_t commands;
 typedef enum {
   AUDIO_COMMAND_PLAY,
   AUDIO_COMMAND_TOGGLE,
-  AUDIO_COMMAND_STOP
+  AUDIO_COMMAND_STOP,
+  AUDIO_COMMAND_RESUME,
+  AUDIO_COMMAND_PAUSE
 } audio_command_type_t;
 typedef struct {
   audio_command_type_t type;
@@ -136,6 +138,19 @@ bool audio_play(const char *filename) {
 
 bool audio_toggle_pause(void) {
   const audio_command_t command = {.type = AUDIO_COMMAND_TOGGLE};
+  return osMessageQueuePut(commands, &command, 0U, 0U) == osOK;
+}
+
+bool audio_set_playing(bool playing, const char *filename) {
+  audio_command_t command = {
+      .type = playing ? AUDIO_COMMAND_RESUME : AUDIO_COMMAND_PAUSE};
+  if (playing) {
+    size_t length = strlen(filename);
+    if (length == 0U || length >= sizeof(command.filename)) {
+      return false;
+    }
+    memcpy(command.filename, filename, length + 1U);
+  }
   return osMessageQueuePut(commands, &command, 0U, 0U) == osOK;
 }
 
@@ -298,13 +313,19 @@ void audio_run(void) {
      * below bounds command latency; the queue owns copies of all filenames. */
     if (osMessageQueueGet(commands, &command, NULL,
                           active ? 0U : osWaitForever) == osOK) {
-      if (command.type == AUDIO_COMMAND_PLAY) {
+      if (command.type == AUDIO_COMMAND_PLAY ||
+          (command.type == AUDIO_COMMAND_RESUME && !active)) {
         if (!audio_start_song(command.filename)) {
           audio_finish(AUDIO_ERROR);
         }
       } else if (command.type == AUDIO_COMMAND_STOP) {
         audio_finish(AUDIO_STOPPED);
-      } else if (active) {
+      } else if (active &&
+                 (command.type == AUDIO_COMMAND_TOGGLE ||
+                  (command.type == AUDIO_COMMAND_PAUSE &&
+                   current == AUDIO_PLAYING) ||
+                  (command.type == AUDIO_COMMAND_RESUME &&
+                   current == AUDIO_PAUSED))) {
         bool paused = current == AUDIO_PLAYING;
         if (!audio_output_pause(paused)) {
           audio_finish(AUDIO_ERROR);

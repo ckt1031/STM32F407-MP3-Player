@@ -15,9 +15,8 @@ void ble_event_handle(const char *line);
 bool ble_event_take_disconnect(void);
 /* The latest LED request replaces any pending request. Safe from tasks. */
 void ble_event_request_led(bool on);
-/* Apply pending feature requests from BLE writes or the UI. The LED handler is
- * the only handler today; future feature handlers are sequenced here. Called by
- * the link task outside a UART command. */
+/* Apply feature requests and publish state from the link task, outside a
+ * UART command. */
 bool ble_event_process(bool (*command)(const char *, const char *));
 
 #endif

@@ -1,6 +1,7 @@
 #include "gui/pages/gui_music.h"
 
 #include "audio/audio.h"
+#include "ble/ble_player.h"
 #include "gpio/gpio_buttons.h"
 #include "gpio/gpio_rotatary_enc.h"
 #include "storage.h"
@@ -286,6 +287,44 @@ void gui_music_handle_input(uint32_t flags, int32_t encoder_delta) {
   }
 }
 
+/* BLE requests are applied here, in the UI task which owns navigation and LVGL. */
+static void gui_music_remote_process(lv_timer_t *timer) {
+  (void)timer;
+  ble_player_command_t command;
+  while (ble_player_take_command(&command)) {
+    switch (command.opcode) {
+    case 1:
+      if (selected_filename[0] != '\0') {
+        command_busy = !audio_set_playing(true, selected_filename);
+      }
+      break;
+    case 2:
+      command_busy = !audio_set_playing(false, selected_filename);
+      break;
+    case 3:
+    case 4:
+      if (lv_screen_active() == player_screen) {
+        gui_music_navigate(command.opcode == 3);
+      }
+      break;
+    case 0x10:
+      gui_music_set_volume(command.value[0]);
+      break;
+    case 0x11:
+      audio_set_filter((audio_filter_t)command.value[0]);
+      gui_music_update_filter();
+      break;
+    case 0x12: {
+      audio_eq_t eq = {(int8_t)command.value[0], (int8_t)command.value[1],
+                       (int8_t)command.value[2]};
+      (void)audio_set_eq(eq);
+      gui_music_eq_refresh();
+      break;
+    }
+    }
+  }
+}
+
 static void gui_music_clear_tracks(void) {
   for (size_t i = 0; i < STORAGE_PAGE_SIZE; ++i) {
     lv_label_set_text(track_labels[i], "");
@@ -363,6 +402,7 @@ void gui_music_ready(void) {
         selected_has_next = result->has_next;
         strcpy(selected_filename, result->names[index]);
         lv_label_set_text(player_name, selected_filename);
+        ble_player_set_title(selected_filename);
       }
       gui_music_player_update(NULL);
       return;
@@ -434,6 +474,7 @@ static void gui_music_select(lv_event_t *event) {
   selected_has_next = storage_result()->has_next;
   strcpy(selected_filename, storage_result()->names[index]);
   lv_label_set_text(player_name, selected_filename);
+  ble_player_set_title(selected_filename);
   encoder_partial_counts = 0;
   gpio_rotatary_enc_snapshot();
   gui_music_set_volume(audio_get_volume());
@@ -569,6 +610,7 @@ static void gui_music_player_create(void) {
   lv_obj_center(next_label);
   lv_obj_add_event_cb(next, gui_music_player_next, LV_EVENT_CLICKED, NULL);
   lv_timer_create(gui_music_player_update, 100U, NULL);
+  lv_timer_create(gui_music_remote_process, 100U, NULL);
 }
 
 void gui_music_create(lv_obj_t *screen, lv_obj_t *home) {

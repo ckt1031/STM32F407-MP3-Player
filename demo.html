@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music 32 Bluetooth controller</title>
+<style>
+  :root { color-scheme: dark; font: 16px system-ui, sans-serif; background: #101522; color: #eef3ff; }
+  body { max-width: 720px; margin: auto; padding: 24px; }
+  h1 { margin-bottom: 4px; } p { color: #adbcd4; line-height: 1.5; }
+  .card { background: #1b2639; border: 1px solid #34435b; border-radius: 14px; padding: 20px; margin: 16px 0; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0; }
+  button, select { background: #354967; border: 0; border-radius: 8px; color: white; padding: 10px 16px; font: inherit; cursor: pointer; }
+  button.primary { background: #3476db; } button:disabled, select:disabled, input:disabled { opacity: .45; cursor: default; }
+  input[type=range] { flex: 1; min-width: 120px; accent-color: #6da7ff; }
+  label { min-width: 74px; } output { min-width: 46px; text-align: right; }
+  #track { font-size: 1.3rem; overflow-wrap: anywhere; } #message { min-height: 1.5em; }
+</style>
+</head>
+<body>
+<h1>Music 32</h1>
+<p>Bluetooth controller for the ELEC3300 player. Select a track on the device to begin.</p>
+<div class="row"><button class="primary" id="connect">Connect</button><button id="disconnect" disabled>Disconnect</button><span id="connection">Disconnected</span></div>
+<p id="message" role="status">Use a Web Bluetooth compatible browser on HTTPS or localhost.</p>
+<fieldset id="controls" disabled class="card">
+  <legend>Player</legend>
+  <div id="track">No track selected</div><p id="playback">Stopped</p>
+  <div class="row"><button data-command="3">Previous</button><button data-command="1">Play</button><button data-command="2">Pause</button><button data-command="4">Next</button></div>
+  <div class="row"><label for="volume">Volume</label><input id="volume" type="range" min="0" max="100" value="50"><output id="volume-value">50%</output></div>
+  <div class="row"><label for="filter">Filter</label><select id="filter"><option value="0">Bypass</option><option value="1">Low-pass</option><option value="2">High-pass</option></select></div>
+  <div class="row"><label for="bass">Bass</label><input id="bass" type="range" min="-12" max="12" value="0"><output id="bass-value">0 dB</output></div>
+  <div class="row"><label for="mid">Mid</label><input id="mid" type="range" min="-12" max="12" value="0"><output id="mid-value">0 dB</output></div>
+  <div class="row"><label for="treble">Treble</label><input id="treble" type="range" min="-12" max="12" value="0"><output id="treble-value">0 dB</output></div>
+  <p>Changes are reflected after the player applies them. Previous and next work while the player screen is open.</p>
+</fieldset>
+<script>
+'use strict';
+const UUID = {
+  service: '4bbaba4d-45cf-4cfc-bbd0-c41d84b0216f',
+  command: 'c6ce06bb-6d21-4e13-9e1e-d91e1572b8a7',
+  status: '2475b3ef-ed40-40eb-8bb5-74779352d3ea',
+  track: 'aa25c6b1-07d8-4158-872e-7c27a0f29cea',
+  trackChanged: '969a195c-e8a0-4f29-9c39-217f466b8d08'
+};
+const $ = id => document.getElementById(id);
+let device, command, track, pending = Promise.resolve(), ready = false, trackDirty = false;
+function message(text) { $('message').textContent = text; }
+function disconnected() {
+  $('controls').disabled = true; $('disconnect').disabled = true;
+  $('connect').disabled = false; $('connection').textContent = 'Disconnected';
+  command = null; track = null; ready = false; trackDirty = false;
+}
+function enqueue(operation) {
+  pending = pending.then(operation).catch(error => message(`Bluetooth error: ${error.message}`));
+  return pending;
+}
+function send(...bytes) {
+  enqueue(async () => {
+    if (!command) throw new Error('Device is disconnected');
+    await command.writeValueWithResponse(new Uint8Array(bytes));
+    message('Command sent. Waiting for player state.');
+  });
+}
+function showStatus(value) {
+  if (value.byteLength !== 6) { message('Invalid player status'); return; }
+  $('playback').textContent = ['Stopped', 'Playing', 'Paused'][value.getUint8(0)] || 'Unknown';
+  $('volume').value = value.getUint8(1); $('volume-value').textContent = `${value.getUint8(1)}%`;
+  $('filter').value = value.getUint8(2);
+  ['bass', 'mid', 'treble'].forEach((id, i) => {
+    const gain = value.getInt8(i + 3); $(id).value = gain; $(`${id}-value`).textContent = `${gain} dB`;
+  });
+}
+async function readTrack() {
+  if (!track) return;
+  const value = await track.readValue();
+  $('track').textContent = value.byteLength > 1 && value.getUint8(0) === 1
+    ? new TextDecoder().decode(new Uint8Array(value.buffer, value.byteOffset + 1, value.byteLength - 1))
+    : 'No track selected';
+}
+$('connect').onclick = async () => {
+  if (!navigator.bluetooth) { message('Web Bluetooth is unavailable. Use a supported browser and HTTPS or localhost.'); return; }
+  $('connect').disabled = true;
+  try {
+    device = await navigator.bluetooth.requestDevice({filters: [{name: 'ELEC3300 Music 32'}], optionalServices: [UUID.service]});
+    device.addEventListener('gattserverdisconnected', disconnected);
+    const server = await device.gatt.connect();
+    const service = await server.getPrimaryService(UUID.service);
+    command = await service.getCharacteristic(UUID.command);
+    const status = await service.getCharacteristic(UUID.status);
+    track = await service.getCharacteristic(UUID.track);
+    const changed = await service.getCharacteristic(UUID.trackChanged);
+    status.addEventListener('characteristicvaluechanged', event => showStatus(event.target.value));
+    changed.addEventListener('characteristicvaluechanged', () => {
+      if (ready) enqueue(readTrack); else trackDirty = true;
+    });
+    await status.startNotifications(); await changed.startNotifications();
+    showStatus(await status.readValue()); await readTrack();
+    ready = true;
+    if (trackDirty) { trackDirty = false; await enqueue(readTrack); }
+    $('controls').disabled = false; $('disconnect').disabled = false;
+    $('connection').textContent = `Connected to ${device.name}`; message('Connected.');
+  } catch (error) {
+    if (device?.gatt.connected) device.gatt.disconnect();
+    disconnected(); message(`Connection failed: ${error.message}`);
+  }
+};
+$('disconnect').onclick = () => device?.gatt.disconnect();
+document.querySelectorAll('[data-command]').forEach(button => button.onclick = () => send(Number(button.dataset.command)));
+$('volume').oninput = () => $('volume-value').textContent = `${$('volume').value}%`;
+$('volume').onchange = () => send(0x10, Number($('volume').value));
+$('filter').onchange = () => send(0x11, Number($('filter').value));
+['bass', 'mid', 'treble'].forEach(id => {
+  $(id).oninput = () => $(`${id}-value`).textContent = `${$(id).value} dB`;
+  $(id).onchange = () => send(0x12, ...['bass', 'mid', 'treble'].map(band => Number($(band).value) & 255));
+});
+</script>
+</body>
+</html>
