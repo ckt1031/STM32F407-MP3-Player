@@ -1,0 +1,78 @@
+#include "audio/audio_postprocess.h"
+#include <assert.h>
+#include <stdio.h>
+
+static void check_block(const int16_t *input, size_t frames, uint8_t channels,
+                        audio_speed_t speed, bool end,
+                        const int16_t *expected, size_t expected_frames) {
+  audio_postprocess_t process;
+  audio_postprocess_reset(&process);
+  audio_postprocess_begin_frame(&process, input, frames, channels);
+  int16_t output[32] = {0};
+  size_t written = audio_postprocess_write(&process, speed, 100U, output,
+                                           expected_frames, end);
+  assert(written == expected_frames);
+  for (size_t i = 0U; i < written * 2U; ++i) {
+    assert(output[i] == expected[i]);
+  }
+}
+
+int main(void) {
+  static const int16_t mono[] = {0, 4, 8, 12};
+  static const int16_t slowed[] = {0, 0, 3, 3, 6, 6,
+                                   9, 9, 12, 12, 12, 12};
+  static const int16_t sped[] = {0, 0, 5, 5, 10, 10, 12, 12};
+  static const int16_t stereo[] = {1000, 2000, 3000, 4000};
+
+  check_block(mono, 4U, 1U, AUDIO_SPEED_0_75X, true, slowed,
+              sizeof(slowed) / sizeof(slowed[0]) / 2U);
+  check_block(mono, 4U, 1U, AUDIO_SPEED_1_25X, true, sped,
+              sizeof(sped) / sizeof(sped[0]) / 2U);
+  check_block(stereo, 2U, 2U, AUDIO_SPEED_1_0X, false, stereo,
+              sizeof(stereo) / sizeof(stereo[0]) / 2U);
+
+  audio_postprocess_t process;
+  audio_postprocess_reset(&process);
+  audio_postprocess_begin_frame(&process, stereo, 2U, 2U);
+  int16_t output[32] = {0};
+  assert(audio_postprocess_write(&process, AUDIO_SPEED_1_0X, 50U, output, 2U,
+                                 false) == 2U);
+  assert(output[0] == 500 && output[1] == 1000 && output[2] == 1500 &&
+         output[3] == 2000);
+
+  /* Linear interpolation crosses the decoder-frame boundary using the held
+   * last sample. Global positions 0, 0.75, ..., 7.5 produce this sequence. */
+  static const int16_t second[] = {16, 20, 24, 28};
+  static const int16_t joined[] = {0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30};
+  audio_postprocess_reset(&process);
+  audio_postprocess_begin_frame(&process, mono, 4U, 1U);
+  assert(audio_postprocess_write(&process, AUDIO_SPEED_0_75X, 100U, output, 5U,
+                                 false) == 5U);
+  for (size_t i = 0U; i < 5U; ++i) {
+    assert(output[i * 2U] == joined[i]);
+  }
+  audio_postprocess_begin_frame(&process, second, 4U, 1U);
+  assert(audio_postprocess_write(&process, AUDIO_SPEED_0_75X, 100U, output, 5U,
+                                 false) == 5U);
+  for (size_t i = 0U; i < 5U; ++i) {
+    assert(output[i * 2U] == joined[i + 5U]);
+  }
+
+  static const int16_t dc[] = {
+      1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000,
+      1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000,
+      1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000,
+      1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000,
+  };
+  audio_postprocess_reset(&process);
+  audio_postprocess_configure(&process, 48000U, AUDIO_FILTER_LOW_PASS,
+                              (audio_eq_t){0});
+  audio_postprocess_begin_frame(&process, dc, 32U, 1U);
+  assert(audio_postprocess_write(&process, AUDIO_SPEED_1_0X, 100U, output,
+                                 16U, false) == 16U);
+  assert(output[0] > 0 && output[0] < 500);
+  assert(output[1] > 0 && output[1] < 500);
+
+  puts("Audio post-process: interpolation, rates, stereo and boundaries "
+       "passed");
+}

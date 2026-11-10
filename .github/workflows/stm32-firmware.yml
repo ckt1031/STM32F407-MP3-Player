@@ -9,6 +9,7 @@ on:
       - 'Drivers/**'
       - 'Middlewares/**'
       - 'FATFS/**'
+      - 'tests/audio/**'
       - 'cmake/**'
       - 'CMakeLists.txt'
       - 'CMakePresets.json'
@@ -27,6 +28,7 @@ on:
       - 'Drivers/**'
       - 'Middlewares/**'
       - 'FATFS/**'
+      - 'tests/audio/**'
       - 'cmake/**'
       - 'CMakeLists.txt'
       - 'CMakePresets.json'
@@ -102,6 +104,12 @@ jobs:
           printf '#include <stdio.h>\n' \
             | arm-none-eabi-gcc -E -x c -o /dev/null -
 
+      - name: Install host audio test dependencies
+        if: matrix.config == 'Debug'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y ffmpeg
+
       - name: Configure and build ${{ matrix.config }}
         run: |
           cmake --preset ${{ matrix.config }} \
@@ -117,6 +125,12 @@ jobs:
           test -s "build/${{ matrix.config }}/ELEC3300-Project.elf"
           test -s "build/${{ matrix.config }}/ELEC3300-Project.hex"
           test -s "build/${{ matrix.config }}/ELEC3300-Project.bin"
+
+      - name: Run host audio tests
+        if: matrix.config == 'Debug'
+        env:
+          MINIMP3_SOURCE_DIR: ${{ github.workspace }}/build/_fc/Debug/minimp3-src
+        run: ./tests/audio/run.sh
 
       - name: Check patch whitespace
         if: matrix.config == 'Debug'
