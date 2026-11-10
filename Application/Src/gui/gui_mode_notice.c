@@ -3,7 +3,7 @@
 #include "lvgl.h"
 #include "main.h"
 
-#define MODE_MESSAGE_MS 2000U
+#define MODE_MESSAGE_MS 4000U
 
 static lv_obj_t *mode_message;
 static lv_timer_t *mode_timer;
