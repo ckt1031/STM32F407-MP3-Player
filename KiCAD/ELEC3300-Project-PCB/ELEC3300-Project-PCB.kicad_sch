@@ -5023,6 +5023,17 @@
 		)
 		(uuid "1e4450e5-ea24-4eb1-8fc1-e84f7f1acc30")
 	)
+	(text "PCM5102A onboard straps: FMT=L (I2S), DEMP=L, FLT=L, XSMT=H.\nSCK grounded for 3-wire I2S; A3V3 is the onboard 3.3 V rail.\nControl pads use onboard straps; do not fit conflicting jumper settings."
+		(exclude_from_sim no)
+		(at 25.908 170.434 0)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left top)
+		)
+		(uuid "2571994e-409b-4046-bbaf-6c5e457fd44b")
+	)
 	(text "USART2_TX -> GPIO44 (ESP RX)\nUSART2_RX <- GPIO43 (ESP TX)\nConfigure UART RX=44 / TX=43 in ESP32-S3 firmware.\n5V input used; 3V3 header pads left unconnected."
 		(exclude_from_sim no)
 		(at 115.57 153.67 0)
@@ -6009,16 +6020,6 @@
 	)
 	(wire
 		(pts
-			(xy 73.66 157.48) (xy 83.82 157.48)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "5dd07d4f-a9a3-4866-8347-a61248d6dc95")
-	)
-	(wire
-		(pts
 			(xy 124.46 57.15) (xy 111.76 57.15)
 		)
 		(stroke
@@ -6157,16 +6158,6 @@
 		)
 		(uuid "855bf2f7-db36-4abd-aeb6-37cf22bcb238")
 	)
-	(wire
-		(pts
-			(xy 73.66 149.86) (xy 83.82 149.86)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "89486bfc-6465-4d7a-a218-c121886f32d1")
-	)
 	(polyline
 		(pts
 			(xy 106.68 110.49) (xy 171.45 110.49)
@@ -6216,16 +6207,6 @@
 			(type default)
 		)
 		(uuid "981dd686-239e-4a90-b66c-4879dbedf8e4")
-	)
-	(wire
-		(pts
-			(xy 73.66 152.4) (xy 83.82 152.4)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "9b056456-a75a-450b-b2f9-b01662ae35e0")
 	)
 	(wire
 		(pts
@@ -6427,16 +6408,6 @@
 		)
 		(uuid "c728e5fe-02bf-4969-8580-8e3647db0ae6")
 	)
-	(wire
-		(pts
-			(xy 73.66 154.94) (xy 83.82 154.94)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "c7c8ca27-7360-48b8-843e-f3d4a07c72d5")
-	)
 	(polyline
 		(pts
 			(xy 171.45 110.49) (xy 201.93 110.49)
@@ -6456,16 +6427,6 @@
 			(type default)
 		)
 		(uuid "cb4424eb-3a21-49b8-b045-2efc2cf350ca")
-	)
-	(wire
-		(pts
-			(xy 73.66 144.78) (xy 83.82 144.78)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "cc7874d1-51d2-4402-9dc4-d784b4aefa90")
 	)
 	(wire
 		(pts
@@ -6727,16 +6688,6 @@
 		)
 		(uuid "0bde6ebd-7a3b-48d9-a008-6bcf18556a0d")
 	)
-	(label "DAC_A3V3"
-		(at 83.82 144.78 180)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify right bottom)
-		)
-		(uuid "127f143a-7b2d-499f-8cb9-4cfac1f1e018")
-	)
 	(label "GND"
 		(at 111.76 90.17 0)
 		(effects
@@ -6877,16 +6828,6 @@
 		)
 		(uuid "3ef04cd1-67e9-459d-91a8-6bc36fa69179")
 	)
-	(label "GND"
-		(at 83.82 149.86 180)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify right bottom)
-		)
-		(uuid "407095b4-c674-4599-bcb6-f6299f2b1bd0")
-	)
 	(label "+3.3V"
 		(at 21.59 17.78 180)
 		(effects
@@ -6916,16 +6857,6 @@
 			(justify left bottom)
 		)
 		(uuid "457b793a-7911-4f48-84c9-b01366bb5f29")
-	)
-	(label "GND"
-		(at 83.82 154.94 180)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify right bottom)
-		)
-		(uuid "4c03a7b7-ba54-4a67-8faf-7d64c4aa58f5")
 	)
 	(label "GND"
 		(at 195.58 40.64 180)
@@ -7337,16 +7268,6 @@
 		)
 		(uuid "b1fd95bc-a8b9-4e36-8551-4cd5148d3e86")
 	)
-	(label "GND"
-		(at 83.82 157.48 180)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify right bottom)
-		)
-		(uuid "b2b999ab-606e-481a-87d8-7d626d355705")
-	)
 	(label "DAC_R"
 		(at 86.36 132.08 180)
 		(effects
@@ -7557,16 +7478,6 @@
 		)
 		(uuid "f40a1d45-9ec7-4696-8168-a7ff15896b9f")
 	)
-	(label "DAC_A3V3"
-		(at 83.82 152.4 180)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify right bottom)
-		)
-		(uuid "f72837db-1a96-4c45-92dd-3505b1d626f2")
-	)
 	(label "DAC_R"
 		(at 115.57 143.51 0)
 		(effects
@@ -7616,6 +7527,106 @@
 			(justify right bottom)
 		)
 		(uuid "ff21407e-a402-4973-b328-c37ea7aeaddc")
+	)
+	(wire
+		(pts
+			(xy 73.66 157.48) (xy 83.82 157.48)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5dd07d4f-a9a3-4866-8347-a61248d6dc95")
+	)
+	(wire
+		(pts
+			(xy 73.66 149.86) (xy 83.82 149.86)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "89486bfc-6465-4d7a-a218-c121886f32d1")
+	)
+	(wire
+		(pts
+			(xy 73.66 152.4) (xy 83.82 152.4)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9b056456-a75a-450b-b2f9-b01662ae35e0")
+	)
+	(wire
+		(pts
+			(xy 73.66 154.94) (xy 83.82 154.94)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c7c8ca27-7360-48b8-843e-f3d4a07c72d5")
+	)
+	(wire
+		(pts
+			(xy 73.66 144.78) (xy 83.82 144.78)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "cc7874d1-51d2-4402-9dc4-d784b4aefa90")
+	)
+	(label "DAC_A3V3"
+		(at 83.82 144.78 180)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify right bottom)
+		)
+		(uuid "127f143a-7b2d-499f-8cb9-4cfac1f1e018")
+	)
+	(label "GND"
+		(at 83.82 149.86 180)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify right bottom)
+		)
+		(uuid "407095b4-c674-4599-bcb6-f6299f2b1bd0")
+	)
+	(label "GND"
+		(at 83.82 154.94 180)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify right bottom)
+		)
+		(uuid "4c03a7b7-ba54-4a67-8faf-7d64c4aa58f5")
+	)
+	(label "GND"
+		(at 83.82 157.48 180)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify right bottom)
+		)
+		(uuid "b2f95b7a-9124-4051-a567-7d46a0d70809")
+	)
+	(label "DAC_A3V3"
+		(at 83.82 152.4 180)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify right bottom)
+		)
+		(uuid "f72837db-1a96-4c45-92dd-3505b1d626f2")
 	)
 	(symbol
 		(lib_id "Espressif:ESP32-S3-DevKitC")
@@ -7912,9 +7923,9 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
+		(in_bom no)
+		(on_board no)
+		(in_pos_files no)
 		(dnp no)
 		(uuid "3088ed50-4eed-4f80-a45c-d7f4cc9be4d1")
 		(property "Reference" "J7"
