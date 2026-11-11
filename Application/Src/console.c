@@ -11,12 +11,10 @@
 
 #define CONSOLE_CHUNK_SIZE 128U
 
-extern UART_HandleTypeDef huart4;
 extern USBD_HandleTypeDef hUsbDeviceFS;
 
 static StaticSemaphore_t mutex_storage;
 static osMutexId_t console_mutex;
-static uint8_t uart_buffer[CONSOLE_CHUNK_SIZE];
 static uint8_t usb_buffer[CONSOLE_CHUNK_SIZE];
 
 bool console_init(void) {
@@ -69,12 +67,6 @@ int _write(int file, char *ptr, int len) {
       (uint16_t)((size_t)len < CONSOLE_CHUNK_SIZE ? (size_t)len
                                                   : CONSOLE_CHUNK_SIZE);
   bool sent = console_write_usb(ptr, size);
-
-  /* HAL leaves gState busy until its IRQ has finished reading uart_buffer. */
-  if (huart4.gState == HAL_UART_STATE_READY) {
-    memcpy(uart_buffer, ptr, size);
-    sent = (HAL_UART_Transmit_IT(&huart4, uart_buffer, size) == HAL_OK) || sent;
-  }
 
   (void)osMutexRelease(console_mutex);
   return sent ? (int)size : -1;
