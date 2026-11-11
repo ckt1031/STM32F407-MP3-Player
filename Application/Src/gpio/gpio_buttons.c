@@ -3,6 +3,7 @@
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdio.h>
 
 /* Buttons are active low. Accept a change after 30 ms without a sampled
  * level change or a falling-edge interrupt; sample while a button is active. */
@@ -15,6 +16,7 @@ enum { BUTTON_SPEED_INDEX = 1 };
 
 static const uint16_t button_pins[] = {GPIO_BUTTON_PLAY, GPIO_BUTTON_SPEED,
                                        GPIO_BUTTON_PREV, GPIO_BUTTON_NEXT};
+static const char *const button_names[] = {"play", "speed", "previous", "next"};
 /* Published by startup and read by EXTI; the ISR only wakes the Input task. */
 static _Atomic(osThreadId_t) input_task;
 
@@ -116,6 +118,16 @@ void gpio_buttons_run(void *argument) {
     }
     if (presses != 0U) {
       (void)osThreadFlagsSet(target, presses);
+
+      for (size_t i = 0; i < BUTTON_COUNT; ++i) {
+        if ((presses & button_pins[i]) != 0U) {
+          printf("Button: %s pressed at %lu ticks\r\n", button_names[i],
+                 (unsigned long)now);
+        }
+      }
+      if ((presses & GPIO_BUTTON_SPEED_HOLD) != 0U) {
+        printf("Button: speed held at %lu ticks\r\n", (unsigned long)now);
+      }
     }
   }
 }

@@ -290,8 +290,26 @@ static bool audio_start_song(const char *filename) {
   decoded_channels = 0U;
   sample_rate = 0U;
   input_eof = false;
-  if (!audio_fill_half(output[0], &half_eof[0]) ||
-      !audio_fill_half(output[1], &half_eof[1]) || decoded_frames == 0U) {
+
+  printf("Audio: loading %s\r\n", filename);
+
+  for (uint8_t half = 0U; half < 2U; ++half) {
+    uint32_t started = osKernelGetTickCount();
+    bool filled = audio_fill_half(output[half], &half_eof[half]);
+    uint32_t elapsed = osKernelGetTickCount() - started;
+
+    printf("Audio: initial half=%u fill=%lu SD=%lu decode=%lu ticks ok=%u eof=%u\r\n",
+           (unsigned)half, (unsigned long)elapsed, (unsigned long)sd_read_ticks,
+           (unsigned long)decode_ticks, (unsigned)filled,
+           (unsigned)half_eof[half]);
+
+    if (!filled) {
+      printf("Audio: could not decode MP3 data\r\n");
+
+      return false;
+    }
+  }
+  if (decoded_frames == 0U) {
     printf("Audio: could not decode MP3 data\r\n");
     return false;
   }
@@ -300,6 +318,10 @@ static bool audio_start_song(const char *filename) {
     return false;
   }
   last_dma_tick = osKernelGetTickCount();
+
+  printf("Audio: playing rate=%lu Hz tick_rate=%lu Hz\r\n",
+         (unsigned long)sample_rate, (unsigned long)osKernelGetTickFreq());
+
   atomic_store(&state, AUDIO_PLAYING);
   return true;
 }
@@ -360,22 +382,35 @@ void audio_run(void) {
       audio_output_refill_status_t refill_status = {0};
       uint32_t started = osKernelGetTickCount();
       if (!audio_fill_half(staged, &last)) {
+        printf("Audio: fill failed half=%u fill=%lu SD=%lu decode=%lu ticks\r\n",
+               (unsigned)half, (unsigned long)(osKernelGetTickCount() - started),
+               (unsigned long)sd_read_ticks, (unsigned long)decode_ticks);
+
         audio_finish(AUDIO_ERROR);
-      } else if (!audio_output_refill(half, staged, &refill_status)) {
-        uint32_t refill_ticks = osKernelGetTickCount() - started;
-        audio_finish(AUDIO_ERROR);
-        /* One compact message after stopping: console output may be dropped
-         * when its queue is full.
-         * The CMSIS stack high-water mark is in bytes, not stack words. */
-        printf("Audio: refill missed: total=%lu SD=%lu decode=%lu ticks; "
-               "DMA=%lu q=%lu; stack Audio=%lu B\r\n",
-               (unsigned long)refill_ticks, (unsigned long)sd_read_ticks,
-               (unsigned long)decode_ticks,
-               (unsigned long)refill_status.remaining_samples,
-               (unsigned long)refill_status.queued_halves,
-               (unsigned long)osThreadGetStackSpace(osThreadGetId()));
       } else {
-        half_eof[half] = last;
+        uint32_t fill_ticks = osKernelGetTickCount() - started;
+        if (!audio_output_refill(half, staged, &refill_status)) {
+          uint32_t refill_ticks = osKernelGetTickCount() - started;
+          audio_finish(AUDIO_ERROR);
+          /* The CMSIS stack high-water mark is in bytes, not stack words. */
+          printf("Audio: refill missed: total=%lu SD=%lu decode=%lu ticks; "
+                 "DMA=%lu q=%lu; stack Audio=%lu B\r\n",
+                 (unsigned long)refill_ticks, (unsigned long)sd_read_ticks,
+                 (unsigned long)decode_ticks,
+                 (unsigned long)refill_status.remaining_samples,
+                 (unsigned long)refill_status.queued_halves,
+                 (unsigned long)osThreadGetStackSpace(osThreadGetId()));
+        } else {
+          uint32_t total_ticks = osKernelGetTickCount() - started;
+          half_eof[half] = last;
+
+          printf("Audio: half=%u fill=%lu total=%lu SD=%lu decode=%lu ticks DMA=%lu q=%lu eof=%u\r\n",
+                 (unsigned)half, (unsigned long)fill_ticks,
+                 (unsigned long)total_ticks, (unsigned long)sd_read_ticks,
+                 (unsigned long)decode_ticks,
+                 (unsigned long)refill_status.remaining_samples,
+                 (unsigned long)refill_status.queued_halves, (unsigned)last);
+        }
       }
     }
   }
