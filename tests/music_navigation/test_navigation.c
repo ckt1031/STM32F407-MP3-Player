@@ -51,7 +51,10 @@ bool audio_play(const char *name) {
   return true;
 }
 void ble_player_set_title(const char *title) { (void)title; }
-lv_obj_t *lv_screen_active(void) { return player_screen; }
+static lv_obj_t *active_screen;
+lv_obj_t *lv_screen_active(void) { return active_screen; }
+void lv_screen_load(lv_obj_t *screen) { active_screen = screen; }
+bool audio_stop(void) { return true; }
 void lv_label_set_text(lv_obj_t *obj, const char *text) {
   (void)obj;
   (void)text;
@@ -91,6 +94,9 @@ void lv_obj_set_style_text_color(lv_obj_t *obj, lv_color_t value,
   (void)selector;
 }
 int main(void) {
+  player_screen = (lv_obj_t *)(uintptr_t)1;
+  music_screen = (lv_obj_t *)(uintptr_t)2;
+  active_screen = player_screen;
   page = 1;
   selected_index = 1;
   selected_count = 4;
@@ -158,6 +164,26 @@ int main(void) {
   gui_music_navigate(false);
   gui_music_ready();
   assert(page == 0 && selected_index == 0);
+  /* Returning to the library while a last-page scan is pending reloads
+   * the requested library page instead of displaying the last page as it. */
+  selected_count = result.count = 4;
+  selected_has_next = result.has_next = true;
+  gui_music_navigate(true);
+  assert(requested[requests - 1] == UINT32_MAX);
+  gui_music_player_back(NULL);
+  gui_music_enter(NULL);
+  result.page = 2;
+  result.count = 2;
+  result.has_next = false;
+  int prior_requests = requests;
+  gui_music_ready();
+  assert(scan_pending && requests == prior_requests + 1);
+  assert(requested[requests - 1] == 0 && page == 0);
+  result.page = 0;
+  result.count = 4;
+  result.has_next = true;
+  gui_music_ready();
+  assert(!scan_pending && page == 0);
   puts("Music navigation burst tests passed");
   return 0;
 }
