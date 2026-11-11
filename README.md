@@ -43,6 +43,12 @@ reference. Use STM32CubeProgrammer in SWD mode to flash
 `build/Debug/ELEC3300-Project.elf`, then reset the board. Use the `Release`
 preset for release builds. ELF, HEX, and BIN outputs are in `build/<preset>/`.
 
+`printf` output uses USART1 at 115200 baud, 8-N-1. Connect PA9 (TX) to the RX
+input of a 3.3 V USB-to-TTL adapter and connect grounds, then open its serial
+port. Logging uses a bounded queue and interrupt-driven transmission; output is
+discarded before initialization or when the queue fills. The existing carrier
+debug UART connector is wired to PA0/PA1, not USART1; use a PA9 connection.
+
 ## Touchscreen coordinate test
 
 The home screen opens on startup. Open **Touch Test** to see raw and

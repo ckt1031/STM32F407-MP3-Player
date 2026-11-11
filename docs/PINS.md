@@ -10,13 +10,15 @@ It provides a clear mapping of each pin's function and usage in the project.
 
 | STM32 pin | Signal | Use |
 | --- | --- | --- |
-| PA0 | UART4_TX | Debug UART TX |
-| PA1 | UART4_RX | Debug UART RX |
+| PA0 | UART4_TX | Carrier debug UART connector (not configured for logging) |
+| PA1 | UART4_RX | Carrier debug UART connector (not configured for logging) |
 | PA2 | USART2_TX | ESP32 GPIO44 UART RX |
 | PA3 | USART2_RX | ESP32 GPIO43 UART TX |
 | PA5 | SPI1_SCK | LCD SCK and touch T_CLK |
 | PA6 | SPI1_MISO | Touch T_DO |
 | PA7 | SPI1_MOSI | LCD MOSI and touch T_DIN |
+| PA9 | USART1_TX | Console output |
+| PA10 | USART1_RX | USART1 RX (not used by console) |
 | PA13 | SYS_JTMS-SWDIO | SWD data |
 | PA14 | SYS_JTCK-SWCLK | SWD clock |
 | PA15 | TOUCH_CS | Touch T_CS, active low |
