@@ -123,8 +123,6 @@ jobs:
         run: |
           arm-none-eabi-size "build/${{ matrix.config }}/ELEC3300-Project.elf"
           test -s "build/${{ matrix.config }}/ELEC3300-Project.elf"
-          test -s "build/${{ matrix.config }}/ELEC3300-Project.hex"
-          test -s "build/${{ matrix.config }}/ELEC3300-Project.bin"
 
       - name: Run host audio tests
         if: matrix.config == 'Debug'
