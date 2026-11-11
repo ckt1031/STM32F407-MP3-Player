@@ -8,6 +8,7 @@ static size_t remote_count;
 static size_t remote_next;
 static unsigned pauses;
 static char played[STORAGE_NAME_SIZE];
+static char displayed_track[STORAGE_NAME_SIZE];
 static bool reject_play;
 void audio_set_volume(uint8_t value) { (void)value; }
 void audio_set_filter(audio_filter_t value) { (void)value; }
@@ -39,8 +40,7 @@ bool storage_request_last(void) {
 }
 audio_state_t audio_get_state(void) { return AUDIO_STOPPED; }
 char *lv_label_get_text(const lv_obj_t *obj) {
-  (void)obj;
-  return "";
+  return obj == player_name ? displayed_track : "";
 }
 void lv_label_set_text_static(lv_obj_t *obj, const char *text) {
   (void)obj;
@@ -59,8 +59,7 @@ lv_obj_t *lv_screen_active(void) { return active_screen; }
 void lv_screen_load(lv_obj_t *screen) { active_screen = screen; }
 bool audio_stop(void) { return true; }
 void lv_label_set_text(lv_obj_t *obj, const char *text) {
-  (void)obj;
-  (void)text;
+  if (obj == player_name) strcpy(displayed_track, text);
 }
 lv_color_t lv_color_white(void) { return (lv_color_t){0}; }
 lv_color_t lv_color_black(void) { return (lv_color_t){0}; }
@@ -109,6 +108,7 @@ static void set_result(uint32_t result_page, size_t count, bool has_next) {
 int main(void) {
   player_screen = (lv_obj_t *)(uintptr_t)1;
   music_screen = (lv_obj_t *)(uintptr_t)2;
+  player_name = (lv_obj_t *)(uintptr_t)3;
   active_screen = player_screen;
   page = 1;
   selected_index = 1;
@@ -120,12 +120,14 @@ int main(void) {
   /* Within a page no storage scan is needed, in either direction. */
   gui_music_navigate(true);
   assert(requests == 0 && selected_index == 0 && strcmp(played, "1-0") == 0);
+  assert(strcmp(displayed_track, "1-0") == 0);
   gui_music_navigate(false);
   assert(requests == 0 && selected_index == 1 && strcmp(played, "1-1") == 0);
   /* A rejected audio command keeps the old selection. */
   reject_play = true;
   gui_music_navigate(false);
   assert(command_busy && selected_index == 1);
+  assert(strcmp(displayed_track, "1-1") == 0);
   reject_play = false;
 
   /* Repeated skips wait for a boundary scan, then consume cached tracks. */
@@ -139,6 +141,7 @@ int main(void) {
   gui_music_ready();
   assert(!scan_pending && page == 0 && selected_index == 3);
   assert(navigation_count == 0 && strcmp(played, "0-3") == 0);
+  assert(strcmp(displayed_track, "0-3") == 0);
   assert(requests == 1);
 
   /* A bounded burst reports busy; an error clears pending skips. */

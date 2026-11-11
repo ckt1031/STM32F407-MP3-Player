@@ -15,10 +15,6 @@ static lv_obj_t *track_labels[STORAGE_PAGE_SIZE];
 static lv_obj_t *previous_button;
 static lv_obj_t *next_button;
 static lv_obj_t *page_label;
-static uint32_t page;
-static uint32_t scan_page;
-static bool scan_pending;
-static bool returning_from_player;
 static lv_obj_t *player_screen;
 static lv_obj_t *player_name;
 static lv_obj_t *player_status;
@@ -31,6 +27,11 @@ static lv_obj_t *volume_label;
 static lv_obj_t *equalizer_screen;
 static lv_obj_t *eq_sliders[3];
 static lv_obj_t *eq_labels[3];
+/* Library and playback state belong to the UI task. */
+static uint32_t page;
+static uint32_t scan_page;
+static bool scan_pending;
+static bool returning_from_player;
 static char selected_filename[STORAGE_NAME_SIZE];
 /* Storage reuses its result buffer on the next scan. */
 static char selected_names[STORAGE_PAGE_SIZE][STORAGE_NAME_SIZE];
@@ -236,10 +237,8 @@ static void gui_music_play_selection(const char *filename, size_t index) {
   if (!command_busy) {
     selected_index = index;
     strcpy(selected_filename, filename);
-    lv_label_set_text(player_name, selected_filename);
     ble_player_set_title(selected_filename);
   }
-  gui_music_player_update(NULL);
 }
 
 static void gui_music_navigate_start(bool previous) {
@@ -271,7 +270,6 @@ static void gui_music_navigate_start(bool previous) {
     navigation_previous = previous;
   } else {
     command_busy = true;
-    gui_music_player_update(NULL);
   }
 }
 
@@ -288,19 +286,27 @@ static void gui_music_navigate_pending(void) {
   }
 }
 
+/* Playback and navigation above change state; refresh the player once after
+ * processing the request. All of this runs in the UI task. */
+static void gui_music_refresh_player(void) {
+  if (strcmp(lv_label_get_text(player_name), selected_filename) != 0) {
+    lv_label_set_text(player_name, selected_filename);
+  }
+  gui_music_player_update(NULL);
+}
+
 static void gui_music_navigate(bool previous) {
   if (navigation_count == MUSIC_NAVIGATION_CAPACITY) {
     command_busy = true;
-    gui_music_player_update(NULL);
-    return;
+  } else {
+    size_t tail = (navigation_head + navigation_count) % MUSIC_NAVIGATION_CAPACITY;
+    navigation_queue[tail] = previous;
+    ++navigation_count;
+    /* A previous command may have reported busy; try the new request. */
+    command_busy = false;
+    gui_music_navigate_pending();
   }
-  size_t tail = (navigation_head + navigation_count) % MUSIC_NAVIGATION_CAPACITY;
-  navigation_queue[tail] = previous;
-  ++navigation_count;
-  /* A previous command may have reported busy, but a new request can still
-   * be attempted now. */
-  command_busy = false;
-  gui_music_navigate_pending();
+  gui_music_refresh_player();
 }
 
 static void gui_music_player_previous(lv_event_t *event) {
@@ -426,6 +432,27 @@ static void gui_music_next(lv_event_t *event) {
   gui_music_load();
 }
 
+/* Complete a navigation scan and process any skips that arrived during it. */
+static void gui_music_navigation_ready(const storage_result_t *result) {
+  if (result->error || result->folder_missing || result->count == 0U) {
+    navigation_error = true;
+    navigation_count = 0U;
+    return;
+  }
+
+  size_t index = navigation_previous ? result->count - 1U : 0U;
+  gui_music_play_selection(result->names[index], index);
+  if (command_busy) {
+    navigation_count = 0U;
+    return;
+  }
+  page = scan_page;
+  selected_count = result->count;
+  selected_has_next = result->has_next;
+  memcpy(selected_names, result->names, sizeof(selected_names));
+  gui_music_navigate_pending();
+}
+
 void gui_music_ready(void) {
   const storage_result_t *result = storage_result();
   scan_pending = false;
@@ -435,26 +462,8 @@ void gui_music_ready(void) {
       scan_page = result->page;
     }
     if (lv_screen_active() == player_screen) {
-      if (result->error || result->folder_missing || result->count == 0U) {
-        navigation_error = true;
-        navigation_count = 0U;
-        gui_music_player_update(NULL);
-        return;
-      }
-      size_t index = navigation_previous ? result->count - 1U : 0U;
-      gui_music_play_selection(result->names[index], index);
-      if (!command_busy) {
-        page = scan_page;
-        selected_count = result->count;
-        selected_has_next = result->has_next;
-        memcpy(selected_names, result->names, sizeof(selected_names));
-      }
-      if (command_busy) {
-        navigation_count = 0U;
-      } else {
-        gui_music_navigate_pending();
-      }
-      gui_music_player_update(NULL);
+      gui_music_navigation_ready(result);
+      gui_music_refresh_player();
       return;
     }
     navigation_count = 0U;
