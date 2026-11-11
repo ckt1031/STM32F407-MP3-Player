@@ -9,6 +9,7 @@ typedef struct { uint32_t start, end; } interval_t;
 static const interval_t *intervals;
 static size_t interval_count;
 static uint32_t now, finish;
+static uint16_t test_pin = GPIO_BUTTON_SPEED;
 static unsigned presses, holds;
 static osThreadId_t notified_task;
 static uint32_t notified_flags;
@@ -24,7 +25,7 @@ static bool speed_down(uint32_t tick) {
 }
 int HAL_GPIO_ReadPin(void *port, uint16_t pin) {
   (void)port;
-  return pin == GPIO_BUTTON_SPEED && speed_down(now) ? GPIO_PIN_RESET : GPIO_PIN_SET;
+  return pin == test_pin && speed_down(now) ? GPIO_PIN_RESET : GPIO_PIN_SET;
 }
 uint32_t osKernelGetTickFreq(void) { return 1000U; }
 uint32_t osKernelGetTickCount(void) { return now; }
@@ -41,12 +42,12 @@ uint32_t osThreadFlagsWait(uint32_t flags, uint32_t options, uint32_t timeout) {
   }
   now = next;
   if (now >= finish) longjmp(done, 1);
-  return edge ? GPIO_BUTTON_SPEED : osFlagsError;
+  return edge ? test_pin : osFlagsError;
 }
 uint32_t osThreadFlagsSet(osThreadId_t thread, uint32_t flags) {
   notified_task = thread;
   notified_flags = flags;
-  if ((flags & GPIO_BUTTON_SPEED) != 0U) ++presses;
+  if ((flags & test_pin) != 0U) ++presses;
   if ((flags & GPIO_BUTTON_SPEED_HOLD) != 0U) ++holds;
   return flags;
 }
@@ -81,5 +82,14 @@ int main(void) {
   run(long_press, 1, 4200, 1, 1);
   run(repeated, 2, 5200, 2, 2);
   run(startup, 2, 5200, 1, 1);
-  puts("Button hold tests passed");
+  const interval_t bounce[] = {{100, 110}, {115, 125}, {130, 500}};
+  const interval_t brief[] = {{100, 120}};
+  const uint16_t pins[] = {GPIO_BUTTON_PLAY, GPIO_BUTTON_SPEED,
+                           GPIO_BUTTON_PREV, GPIO_BUTTON_NEXT};
+  for (size_t i = 0; i < sizeof(pins) / sizeof(pins[0]); ++i) {
+    test_pin = pins[i];
+    run(bounce, 3, 600, 1, 0);
+    run(brief, 1, 200, 0, 0);
+  }
+  puts("Button debounce and hold tests passed");
 }
