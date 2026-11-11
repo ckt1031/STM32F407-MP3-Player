@@ -53,7 +53,6 @@ a NUL byte returns `ERROR INVALID_COMMAND`.
 | Command | Action |
 | --- | --- |
 | `PING` | Reply `PONG` |
-| `SYNC` | Start with an empty line, then reply `OK SYNC` to restore UART framing |
 | `SYSTEM_STATUS` | Reply with boot ID, uptime, and BLE state |
 | `REBOOT` | Reply `OK REBOOT`, then restart the ESP32 |
 | `LED_ON` | White at approximately 50% brightness |
