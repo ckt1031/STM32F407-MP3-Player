@@ -21,12 +21,6 @@ static void test_status_format_and_boot_id_stability() {
   TEST_ASSERT_FALSE(BLEDevice::getInitialized());
 }
 
-static void test_sync_provides_a_framing_boundary() {
-  TEST_ASSERT_EQUAL_STRING("\r\nOK SYNC", commands_handle("SYNC"));
-  TEST_ASSERT_TRUE(Serial.writes.empty());
-  expect_reply("SYNC extra", "ERROR UNKNOWN_COMMAND");
-}
-
 static void test_status_rejects_arguments() {
   expect_reply("SYSTEM_STATUS extra", "ERROR UNKNOWN_COMMAND");
 }
@@ -63,7 +57,6 @@ static void test_status_tracks_ble_lifecycle() {
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_status_format_and_boot_id_stability);
-  RUN_TEST(test_sync_provides_a_framing_boundary);
   RUN_TEST(test_status_rejects_arguments);
   RUN_TEST(test_status_tracks_ble_lifecycle);
   return UNITY_END();

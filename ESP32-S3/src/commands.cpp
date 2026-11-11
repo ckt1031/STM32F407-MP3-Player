@@ -56,12 +56,7 @@ const char *commands_handle(const String &command) {
     }
   }
 
-  // SYNC and polled status stay off the USB diagnostic console.
-  // The leading newline ends a possibly damaged STM32 receive line. The
-  // following reply is ordered after all previous UART commands.
-  if (command == "SYNC") {
-    return "\r\nOK SYNC";
-  }
+  // Polled status stays off the USB diagnostic console.
   if (command == "SYSTEM_STATUS") {
     return system_status();
   }
