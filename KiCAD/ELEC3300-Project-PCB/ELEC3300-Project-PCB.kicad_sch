@@ -2959,136 +2959,6 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "ELEC3300:UART_DEBUG"
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(in_pos_files yes)
-			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "J"
-				(at 0 5 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1 1)
-					)
-				)
-			)
-			(property "Value" "UART_DEBUG"
-				(at 0 2.5 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1 1)
-					)
-				)
-			)
-			(property "Footprint" ""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Datasheet" ""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Description" ""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "UART_DEBUG_0_1"
-				(rectangle
-					(start -10.16 2.54)
-					(end 10.16 -7.62)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type background)
-					)
-				)
-			)
-			(symbol "UART_DEBUG_1_1"
-				(pin passive line
-					(at -12.7 0 0)
-					(length 2.54)
-					(name "RX"
-						(effects
-							(font
-								(size 1 1)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1 1)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at -12.7 -2.54 0)
-					(length 2.54)
-					(name "TX"
-						(effects
-							(font
-								(size 1 1)
-							)
-						)
-					)
-					(number "2"
-						(effects
-							(font
-								(size 1 1)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at -12.7 -5.08 0)
-					(length 2.54)
-					(name "GND"
-						(effects
-							(font
-								(size 1 1)
-							)
-						)
-					)
-					(number "3"
-						(effects
-							(font
-								(size 1 1)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
 		(symbol "ELEC3300_E11:EC11_Module"
 			(pin_names
 				(offset 0.5)
@@ -5081,18 +4951,6 @@
 		)
 		(uuid "ae257d2b-1c6e-4a9c-9cab-0ac079230771")
 	)
-	(text "URAT DEBUG"
-		(exclude_from_sim no)
-		(at 176.784 80.01 0)
-		(effects
-			(font
-				(size 1.778 1.778)
-				(thickness 0.254)
-				(bold yes)
-			)
-		)
-		(uuid "b14b1ea8-414f-484f-98d6-2be2e334b2c0")
-	)
 	(text "ESP32\n"
 		(exclude_from_sim no)
 		(at 213.868 61.468 0)
@@ -5116,17 +4974,6 @@
 			)
 		)
 		(uuid "ea4bbee7-698f-4a32-b298-69709279b853")
-	)
-	(text "Schematic only, no PCB/BOM."
-		(exclude_from_sim no)
-		(at 173.736 104.648 0)
-		(effects
-			(font
-				(size 0.9 0.9)
-			)
-			(justify left top)
-		)
-		(uuid "fe4d4873-b10e-41eb-bc51-dad0edc32882")
 	)
 	(no_connect
 		(at 93.98 36.83)
@@ -5553,6 +5400,10 @@
 		(uuid "cdbafcfd-cdb0-483d-92c8-f2bfd7ffa2f8")
 	)
 	(no_connect
+		(at 48.26 90.17)
+		(uuid "d1d2632d-5b1e-4d5e-9e7c-3fe1c8ccb90f")
+	)
+	(no_connect
 		(at 274.32 154.94)
 		(uuid "d2766821-fd34-42ad-8d64-095401786fce")
 	)
@@ -5619,6 +5470,10 @@
 	(no_connect
 		(at 93.98 41.91)
 		(uuid "f01eba2c-7466-473c-9c17-0bfdfcb51327")
+	)
+	(no_connect
+		(at 25.4 90.17)
+		(uuid "f5164ff8-82e0-4b91-96e9-87f1b29e4aef")
 	)
 	(no_connect
 		(at 25.4 72.39)
@@ -5697,16 +5552,6 @@
 			(type default)
 		)
 		(uuid "06b8fcb2-064b-4585-abd4-71027bd301b7")
-	)
-	(wire
-		(pts
-			(xy 171.45 97.79) (xy 158.75 97.79)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "098ca6ff-3e7d-497f-8d90-b8b1e8f590e8")
 	)
 	(wire
 		(pts
@@ -5807,16 +5652,6 @@
 			(type default)
 		)
 		(uuid "2e24165e-506f-4c5e-9b4e-ea618ca1f7f5")
-	)
-	(wire
-		(pts
-			(xy 48.26 90.17) (xy 57.15 90.17)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "30d236bd-a280-4f1a-9374-a50d440c239f")
 	)
 	(wire
 		(pts
@@ -6020,6 +5855,16 @@
 	)
 	(wire
 		(pts
+			(xy 73.66 157.48) (xy 83.82 157.48)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5dd07d4f-a9a3-4866-8347-a61248d6dc95")
+	)
+	(wire
+		(pts
 			(xy 124.46 57.15) (xy 111.76 57.15)
 		)
 		(stroke
@@ -6067,16 +5912,6 @@
 			(type default)
 		)
 		(uuid "6ecd907e-fd0c-44c8-82ce-816aea294e0a")
-	)
-	(polyline
-		(pts
-			(xy 153.67 76.2) (xy 201.93 76.2)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "6ed66cea-60ff-4498-a912-1531ec5c8bc2")
 	)
 	(wire
 		(pts
@@ -6158,6 +5993,16 @@
 		)
 		(uuid "855bf2f7-db36-4abd-aeb6-37cf22bcb238")
 	)
+	(wire
+		(pts
+			(xy 73.66 149.86) (xy 83.82 149.86)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "89486bfc-6465-4d7a-a218-c121886f32d1")
+	)
 	(polyline
 		(pts
 			(xy 106.68 110.49) (xy 171.45 110.49)
@@ -6207,6 +6052,16 @@
 			(type default)
 		)
 		(uuid "981dd686-239e-4a90-b66c-4879dbedf8e4")
+	)
+	(wire
+		(pts
+			(xy 73.66 152.4) (xy 83.82 152.4)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9b056456-a75a-450b-b2f9-b01662ae35e0")
 	)
 	(wire
 		(pts
@@ -6360,16 +6215,6 @@
 	)
 	(wire
 		(pts
-			(xy 25.4 90.17) (xy 16.51 90.17)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "bb985084-4a08-4aa6-b46b-5de7cc47ac9c")
-	)
-	(wire
-		(pts
 			(xy 247.65 68.58) (xy 247.65 63.5)
 		)
 		(stroke
@@ -6408,6 +6253,16 @@
 		)
 		(uuid "c728e5fe-02bf-4969-8580-8e3647db0ae6")
 	)
+	(wire
+		(pts
+			(xy 73.66 154.94) (xy 83.82 154.94)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c7c8ca27-7360-48b8-843e-f3d4a07c72d5")
+	)
 	(polyline
 		(pts
 			(xy 171.45 110.49) (xy 201.93 110.49)
@@ -6427,6 +6282,16 @@
 			(type default)
 		)
 		(uuid "cb4424eb-3a21-49b8-b045-2efc2cf350ca")
+	)
+	(wire
+		(pts
+			(xy 73.66 144.78) (xy 83.82 144.78)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "cc7874d1-51d2-4402-9dc4-d784b4aefa90")
 	)
 	(wire
 		(pts
@@ -6497,16 +6362,6 @@
 			(type default)
 		)
 		(uuid "d3649a68-2ae9-4e6e-9587-ef0b237bf500")
-	)
-	(wire
-		(pts
-			(xy 171.45 95.25) (xy 158.75 95.25)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "d81fea7f-6f18-4975-b58c-1b1705abd742")
 	)
 	(wire
 		(pts
@@ -6600,16 +6455,6 @@
 	)
 	(wire
 		(pts
-			(xy 171.45 100.33) (xy 158.75 100.33)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "e84cf52e-4fd6-4fa8-8758-7d915c6a69fe")
-	)
-	(wire
-		(pts
 			(xy 48.26 77.47) (xy 57.15 77.47)
 		)
 		(stroke
@@ -6688,6 +6533,16 @@
 		)
 		(uuid "0bde6ebd-7a3b-48d9-a008-6bcf18556a0d")
 	)
+	(label "DAC_A3V3"
+		(at 83.82 144.78 180)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify right bottom)
+		)
+		(uuid "127f143a-7b2d-499f-8cb9-4cfac1f1e018")
+	)
 	(label "GND"
 		(at 111.76 90.17 0)
 		(effects
@@ -6718,16 +6573,6 @@
 		)
 		(uuid "24e470f1-93bf-42db-8d7f-25c778257d3f")
 	)
-	(label "UART4_TX"
-		(at 158.75 95.25 0)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify left bottom)
-		)
-		(uuid "2736f224-9fac-4d66-90c2-1df90c613324")
-	)
 	(label "I2S2_CK"
 		(at 16.51 44.45 0)
 		(effects
@@ -6747,16 +6592,6 @@
 			(justify right bottom)
 		)
 		(uuid "28b1e6be-90db-4d78-99e3-4cba8c90b98b")
-	)
-	(label "UART4_RX"
-		(at 57.15 90.17 180)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify right bottom)
-		)
-		(uuid "29518e75-dd59-4a5e-b467-1a209854f1d5")
 	)
 	(label "BTN_PLAY"
 		(at 62.23 80.01 0)
@@ -6819,14 +6654,14 @@
 		(uuid "37449c52-3c6b-4661-b432-3abc7fc8831c")
 	)
 	(label "GND"
-		(at 158.75 100.33 0)
+		(at 83.82 149.86 180)
 		(effects
 			(font
 				(size 1 1)
 			)
-			(justify left bottom)
+			(justify right bottom)
 		)
-		(uuid "3ef04cd1-67e9-459d-91a8-6bc36fa69179")
+		(uuid "407095b4-c674-4599-bcb6-f6299f2b1bd0")
 	)
 	(label "+3.3V"
 		(at 21.59 17.78 180)
@@ -6857,6 +6692,16 @@
 			(justify left bottom)
 		)
 		(uuid "457b793a-7911-4f48-84c9-b01366bb5f29")
+	)
+	(label "GND"
+		(at 83.82 154.94 180)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify right bottom)
+		)
+		(uuid "4c03a7b7-ba54-4a67-8faf-7d64c4aa58f5")
 	)
 	(label "GND"
 		(at 195.58 40.64 180)
@@ -7178,16 +7023,6 @@
 		)
 		(uuid "a4746e87-1da6-4307-a8ae-592e8124bd87")
 	)
-	(label "UART4_RX"
-		(at 158.75 97.79 0)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify left bottom)
-		)
-		(uuid "a4ae3e12-9ff3-42e7-ab30-76443441a1f0")
-	)
 	(label "+3.3V"
 		(at 111.76 26.67 0)
 		(effects
@@ -7277,6 +7112,16 @@
 			(justify right bottom)
 		)
 		(uuid "b2f95b7a-9124-4051-a567-7d46a0d70809")
+	)
+	(label "GND"
+		(at 83.82 157.48 180)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify right bottom)
+		)
+		(uuid "b2f95b7a-9124-4051-a567-7d46a0d7080a")
 	)
 	(label "GND"
 		(at 166.37 140.97 180)
@@ -7468,15 +7313,15 @@
 		)
 		(uuid "ef7fb38f-cae6-458d-869c-cc66fa0509dd")
 	)
-	(label "UART4_TX"
-		(at 16.51 90.17 0)
+	(label "DAC_A3V3"
+		(at 83.82 152.4 180)
 		(effects
 			(font
 				(size 1 1)
 			)
-			(justify left bottom)
+			(justify right bottom)
 		)
-		(uuid "f40a1d45-9ec7-4696-8168-a7ff15896b9f")
+		(uuid "f72837db-1a96-4c45-92dd-3505b1d626f2")
 	)
 	(label "DAC_R"
 		(at 115.57 143.51 0)
@@ -7527,106 +7372,6 @@
 			(justify right bottom)
 		)
 		(uuid "ff21407e-a402-4973-b328-c37ea7aeaddc")
-	)
-	(wire
-		(pts
-			(xy 73.66 157.48) (xy 83.82 157.48)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "5dd07d4f-a9a3-4866-8347-a61248d6dc95")
-	)
-	(wire
-		(pts
-			(xy 73.66 149.86) (xy 83.82 149.86)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "89486bfc-6465-4d7a-a218-c121886f32d1")
-	)
-	(wire
-		(pts
-			(xy 73.66 152.4) (xy 83.82 152.4)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "9b056456-a75a-450b-b2f9-b01662ae35e0")
-	)
-	(wire
-		(pts
-			(xy 73.66 154.94) (xy 83.82 154.94)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "c7c8ca27-7360-48b8-843e-f3d4a07c72d5")
-	)
-	(wire
-		(pts
-			(xy 73.66 144.78) (xy 83.82 144.78)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "cc7874d1-51d2-4402-9dc4-d784b4aefa90")
-	)
-	(label "DAC_A3V3"
-		(at 83.82 144.78 180)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify right bottom)
-		)
-		(uuid "127f143a-7b2d-499f-8cb9-4cfac1f1e018")
-	)
-	(label "GND"
-		(at 83.82 149.86 180)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify right bottom)
-		)
-		(uuid "407095b4-c674-4599-bcb6-f6299f2b1bd0")
-	)
-	(label "GND"
-		(at 83.82 154.94 180)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify right bottom)
-		)
-		(uuid "4c03a7b7-ba54-4a67-8faf-7d64c4aa58f5")
-	)
-	(label "GND"
-		(at 83.82 157.48 180)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify right bottom)
-		)
-		(uuid "b2f95b7a-9124-4051-a567-7d46a0d70809")
-	)
-	(label "DAC_A3V3"
-		(at 83.82 152.4 180)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify right bottom)
-		)
-		(uuid "f72837db-1a96-4c45-92dd-3505b1d626f2")
 	)
 	(symbol
 		(lib_id "Espressif:ESP32-S3-DevKitC")
@@ -7912,86 +7657,6 @@
 			(project "ELEC3300-Project-PCB"
 				(path "/f17116e0-7735-41eb-8961-8cf407e1abe4"
 					(reference "J5")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "ELEC3300:UART_DEBUG")
-		(at 184.15 95.25 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(in_pos_files no)
-		(dnp no)
-		(uuid "3088ed50-4eed-4f80-a45c-d7f4cc9be4d1")
-		(property "Reference" "J7"
-			(at 184.15 88.9 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1 1)
-				)
-			)
-		)
-		(property "Value" "UART_DEBUG"
-			(at 184.15 91.44 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1 1)
-				)
-			)
-		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical"
-			(at 184.15 95.25 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1 1)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 184.15 95.25 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 184.15 95.25 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "04ed7007-ce01-4e92-a517-31e0b732c70a")
-		)
-		(pin "2"
-			(uuid "bdc2aa08-6e33-4a42-8908-c5d6fd3bcd36")
-		)
-		(pin "3"
-			(uuid "59b7f3a5-7d2f-4686-95c0-107987b60e42")
-		)
-		(instances
-			(project "ELEC3300-Project-PCB"
-				(path "/f17116e0-7735-41eb-8961-8cf407e1abe4"
-					(reference "J7")
 					(unit 1)
 				)
 			)
