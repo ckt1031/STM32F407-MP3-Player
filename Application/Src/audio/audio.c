@@ -2,7 +2,7 @@
 #include "audio/audio_output.h"
 #include "audio/audio_pcm_pipeline.h"
 
-#include "app_tasks.h"
+#include "cmsis_os2.h"
 #include "minimp3.h"
 #include "storage.h"
 #include <stdatomic.h>
@@ -366,14 +366,13 @@ void audio_run(void) {
         audio_finish(AUDIO_ERROR);
         /* One compact message after stopping: the console may drop writes
          * while a previous asynchronous USB/UART write is still in flight.
-         * CMSIS stack high-water marks below are in bytes, not stack words. */
+         * The CMSIS stack high-water mark is in bytes, not stack words. */
         printf("Audio: refill missed: total=%lu SD=%lu decode=%lu ticks; "
-               "DMA=%lu q=%lu; stack UI=%lu Audio=%lu B\r\n",
+               "DMA=%lu q=%lu; stack Audio=%lu B\r\n",
                (unsigned long)refill_ticks, (unsigned long)sd_read_ticks,
                (unsigned long)decode_ticks,
                (unsigned long)refill_status.remaining_samples,
                (unsigned long)refill_status.queued_halves,
-               (unsigned long)osThreadGetStackSpace(UserInterfaceHandle),
                (unsigned long)osThreadGetStackSpace(osThreadGetId()));
       } else {
         half_eof[half] = last;
