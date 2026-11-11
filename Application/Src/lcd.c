@@ -1,5 +1,6 @@
 #include "lcd.h"
 
+#include "app_util.h"
 #include "cmsis_os2.h"
 #include "lvgl.h"
 #include "main.h"
@@ -57,10 +58,6 @@ _Static_assert(__atomic_always_lock_free(sizeof(lcd_dma_status), 0),
 // CubeMX configures SPI1 and its TX DMA. This module owns LCD transactions.
 extern SPI_HandleTypeDef hspi1;
 
-static uint32_t lcd_ms_to_ticks(uint32_t ms) {
-  return (uint32_t)(((uint64_t)ms * osKernelGetTickFreq() + 999U) / 1000U);
-}
-
 // DMA still reads the pixel buffer after the send call returns. Wait before
 // reuse or another LCD command. The semaphore blocks the task instead of
 // busy-polling.
@@ -70,7 +67,7 @@ static void lcd_wait_transfer(void) {
   }
 
   osStatus_t status =
-      osSemaphoreAcquire(lcd_dma_done, lcd_ms_to_ticks(LCD_DMA_TIMEOUT_MS));
+      osSemaphoreAcquire(lcd_dma_done, APP_MS_TO_TICKS(LCD_DMA_TIMEOUT_MS));
   lcd_dma_pending = false;
   HAL_StatusTypeDef dma_status = lcd_dma_status;
   if (status != osOK || dma_status != HAL_OK) {

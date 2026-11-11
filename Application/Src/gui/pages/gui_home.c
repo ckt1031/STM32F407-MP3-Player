@@ -1,5 +1,7 @@
 #include "gui/pages/gui_home.h"
 
+#include "app_util.h"
+
 #define HOME_MARGIN 8
 #define HOME_GAP 8
 #define HOME_MENU_TOP 40
@@ -43,7 +45,7 @@ void gui_home_create(lv_obj_t *screen, lv_obj_t *hardware_test,
       {"Touch\nTest", touch_test, 1, 3, 1, 1},
   };
 
-  for (size_t i = 0; i < sizeof(entries) / sizeof(entries[0]); ++i) {
+  for (size_t i = 0; i < APP_ARRAY_COUNT(entries); ++i) {
     int32_t x = HOME_MARGIN + entries[i].column * (column_width + HOME_GAP);
     int32_t y = HOME_MENU_TOP + entries[i].row * (row_height + HOME_GAP);
     int32_t width = entries[i].columns == 2 ? menu_width : column_width;

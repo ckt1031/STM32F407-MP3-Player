@@ -1,5 +1,6 @@
 #include "console.h"
 
+#include "app_util.h"
 #include "FreeRTOS.h"
 #include "cmsis_os2.h"
 #include "queue.h"
@@ -42,7 +43,8 @@ static void console_task(void *argument) {
     /* Discard a completion that raced with the preceding timeout. */
     (void)osSemaphoreAcquire(completion, 0U);
     if (HAL_UART_Transmit_IT(&huart1, chunk.data, chunk.size) == HAL_OK &&
-        osSemaphoreAcquire(completion, CONSOLE_TX_TIMEOUT_MS) != osOK) {
+        osSemaphoreAcquire(completion,
+                           APP_MS_TO_TICKS(CONSOLE_TX_TIMEOUT_MS)) != osOK) {
       /* The stack buffer remains owned by HAL until abort has completed. */
       (void)HAL_UART_AbortTransmit(&huart1);
     }

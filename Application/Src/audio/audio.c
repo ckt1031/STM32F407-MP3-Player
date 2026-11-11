@@ -2,6 +2,7 @@
 #include "audio/audio_output.h"
 #include "audio/audio_pcm_pipeline.h"
 
+#include "app_util.h"
 #include "cmsis_os2.h"
 #include "minimp3.h"
 #include "storage.h"
@@ -19,7 +20,8 @@
 #define AUDIO_SYNC_TAIL_BYTES                                                  \
   1536U /* One maximum standard MP3 frame + header. */
 #define AUDIO_COMMAND_CAPACITY 4U
-#define AUDIO_EVENT_WAIT_TICKS 10U /* Current CubeMX tick rate is 1 kHz. */
+#define AUDIO_EVENT_WAIT_MS 10U
+#define AUDIO_DMA_TIMEOUT_MS 200U
 #define AUDIO_EQ_STORAGE_BIAS 12U
 
 static AUDIO_CPU_RAM mp3dec_t decoder;
@@ -362,10 +364,12 @@ void audio_run(void) {
       continue;
     }
     uint8_t half;
-    osStatus_t result = audio_output_wait(&half, AUDIO_EVENT_WAIT_TICKS);
+    osStatus_t result =
+        audio_output_wait(&half, APP_MS_TO_TICKS(AUDIO_EVENT_WAIT_MS));
     if (result == osErrorTimeout || result == osErrorResource) {
       if (current == AUDIO_PLAYING &&
-          osKernelGetTickCount() - last_dma_tick > osKernelGetTickFreq() / 5U) {
+          osKernelGetTickCount() - last_dma_tick >
+              APP_MS_TO_TICKS(AUDIO_DMA_TIMEOUT_MS)) {
         printf("Audio: DMA completion timeout\r\n");
         audio_finish(AUDIO_ERROR);
       }

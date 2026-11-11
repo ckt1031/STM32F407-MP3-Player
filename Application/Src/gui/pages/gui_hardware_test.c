@@ -1,5 +1,7 @@
 #include "gui/pages/gui_hardware_test.h"
 
+#include "app_util.h"
+#include "gui/gui_page.h"
 #include "gpio/gpio_buttons.h"
 #include "gpio/gpio_rotatary_enc.h"
 #include <stdio.h>
@@ -37,10 +39,6 @@ static void gui_hardware_test_button_timeout(lv_timer_t *timer) {
   lv_timer_pause(timer);
 }
 
-static void gui_hardware_test_back(lv_event_t *event) {
-  lv_screen_load(lv_event_get_user_data(event));
-}
-
 static void gui_hardware_test_clicked(lv_event_t *event) {
   // Only when the page is active.
   if (lv_scr_act() != hardware_test) {
@@ -61,7 +59,7 @@ void gui_hardware_test_handle_input(uint32_t flags, int32_t encoder_delta) {
     return;
   }
 
-  for (size_t i = 0; i < sizeof(button_pins) / sizeof(button_pins[0]); ++i) {
+  for (size_t i = 0; i < APP_ARRAY_COUNT(button_pins); ++i) {
     if ((flags & button_pins[i]) != 0U) {
       lv_label_set_text_static(button_status[i], "Pressed");
       lv_obj_set_style_text_color(button_status[i],
@@ -81,21 +79,9 @@ void gui_hardware_test_handle_input(uint32_t flags, int32_t encoder_delta) {
 
 void gui_hardware_test_create(lv_obj_t *screen, lv_obj_t *home) {
   lv_obj_set_clickable(screen, true);
+  gui_page_create_header(screen, home, "Hardware Test");
 
-  lv_obj_t *back = lv_button_create(screen);
-  lv_obj_set_event_bubble(back, true);
-  lv_obj_set_size(back, 52, 44);
-  lv_obj_set_pos(back, 8, 8);
-  lv_obj_t *back_label = lv_label_create(back);
-  lv_label_set_text(back_label, LV_SYMBOL_LEFT);
-  lv_obj_center(back_label);
-  lv_obj_add_event_cb(back, gui_hardware_test_back, LV_EVENT_CLICKED, home);
-
-  lv_obj_t *title = lv_label_create(screen);
-  lv_label_set_text(title, "Hardware Test");
-  lv_obj_align(title, LV_ALIGN_TOP_RIGHT, -12, 20);
-
-  for (size_t i = 0; i < sizeof(button_pins) / sizeof(button_pins[0]); ++i) {
+  for (size_t i = 0; i < APP_ARRAY_COUNT(button_pins); ++i) {
     int32_t y = 65 + (int32_t)i * 24;
     lv_obj_t *name = lv_label_create(screen);
     lv_label_set_text(name, button_names[i]);

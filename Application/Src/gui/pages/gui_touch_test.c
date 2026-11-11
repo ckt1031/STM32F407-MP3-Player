@@ -1,5 +1,6 @@
 #include "gui/pages/gui_touch_test.h"
 
+#include "gui/gui_page.h"
 #include "lcd.h"
 #include "main.h"
 
@@ -15,10 +16,6 @@ static lv_obj_t *gui_touch_test_require_object(lv_obj_t *object) {
     Error_Handler();
   }
   return object;
-}
-
-static void gui_touch_test_back(lv_event_t *event) {
-  lv_screen_load(lv_event_get_user_data(event));
 }
 
 static void gui_touch_test_update(lv_timer_t *timer) {
@@ -52,18 +49,7 @@ static void gui_touch_test_update(lv_timer_t *timer) {
 void gui_touch_test_create(lv_obj_t *screen, lv_obj_t *home) {
   touch_screen = screen;
   lv_obj_set_scrollable(screen, false);
-
-  lv_obj_t *back = gui_touch_test_require_object(lv_button_create(screen));
-  lv_obj_set_size(back, 52, 44);
-  lv_obj_set_pos(back, 8, 8);
-  lv_obj_t *back_label = gui_touch_test_require_object(lv_label_create(back));
-  lv_label_set_text_static(back_label, LV_SYMBOL_LEFT);
-  lv_obj_center(back_label);
-  lv_obj_add_event_cb(back, gui_touch_test_back, LV_EVENT_CLICKED, home);
-
-  lv_obj_t *title = gui_touch_test_require_object(lv_label_create(screen));
-  lv_label_set_text_static(title, "Touch Coordinate Test");
-  lv_obj_align(title, LV_ALIGN_TOP_RIGHT, -12, 20);
+  gui_page_create_header(screen, home, "Touch Coordinate Test");
 
   touch_status = gui_touch_test_require_object(lv_label_create(screen));
   lv_obj_set_pos(touch_status, 12, 64);

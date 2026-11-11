@@ -9,6 +9,7 @@
 #include "gui/pages/gui_sd_info.h"
 #include "gui/pages/gui_touch_test.h"
 
+#include "app_util.h"
 #include "cmsis_os2.h"
 #include "gpio/gpio_buttons.h"
 #include "gpio/gpio_rotatary_enc.h"
@@ -35,16 +36,10 @@ static void gui_refresh_controls(void) {
   gui_encoder_refresh_controls(navigation_mode);
 }
 
-// osDelay takes scheduler ticks, not milliseconds. Round up to avoid zero
-// ticks.
-static uint32_t gui_ms_to_ticks(uint32_t ms) {
-  return (uint32_t)(((uint64_t)ms * osKernelGetTickFreq() + 999U) / 1000U);
-}
-
 static void gui_delay_ms(uint32_t ms) {
   if (ms > 0) {
     // Block this task so FreeRTOS can run other work during the delay.
-    osDelay(gui_ms_to_ticks(ms));
+    osDelay(APP_MS_TO_TICKS(ms));
   }
 }
 
@@ -98,7 +93,7 @@ void gui_loop(void) {
     if (time_till_next == 0) {
       time_till_next = 5;
     }
-    timeout_ticks = gui_ms_to_ticks(time_till_next);
+    timeout_ticks = APP_MS_TO_TICKS(time_till_next);
   }
 
   uint32_t flags =

@@ -1,5 +1,6 @@
 #include "ble/ble_profile.h"
 
+#include "app_util.h"
 #include <stddef.h>
 
 /*
@@ -75,7 +76,7 @@ bool ble_profile_configure(bool (*command)(const char *, const char *)) {
 
   /* Stop at the first mismatch so later setup cannot run against a partially
    * configured database. */
-  for (size_t i = 0; i < sizeof(setup) / sizeof(setup[0]); i++) {
+  for (size_t i = 0; i < APP_ARRAY_COUNT(setup); i++) {
     if (!command(setup[i].command, setup[i].reply))
       return false;
   }

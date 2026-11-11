@@ -1,5 +1,7 @@
 #include "gui/pages/gui_sd_info.h"
 
+#include "app_util.h"
+#include "gui/gui_page.h"
 #include "storage.h"
 #include <stdio.h>
 
@@ -50,10 +52,6 @@ static void gui_sd_info_update(void) {
   lv_label_set_text(status_label, "SD card ready");
 }
 
-static void gui_sd_info_back(lv_event_t *event) {
-  lv_screen_load(lv_event_get_user_data(event));
-}
-
 static void gui_sd_info_enter(lv_event_t *event) {
   (void)event;
   gui_sd_info_clear();
@@ -72,22 +70,12 @@ void gui_sd_info_ready(void) {
 
 void gui_sd_info_create(lv_obj_t *screen, lv_obj_t *home) {
   sd_info_screen = screen;
-  lv_obj_t *back = lv_button_create(screen);
-  lv_obj_set_size(back, 52, 44);
-  lv_obj_set_pos(back, 8, 8);
-  lv_obj_t *back_label = lv_label_create(back);
-  lv_label_set_text(back_label, LV_SYMBOL_LEFT);
-  lv_obj_center(back_label);
-  lv_obj_add_event_cb(back, gui_sd_info_back, LV_EVENT_CLICKED, home);
-
-  lv_obj_t *title = lv_label_create(screen);
-  lv_label_set_text(title, "SD Info");
-  lv_obj_align(title, LV_ALIGN_TOP_RIGHT, -12, 20);
+  gui_page_create_header(screen, home, "SD Info");
 
   static const char *const names[] = {"File system", "Total", "Free", "Used"};
   lv_obj_t **values[] = {&fs_type_value, &total_value, &free_value,
                          &used_value};
-  for (size_t i = 0; i < sizeof(values) / sizeof(values[0]); ++i) {
+  for (size_t i = 0; i < APP_ARRAY_COUNT(values); ++i) {
     int32_t y = 65 + (int32_t)i * 36;
 
     lv_obj_t *name = lv_label_create(screen);

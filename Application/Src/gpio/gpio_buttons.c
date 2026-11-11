@@ -1,5 +1,6 @@
 #include "gpio/gpio_buttons.h"
 
+#include "app_util.h"
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -10,7 +11,7 @@
 #define BUTTON_DEBOUNCE_MS 30U
 #define BUTTON_SAMPLE_MS 5U
 #define BUTTON_SPEED_HOLD_MS 2000U
-#define BUTTON_COUNT (sizeof(button_pins) / sizeof(button_pins[0]))
+#define BUTTON_COUNT APP_ARRAY_COUNT(button_pins)
 
 enum { BUTTON_SPEED_INDEX = 1 };
 
@@ -48,13 +49,9 @@ void gpio_buttons_run(void *argument) {
   uint32_t active = GPIO_BUTTONS_FLAGS;
   uint32_t speed_pressed_at = 0U;
   bool speed_hold_armed = false;
-  const uint32_t tick_freq = osKernelGetTickFreq();
-  const uint32_t debounce_ticks =
-      (uint32_t)(((uint64_t)BUTTON_DEBOUNCE_MS * tick_freq + 999U) / 1000U);
-  const uint32_t sample_ticks =
-      (uint32_t)(((uint64_t)BUTTON_SAMPLE_MS * tick_freq + 999U) / 1000U);
-  const uint32_t hold_ticks =
-      (uint32_t)(((uint64_t)BUTTON_SPEED_HOLD_MS * tick_freq + 999U) / 1000U);
+  const uint32_t debounce_ticks = APP_MS_TO_TICKS(BUTTON_DEBOUNCE_MS);
+  const uint32_t sample_ticks = APP_MS_TO_TICKS(BUTTON_SAMPLE_MS);
+  const uint32_t hold_ticks = APP_MS_TO_TICKS(BUTTON_SPEED_HOLD_MS);
   uint32_t now = osKernelGetTickCount();
 
   /* A button held at startup must be released before its first press event. */

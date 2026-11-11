@@ -1,13 +1,10 @@
 #include "gui/pages/gui_firmware.h"
 
+#include "gui/gui_page.h"
 #include "FreeRTOS.h"
 #include "cmsis_os2.h"
 #include "stm32f4xx_hal.h"
 #include "task.h"
-
-static void gui_firmware_back(lv_event_t *event) {
-  lv_screen_load(lv_event_get_user_data(event));
-}
 
 static void gui_firmware_reboot(lv_event_t *event) {
   (void)event;
@@ -47,17 +44,7 @@ static void gui_firmware_timer(lv_timer_t *timer) {
 }
 
 void gui_firmware_create(lv_obj_t *screen, lv_obj_t *home) {
-  lv_obj_t *back = lv_button_create(screen);
-  lv_obj_set_size(back, 52, 44);
-  lv_obj_set_pos(back, 8, 8);
-  lv_obj_t *back_label = lv_label_create(back);
-  lv_label_set_text(back_label, LV_SYMBOL_LEFT);
-  lv_obj_center(back_label);
-  lv_obj_add_event_cb(back, gui_firmware_back, LV_EVENT_CLICKED, home);
-
-  lv_obj_t *title = lv_label_create(screen);
-  lv_label_set_text(title, "STM32 Info");
-  lv_obj_align(title, LV_ALIGN_TOP_RIGHT, -12, 20);
+  gui_page_create_header(screen, home, "STM32 Info");
 
   lv_obj_t *table = lv_obj_create(screen);
   lv_obj_remove_style_all(table);

@@ -2,6 +2,7 @@
 
 #include "audio/audio.h"
 #include "ble/ble_player.h"
+#include "gui/gui_page.h"
 #include "gpio/gpio_buttons.h"
 #include "gpio/gpio_rotatary_enc.h"
 #include "storage.h"
@@ -407,10 +408,6 @@ static void gui_music_load(void) {
   }
 }
 
-static void gui_music_back(lv_event_t *event) {
-  lv_screen_load(lv_event_get_user_data(event));
-}
-
 static void gui_music_enter(lv_event_t *event) {
   (void)event;
   if (!returning_from_player) {
@@ -680,17 +677,7 @@ void gui_music_create(lv_obj_t *screen, lv_obj_t *home) {
   gui_music_player_create();
   gui_music_equalizer_create();
   lv_obj_set_scrollable(screen, false);
-  lv_obj_t *back = lv_button_create(screen);
-  lv_obj_set_size(back, 52, 44);
-  lv_obj_set_pos(back, 8, 8);
-  lv_obj_t *back_label = lv_label_create(back);
-  lv_label_set_text(back_label, LV_SYMBOL_LEFT);
-  lv_obj_center(back_label);
-  lv_obj_add_event_cb(back, gui_music_back, LV_EVENT_CLICKED, home);
-
-  lv_obj_t *title = lv_label_create(screen);
-  lv_label_set_text(title, "Music Player");
-  lv_obj_align(title, LV_ALIGN_TOP_RIGHT, -12, 20);
+  gui_page_create_header(screen, home, "Music Player");
 
   lv_obj_t *track_list = lv_obj_create(screen);
   lv_obj_remove_style_all(track_list);

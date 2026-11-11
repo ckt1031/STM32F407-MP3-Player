@@ -1,5 +1,6 @@
 #include "ble/ble_link.h"
 
+#include "app_util.h"
 #include "ble/ble_event.h"
 #include "ble/ble_profile.h"
 #include "ble/ble_uart.h"
@@ -71,8 +72,7 @@ static bool ble_read_line(uint32_t timeout_ticks) {
  * Unexpected errors or a peer restart end the session. A notify can race
  * with a disconnect, which is handled as a normal result. */
 static bool ble_wait_for(const char *expected, uint32_t timeout_ms) {
-  uint32_t timeout =
-      (uint32_t)(((uint64_t)timeout_ms * osKernelGetTickFreq() + 999U) / 1000U);
+  uint32_t timeout = APP_MS_TO_TICKS(timeout_ms);
   uint32_t start = osKernelGetTickCount();
 
   while (ble_uart_receive_ok()) {
@@ -130,13 +130,13 @@ void ble_link_task(void *argument) {
 
   /* ESP32-S3 may not be ready immediately after reset, so wait before sending
    * the first command. */
-  osDelay(2000);
+  osDelay(APP_MS_TO_TICKS(2000U));
 
   /* Configure once. Both boards must start with a fresh ESP32 BLE state. */
   ble_event_reset();
   if (ble_command("PING", "PONG") && ble_profile_configure(&ble_command)) {
     while (ble_uart_receive_ok()) {
-      if (ble_read_line((osKernelGetTickFreq() + 9U) / 10U)) {
+      if (ble_read_line(APP_MS_TO_TICKS(100U))) {
         if (strcmp(line, "ESP_READY") == 0) {
           printf("BLE: ESP32 restarted\r\n");
           break;
