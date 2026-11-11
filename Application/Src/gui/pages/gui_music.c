@@ -331,7 +331,8 @@ void gui_music_handle_input(uint32_t flags, int32_t encoder_delta) {
 static void gui_music_remote_process(lv_timer_t *timer) {
   (void)timer;
   ble_player_command_t command;
-  while (ble_player_take_command(&command)) {
+  /* Leave later commands in FIFO order until the selected track is known. */
+  while (!navigation_pending && ble_player_take_command(&command)) {
     switch (command.opcode) {
     case 1:
       if (selected_filename[0] != '\0') {
