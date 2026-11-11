@@ -1,6 +1,8 @@
 #include "ble/ble_uart.h"
 
 #include "cmsis_os2.h"
+#include "FreeRTOS.h"
+#include "stream_buffer.h"
 #include "stm32f4xx_hal.h"
 
 #include <stdio.h>
@@ -9,7 +11,7 @@
  * USART2 transport for the ESP32-S3.
  *
  * The BLE link task owns every blocking operation in this file. The UART
- * interrupt only queues received bytes and records errors; it does not parse
+ * interrupts only queue received bytes and record errors; they do not parse
  * commands or decide when a transmission is allowed.
  */
 
@@ -18,73 +20,103 @@
 #define BLE_UART_TIMEOUT_MS 1000U
 /* Bit 0 flags a UART failure; remaining bits carry the HAL error code. */
 #define BLE_UART_ERROR_FLAG 1U
+#define BLE_UART_RX_FLAG 2U
 #define BLE_UART_HAL_ERROR_SHIFT 8U
 #define BLE_UART_ERROR_MASK                                                    \
   (BLE_UART_ERROR_FLAG | (0xFFU << BLE_UART_HAL_ERROR_SHIFT))
+/* The FIFO holds one full DMA ring regardless of event boundaries. */
+#define BLE_UART_DMA_SIZE 1536U
 
 extern UART_HandleTypeDef huart2;
 
-/* Single-producer byte FIFO for data received from the ESP32. */
-static osMessageQueueId_t rx_queue;
-/* Task that owns the link; the interrupt uses this handle to report errors. */
+static StreamBufferHandle_t rx_stream;
 static osThreadId_t link_thread;
-/* Destination for the one-byte interrupt-driven HAL receive. */
-static uint8_t rx_byte;
+/* DMA1 writes here continuously; keep the buffer in main SRAM. */
+static uint8_t rx_dma[BLE_UART_DMA_SIZE];
+/* Producer position copied from the circular DMA ring. UART/DMA ISRs only. */
+static uint16_t dma_position;
 
 /* Publish a UART failure without blocking the HAL callback. */
 static void ble_uart_error(uint32_t error) {
   (void)osThreadFlagsSet(
-      link_thread, BLE_UART_ERROR_FLAG | (error << BLE_UART_HAL_ERROR_SHIFT));
+      link_thread, BLE_UART_RX_FLAG | BLE_UART_ERROR_FLAG |
+                       (error << BLE_UART_HAL_ERROR_SHIFT));
 }
 
-/* HAL delivers one received byte here. Queue it before rearming the receiver;
- * a full FIFO or a failed rearm makes the link unusable until reset. */
-void HAL_UART_RxCpltCallback(UART_HandleTypeDef *uart) {
+/* Copy received bytes before DMA can reuse them. There is one ISR producer
+ * and one link-task consumer; both UART and DMA IRQs have the same priority. */
+static void ble_uart_queue_dma(uint16_t begin, uint16_t length) {
+  BaseType_t woken = pdFALSE;
+  size_t sent = xStreamBufferSendFromISR(rx_stream, &rx_dma[begin], length,
+                                         &woken);
+  if (sent != length) {
+    ble_uart_error(HAL_UART_ERROR_NONE);
+  }
+  if (sent != 0U) {
+    (void)osThreadFlagsSet(link_thread, BLE_UART_RX_FLAG);
+  }
+  portYIELD_FROM_ISR(woken);
+}
+
+/* HAL reports an IDLE line boundary and the circular DMA half/transfer
+ * events. The event size is measured from the start of the DMA buffer, so
+ * track its position instead and copy only bytes not seen by a prior event. */
+void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *uart, uint16_t size) {
+  (void)size;
   if (uart != &huart2) {
     return;
   }
 
-  /* HAL may deliver the byte before calling the error callback. Rearming here
-   * would clear ErrorCode and could hide an overrun or framing error. */
   uint32_t error = HAL_UART_GetError(uart);
   if (error != HAL_UART_ERROR_NONE) {
     ble_uart_error(error);
     return;
   }
 
-  if (osMessageQueuePut(rx_queue, &rx_byte, 0, 0) != osOK ||
-      HAL_UART_Receive_IT(&huart2, &rx_byte, 1) != HAL_OK) {
-    ble_uart_error(HAL_UART_ERROR_NONE);
+  uint16_t remaining = (uint16_t)__HAL_DMA_GET_COUNTER(uart->hdmarx);
+  uint16_t position =
+      remaining == 0U ? 0U : (uint16_t)(BLE_UART_DMA_SIZE - remaining);
+  if (position == dma_position) {
+    return;
   }
+
+  uint16_t contiguous =
+      position > dma_position ? (uint16_t)(position - dma_position)
+                              : (uint16_t)(BLE_UART_DMA_SIZE - dma_position);
+  ble_uart_queue_dma(dma_position, contiguous);
+  if (position != 0U && position < dma_position) {
+    ble_uart_queue_dma(0U, position);
+  }
+  dma_position = position;
 }
 
-/* HAL reports overrun, framing, noise, and parity failures here. The completion
- * callback can run first, so both paths publish through the same flag. */
+/* HAL reports overrun, framing, noise, parity, and DMA failures here. */
 void HAL_UART_ErrorCallback(UART_HandleTypeDef *uart) {
   if (uart == &huart2) {
     ble_uart_error(HAL_UART_GetError(uart));
   }
 }
 
-/* Create the receive FIFO and arm one-byte interrupt reception.
+/* Create the receive FIFO and arm circular DMA with IDLE detection.
  *
- * The FIFO is a byte buffer for a burst of complete UART lines, not a queue of
- * commands. Its 1536-byte capacity leaves room for one maximum-size BLE_WRITE
- * event plus the replies around it. */
+ * The FIFO holds received bytes, not commands. Its capacity matches the DMA
+ * ring so the link task can drain one maximum-size BLE_WRITE burst. */
 bool ble_uart_start(void) {
   link_thread = osThreadGetId();
-  rx_queue = osMessageQueueNew(1536, 1, NULL);
-  if (rx_queue == NULL) {
-    printf("BLE: cannot allocate UART queue\r\n");
+  rx_stream = xStreamBufferCreate(BLE_UART_DMA_SIZE, 1U);
+  if (rx_stream == NULL) {
+    printf("BLE: cannot allocate UART receive buffer\r\n");
     return false;
   }
+  dma_position = 0U;
 
   /* Discard bytes and UART errors received before the task started. */
   __HAL_UART_CLEAR_OREFLAG(&huart2);
-  if (HAL_UART_Receive_IT(&huart2, &rx_byte, 1) != HAL_OK) {
+  if (HAL_UARTEx_ReceiveToIdle_DMA(&huart2, rx_dma,
+                                   (uint16_t)sizeof(rx_dma)) != HAL_OK) {
     printf("BLE: cannot start UART receiver\r\n");
-    (void)osMessageQueueDelete(rx_queue);
-    rx_queue = NULL;
+    vStreamBufferDelete(rx_stream);
+    rx_stream = NULL;
     return false;
   }
   return true;
@@ -94,28 +126,44 @@ bool ble_uart_start(void) {
  * read through this module after this returns. */
 void ble_uart_stop(void) {
   (void)HAL_UART_AbortReceive(&huart2);
-  if (rx_queue != NULL) {
-    (void)osMessageQueueDelete(rx_queue);
-    rx_queue = NULL;
-  }
+  vStreamBufferDelete(rx_stream);
+  rx_stream = NULL;
+  dma_position = 0U;
 }
 
 /* The task calls this only after an RX error. Abort first, so no callback can
- * touch the queue while it is reset or publish a stale error after it is
+ * touch the FIFO while it is reset or publish a stale error after it is
  * cleared. The next bytes can begin in the middle of an ESP32 line. */
 bool ble_uart_restart_receive(void) {
   if (HAL_UART_AbortReceive(&huart2) != HAL_OK ||
-      osMessageQueueReset(rx_queue) != osOK) {
+      xStreamBufferReset(rx_stream) != pdPASS) {
     return false;
   }
-  (void)osThreadFlagsClear(BLE_UART_ERROR_MASK);
+  dma_position = 0U;
+  (void)osThreadFlagsClear(BLE_UART_ERROR_MASK | BLE_UART_RX_FLAG);
   __HAL_UART_CLEAR_OREFLAG(&huart2);
-  return HAL_UART_Receive_IT(&huart2, &rx_byte, 1) == HAL_OK;
+  return HAL_UARTEx_ReceiveToIdle_DMA(&huart2, rx_dma,
+                                      (uint16_t)sizeof(rx_dma)) == HAL_OK;
 }
 
 /* timeout_ticks is an RTOS tick count. */
 bool ble_uart_read_byte(uint8_t *byte, uint32_t timeout_ticks) {
-  return osMessageQueueGet(rx_queue, byte, NULL, timeout_ticks) == osOK;
+  /* Do not block in the stream buffer: it uses the notification that also
+   * carries UART error flags. Clear a stale wakeup, then recheck for data
+   * before waiting so an ISR cannot be missed. */
+  if (xStreamBufferReceive(rx_stream, byte, 1U, 0U) == 1U) {
+    return true;
+  }
+  (void)osThreadFlagsWait(BLE_UART_RX_FLAG, osFlagsWaitAny, 0U);
+  if (xStreamBufferReceive(rx_stream, byte, 1U, 0U) == 1U) {
+    return true;
+  }
+  if (!ble_uart_receive_ok() ||
+      (osThreadFlagsWait(BLE_UART_RX_FLAG, osFlagsWaitAny, timeout_ticks) &
+       osFlagsError) != 0U) {
+    return false;
+  }
+  return xStreamBufferReceive(rx_stream, byte, 1U, 0U) == 1U;
 }
 
 /* Blocking, link-task-only line transmit.
