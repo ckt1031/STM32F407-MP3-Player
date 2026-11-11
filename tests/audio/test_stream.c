@@ -290,6 +290,20 @@ static void check_stream(const char *path, uint8_t gain) {
 
 int main(void) {
   assert(storage_init());
+  /* Keep the final complete or partial page, including exact page boundaries. */
+  for (size_t total = 1U; total <= 9U; ++total) {
+    storage_result_t last = {0};
+    char name[16];
+    for (size_t i = 0; i < total; ++i) {
+      snprintf(name, sizeof name, "%zu.mp3", i);
+      storage_add_last_file(name, &last);
+    }
+    assert(last.page == (total - 1U) / STORAGE_PAGE_SIZE);
+    assert(last.count == (total - 1U) % STORAGE_PAGE_SIZE + 1U);
+    snprintf(name, sizeof name, "%zu.mp3", total - 1U);
+    assert(strcmp(last.names[last.count - 1U], name) == 0);
+    assert(!last.has_next);
+  }
   assert(audio_init());
   assert(audio_get_speed() == AUDIO_SPEED_1_0X);
   audio_set_speed(AUDIO_SPEED_0_75X);
