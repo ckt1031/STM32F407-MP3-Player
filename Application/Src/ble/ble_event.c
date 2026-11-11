@@ -87,10 +87,6 @@ void ble_event_request_led(bool on) {
   ble_event_led_request(on);
 }
 
-/* Republish cached player values after a damaged UART transaction. The BLE
- * connection remains active, so its connection count must be retained. */
-void ble_event_resync(void) { ble_player_reset(); }
-
 /* Publish LED and player state through the serialized link. */
 bool ble_event_process(bool (*command)(const char *, const char *)) {
   return ble_event_led_process(command, ble_event_has_connections()) &&

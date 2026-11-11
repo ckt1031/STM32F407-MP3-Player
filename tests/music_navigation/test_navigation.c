@@ -3,6 +3,30 @@
 #include <stdio.h>
 static uint32_t requested[32];
 static int requests;
+static ble_player_command_t remote_commands[2];
+static size_t remote_count;
+static size_t remote_next;
+static unsigned pauses;
+void audio_set_volume(uint8_t value) { (void)value; }
+void audio_set_filter(audio_filter_t value) { (void)value; }
+audio_filter_t audio_get_filter(void) { return AUDIO_FILTER_BYPASS; }
+bool audio_set_eq(audio_eq_t value) { (void)value; return true; }
+audio_eq_t audio_get_eq(void) { return (audio_eq_t){0}; }
+void lv_slider_set_value(lv_obj_t *obj, int32_t value, lv_anim_enable_t anim) {
+  (void)obj; (void)value; (void)anim;
+}
+bool ble_player_take_command(ble_player_command_t *command) {
+  if (remote_next == remote_count)
+    return false;
+  *command = remote_commands[remote_next++];
+  return true;
+}
+bool audio_set_playing(bool playing, const char *filename) {
+  (void)filename;
+  if (!playing)
+    ++pauses;
+  return true;
+}
 bool storage_request(uint32_t target) {
   requested[requests++] = target;
   return true;
@@ -113,6 +137,17 @@ int main(void) {
   result.has_next = true;
   gui_music_ready();
   assert(page == 0 && selected_index == 0);
+  /* A later remote pause waits for the skip's scan and play command. */
+  remote_commands[0].opcode = 4;
+  remote_commands[1].opcode = 2;
+  remote_count = 2;
+  gui_music_remote_process(NULL);
+  assert(navigation_pending && remote_next == 1 && pauses == 0);
+  gui_music_remote_process(NULL);
+  assert(remote_next == 1 && pauses == 0);
+  gui_music_ready();
+  gui_music_remote_process(NULL);
+  assert(remote_next == 2 && pauses == 1);
   /* Wrap also selects the correct track when both ends are on one page. */
   selected_count = result.count = 1;
   selected_has_next = result.has_next = false;

@@ -212,7 +212,13 @@ static bool ble_recover_receive(void) {
       !ble_wait_for("PONG", REPLY_TIMEOUT_MS, false)) {
     return false;
   }
-  ble_event_resync();
+  /* Lost connection events cannot be reconstructed from PONG. Reboot the
+   * peer to establish a known disconnected state and rebuild its profile. */
+  if (!ble_command("REBOOT", "OK REBOOT") ||
+      !ble_wait_for("ESP_READY", BOOT_TIMEOUT_MS, false)) {
+    return false;
+  }
+  peer_reset = true;
   return true;
 }
 
@@ -278,8 +284,7 @@ void ble_link_task(void *argument) {
     (void)atomic_compare_exchange_strong(&status_state, &expected,
                                          BLE_STATUS_IDLE);
 
-    /* The UART can overrun during a burst. Reestablish framing after a
-     * receive error instead of abandoning a still-connected BLE session. */
+    /* A receive error requires a peer reset to recover connection state. */
     for (;;) {
       bool ok = ble_uart_receive_ok();
       if (ok && ble_read_line((osKernelGetTickFreq() + 9U) / 10U)) {
@@ -301,7 +306,7 @@ void ble_link_task(void *argument) {
         break;
       if (!ble_uart_receive_ok()) {
         if (ble_recover_receive())
-          continue;
+          break;
         if (peer_reset)
           break;
         ok = false;

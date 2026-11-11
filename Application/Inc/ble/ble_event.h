@@ -13,8 +13,6 @@ void ble_event_reset(void);
  * This only records state; it never transmits a UART command. */
 void ble_event_handle(const char *line);
 bool ble_event_take_disconnect(void);
-/* Link task: invalidate cached player values without losing connection state. */
-void ble_event_resync(void);
 /* The latest LED request replaces any pending request. Safe from tasks. */
 void ble_event_request_led(bool on);
 /* Apply feature requests and publish state from the link task, outside a
