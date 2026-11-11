@@ -4371,9 +4371,9 @@
 			(drill 1.05)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/UART4_TX")
+			(net "unconnected-(U1-PA0-Pad25)")
 			(pinfunction "PA0_25")
-			(pintype "passive")
+			(pintype "passive+no_connect")
 			(uuid "e51d12a5-63e4-4328-af0b-9883dfb6af85")
 		)
 		(pad "26" thru_hole circle
@@ -4470,9 +4470,9 @@
 			(drill 1.05)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/UART4_RX")
+			(net "unconnected-(U1-PA1-Pad34)")
 			(pinfunction "PA1_34")
-			(pintype "passive")
+			(pintype "passive+no_connect")
 			(uuid "2a6cb98f-bb7e-4f1f-a0ea-2b3d9617c3a7")
 		)
 		(pad "35" thru_hole circle
