@@ -41,7 +41,7 @@ cmake --build --preset Debug
 Connect ST-LINK to PA13 (SWDIO), PA14 (SWCLK), GND, and the 3.3 V target
 reference. Use STM32CubeProgrammer in SWD mode to flash
 `build/Debug/ELEC3300-Project.elf`, then reset the board. Use the `Release`
-preset for release builds. ELF, HEX, and BIN outputs are in `build/<preset>/`.
+preset for release builds. The ELF output is in `build/<preset>/`.
 
 `printf` output uses USART1 at 115200 baud, 8-N-1. Connect PA9 (TX) to the RX
 input of a 3.3 V USB-to-TTL adapter and connect grounds, then open its serial

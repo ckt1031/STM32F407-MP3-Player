@@ -36,6 +36,6 @@
 
 ## Build and validation
 
-- Build firmware changes with `cmake --preset Debug` and `cmake --build --preset Debug`. For build, dependency, or optimization changes, also build the Release preset used by CI. Preserve the ARM toolchain, C11, pinned dependencies, and ELF/HEX/BIN outputs; add handwritten build changes to the root target.
+- Build firmware changes with `cmake --preset Debug` and `cmake --build --preset Debug`. For build, dependency, or optimization changes, also build the Release preset used by CI. Preserve the ARM toolchain, C11, pinned dependencies, and ELF output; add handwritten build changes to the root target.
 - Choose checks for the change: host tests for pure logic, firmware builds for integration, and hardware/debugger/signal measurements for peripheral behavior, timing, or DMA. Do not infer hardware correctness or deadlines from compilation.
 - For instruction-only changes, check local links and run `git diff --check`; validate frontmatter when changing skills. Report what was verified and what remains untested.
