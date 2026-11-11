@@ -422,15 +422,15 @@ void gui_music_ready(void) {
   scan_pending = false;
   if (navigation_pending) {
     navigation_pending = false;
+    if (navigation_wrap && navigation_previous && !result->error) {
+      scan_page = result->page;
+    }
     if (lv_screen_active() == player_screen) {
       if (result->error || result->folder_missing || result->count == 0U) {
         navigation_error = true;
         navigation_count = 0U;
         gui_music_player_update(NULL);
         return;
-      }
-      if (navigation_wrap && navigation_previous) {
-        scan_page = result->page;
       }
       size_t index = navigation_wrap || scan_page != page
                          ? (navigation_previous ? result->count - 1U : 0U)
