@@ -27,6 +27,7 @@ static storage_state_t storage_state = STORAGE_STATE_UNPROBED;
 static bool card_info_loaded;
 static osMutexId_t filesystem_mutex;
 static uint32_t requested_page;
+static bool requested_last;
 /* Only the Audio task uses this stream. SDIO DMA requires aligned main SRAM;
  * reads are copied into the caller's decoder buffer, which may be in CCM. */
 static FIL music_file;
@@ -187,6 +188,13 @@ static void storage_read_card_info(void) {
 
 bool storage_request(uint32_t page) {
   requested_page = page;
+  requested_last = false;
+  return (osThreadFlagsSet(StorageHandle, STORAGE_SCAN_FLAG) & osFlagsError) ==
+         0U;
+}
+
+bool storage_request_last(void) {
+  requested_last = true;
   return (osThreadFlagsSet(StorageHandle, STORAGE_SCAN_FLAG) & osFlagsError) ==
          0U;
 }
@@ -267,8 +275,18 @@ static void storage_add_file(const char *filename, void *context) {
   ++page->count;
 }
 
+static void storage_add_last_file(const char *filename, void *context) {
+  storage_result_t *page = context;
+  if (page->count == STORAGE_PAGE_SIZE) {
+    page->count = 0U;
+    ++page->page;
+  }
+  storage_add_file(filename, context);
+}
+
 static void storage_scan_page(void) {
   result.count = 0;
+  result.page = requested_last ? 0U : requested_page;
   result.has_next = false;
   result.error = false;
   result.folder_missing = false;
@@ -284,8 +302,10 @@ static void storage_scan_page(void) {
   }
 
   uint64_t offset = (uint64_t)requested_page * STORAGE_PAGE_SIZE;
-  FRESULT res =
-      storage_scan(storage_add_file, &result, offset, STORAGE_PAGE_SIZE + 1U);
+  FRESULT res = requested_last
+                    ? storage_scan(storage_add_last_file, &result, 0U, 0U)
+                    : storage_scan(storage_add_file, &result, offset,
+                                   STORAGE_PAGE_SIZE + 1U);
   result.folder_missing = res == FR_NO_PATH || res == FR_NO_FILE;
   result.error = res != FR_OK;
   storage_state =

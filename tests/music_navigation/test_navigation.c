@@ -7,6 +7,10 @@ bool storage_request(uint32_t target) {
   requested[requests++] = target;
   return true;
 }
+bool storage_request_last(void) {
+  requested[requests++] = UINT32_MAX;
+  return true;
+}
 audio_state_t audio_get_state(void) { return AUDIO_STOPPED; }
 char *lv_label_get_text(const lv_obj_t *obj) {
   (void)obj;
@@ -91,6 +95,34 @@ int main(void) {
   result.error = true;
   gui_music_ready();
   assert(!scan_pending && navigation_count == 0 && navigation_error);
+  result.error = false;
+  page = 0;
+  selected_index = 0;
+  selected_count = 4;
+  selected_has_next = true;
+  gui_music_navigate(true);
+  assert(requested[requests - 1] == UINT32_MAX);
+  result.page = 2;
+  result.count = 2;
+  result.has_next = false;
+  gui_music_ready();
+  assert(page == 2 && selected_index == 1 && !selected_has_next);
+  gui_music_navigate(false);
+  assert(requested[requests - 1] == 0);
+  result.count = 4;
+  result.has_next = true;
+  gui_music_ready();
+  assert(page == 0 && selected_index == 0);
+  /* Wrap also selects the correct track when both ends are on one page. */
+  selected_count = result.count = 1;
+  selected_has_next = result.has_next = false;
+  gui_music_navigate(true);
+  result.page = 0;
+  gui_music_ready();
+  assert(page == 0 && selected_index == 0);
+  gui_music_navigate(false);
+  gui_music_ready();
+  assert(page == 0 && selected_index == 0);
   puts("Music navigation burst tests passed");
   return 0;
 }

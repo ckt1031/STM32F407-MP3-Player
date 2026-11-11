@@ -37,6 +37,7 @@ static bool command_busy;
 static bool navigation_pending;
 static bool navigation_error;
 static bool navigation_previous;
+static bool navigation_wrap;
 /* UI-owned FIFO: preserve repeated skips while the current scan completes. */
 static bool navigation_queue[MUSIC_NAVIGATION_CAPACITY];
 static size_t navigation_head;
@@ -231,25 +232,34 @@ static void gui_music_toggle_playback(lv_event_t *event) {
 
 static void gui_music_navigate_start(bool previous) {
   uint32_t target_page = page;
+  bool wrap = false;
+  bool last = false;
   if (previous) {
     if (selected_index == 0U) {
       if (page == 0U) {
-        return;
+        wrap = true;
+        last = true;
+      } else {
+        --target_page;
       }
-      --target_page;
     }
   } else if (selected_index + 1U == selected_count) {
-    if (!selected_has_next || page == UINT32_MAX - 1U) {
+    if (!selected_has_next) {
+      target_page = 0U;
+      wrap = true;
+    } else if (page == UINT32_MAX - 1U) {
       return;
+    } else {
+      ++target_page;
     }
-    ++target_page;
   }
   navigation_error = false;
   scan_page = target_page;
-  scan_pending = storage_request(scan_page);
+  scan_pending = last ? storage_request_last() : storage_request(scan_page);
   if (scan_pending) {
     navigation_pending = true;
     navigation_previous = previous;
+    navigation_wrap = wrap;
   } else {
     command_busy = true;
     gui_music_player_update(NULL);
@@ -418,7 +428,10 @@ void gui_music_ready(void) {
         gui_music_player_update(NULL);
         return;
       }
-      size_t index = scan_page != page
+      if (navigation_wrap && navigation_previous) {
+        scan_page = result->page;
+      }
+      size_t index = navigation_wrap || scan_page != page
                          ? (navigation_previous ? result->count - 1U : 0U)
                          : (navigation_previous ? selected_index - 1U
                                                 : selected_index + 1U);
