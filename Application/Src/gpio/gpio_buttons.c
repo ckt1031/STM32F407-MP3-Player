@@ -20,8 +20,11 @@ void gpio_buttons_set_task(osThreadId_t task) {
   atomic_store(&input_task, task);
 }
 
-/* Called by the shared EXTI callback in interrupt context. */
-void gpio_buttons_edge(uint16_t pin) {
+/*
+ * EXTI only wakes the Input task
+ * Debounce stays in task context.
+ */
+void HAL_GPIO_EXTI_Callback(uint16_t pin) {
   if ((pin & GPIO_BUTTONS_FLAGS) == 0U) {
     return;
   }
@@ -33,14 +36,9 @@ void gpio_buttons_edge(uint16_t pin) {
 
 void gpio_buttons_run(void *argument) {
   osThreadId_t target = argument;
-  /* All of this state belongs to the Input task. Each bit is a GPIO pin:
-   * sampled_down is the latest reading, debounced_down is the accepted state,
-   * and active selects buttons that still need sampling. last_change_at[i]
-   * records when button i last changed level or raised a falling edge.
-   *
-   * Example: a Play falling edge wakes the task. Once Play has stayed low for
-   * 30 ms, its press flag is sent. Sampling continues until it stays high for
-   * 30 ms, so the next press can be reported. */
+  /* Track sampled and debounced levels for each button.
+   * Only active buttons need sampling
+   * EXTI wakes the task when an idle button is pressed. */
   uint32_t last_change_at[BUTTON_COUNT] = {0};
   uint32_t sampled_down = 0U;
   uint32_t debounced_down = 0U;
@@ -68,8 +66,9 @@ void gpio_buttons_run(void *argument) {
   for (;;) {
     /* Falling EXTI wakes an idle task. A held or changing button needs
      * periodic samples because release (rising) does not interrupt. */
-    uint32_t edge_flags = osThreadFlagsWait(GPIO_BUTTONS_FLAGS, osFlagsWaitAny,
-                                           active != 0U ? sample_ticks : osWaitForever);
+    uint32_t edge_flags =
+        osThreadFlagsWait(GPIO_BUTTONS_FLAGS, osFlagsWaitAny,
+                          active != 0U ? sample_ticks : osWaitForever);
     if ((edge_flags & osFlagsError) != 0U) {
       edge_flags = 0U;
     }
@@ -92,7 +91,7 @@ void gpio_buttons_run(void *argument) {
         } else {
           sampled_down &= ~(uint32_t)pin;
         }
-      /* Unsigned subtraction also handles a wrapping RTOS tick counter. */
+        /* Unsigned subtraction also handles a wrapping RTOS tick counter. */
       } else if (now - last_change_at[i] >= debounce_ticks) {
         if (down) {
           /* Report a press only on the transition from accepted release. */
@@ -115,7 +114,8 @@ void gpio_buttons_run(void *argument) {
       }
     }
     /* Speed sends its normal press first, then one hold flag after 2 seconds.
-     * A sampled release pauses the hold check; a debounced release cancels it. */
+     * A sampled release pauses the hold check; a debounced release cancels it.
+     */
     if (speed_hold_armed && (sampled_down & GPIO_BUTTON_SPEED) != 0U &&
         now - speed_pressed_at >= hold_ticks) {
       presses |= GPIO_BUTTON_SPEED_HOLD;

@@ -10,6 +10,10 @@ static const interval_t *intervals;
 static size_t interval_count;
 static uint32_t now, finish;
 static unsigned presses, holds;
+static osThreadId_t notified_task;
+static uint32_t notified_flags;
+
+void HAL_GPIO_EXTI_Callback(uint16_t pin);
 static jmp_buf done;
 
 static bool speed_down(uint32_t tick) {
@@ -40,7 +44,8 @@ uint32_t osThreadFlagsWait(uint32_t flags, uint32_t options, uint32_t timeout) {
   return edge ? GPIO_BUTTON_SPEED : osFlagsError;
 }
 uint32_t osThreadFlagsSet(osThreadId_t thread, uint32_t flags) {
-  (void)thread;
+  notified_task = thread;
+  notified_flags = flags;
   if ((flags & GPIO_BUTTON_SPEED) != 0U) ++presses;
   if ((flags & GPIO_BUTTON_SPEED_HOLD) != 0U) ++holds;
   return flags;
@@ -56,6 +61,14 @@ static void run(const interval_t *events, size_t count, uint32_t until,
   assert(holds == expected_holds);
 }
 int main(void) {
+  osThreadId_t task = (osThreadId_t)&now;
+  HAL_GPIO_EXTI_Callback(GPIO_BUTTON_PLAY);
+  assert(notified_task == NULL);
+  gpio_buttons_set_task(task);
+  HAL_GPIO_EXTI_Callback((uint16_t)(1U << 6));
+  assert(notified_task == NULL);
+  HAL_GPIO_EXTI_Callback(GPIO_BUTTON_PREV);
+  assert(notified_task == task && notified_flags == GPIO_BUTTON_PREV);
   const interval_t short_press[] = {{100, 1000}};
   const interval_t before_threshold[] = {{100, 2125}};
   const interval_t after_threshold[] = {{100, 2140}};

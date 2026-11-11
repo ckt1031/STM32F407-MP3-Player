@@ -26,7 +26,5 @@
 void gpio_buttons_run(void *argument);
 /* Publish the Input task handle so falling-edge interrupts can wake it. */
 void gpio_buttons_set_task(osThreadId_t task);
-/* Called by the shared EXTI callback in interrupt context. */
-void gpio_buttons_edge(uint16_t pin);
 
 #endif
