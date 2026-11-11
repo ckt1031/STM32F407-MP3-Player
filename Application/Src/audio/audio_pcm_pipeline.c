@@ -1,6 +1,6 @@
-#include "audio/audio_postprocess.h"
+#include "audio/audio_pcm_pipeline.h"
 
-static int32_t audio_postprocess_step(audio_speed_t speed) {
+static int32_t audio_pcm_pipeline_step(audio_speed_t speed) {
   switch (speed) {
   case AUDIO_SPEED_0_75X:
     return 3;
@@ -11,14 +11,14 @@ static int32_t audio_postprocess_step(audio_speed_t speed) {
   }
 }
 
-static int16_t audio_postprocess_scale(int16_t first, int16_t second,
+static int16_t audio_pcm_pipeline_scale(int16_t first, int16_t second,
                                        int32_t fraction, uint8_t volume) {
   int32_t sample =
       first + ((int32_t)second - (int32_t)first) * fraction / 4;
   return (int16_t)(sample * (int32_t)volume / 100);
 }
 
-void audio_postprocess_reset(audio_postprocess_t *process) {
+void audio_pcm_pipeline_reset(audio_pcm_pipeline_t *process) {
   process->frame = NULL;
   process->frame_frames = 0U;
   process->position_q4 = 0;
@@ -28,16 +28,16 @@ void audio_postprocess_reset(audio_postprocess_t *process) {
   process->boundary[0] = 0;
   process->boundary[1] = 0;
   process->has_boundary = false;
-  audio_dsp_reset(&process->dsp);
+  audio_filter_bank_reset(&process->dsp);
 }
 
-void audio_postprocess_configure(audio_postprocess_t *process,
+void audio_pcm_pipeline_configure(audio_pcm_pipeline_t *process,
                                  uint32_t sample_rate, audio_filter_t filter,
                                  audio_eq_t equalizer) {
-  audio_dsp_configure(&process->dsp, sample_rate, filter, equalizer);
+  audio_filter_bank_configure(&process->dsp, sample_rate, filter, equalizer);
 }
 
-void audio_postprocess_begin_frame(audio_postprocess_t *process,
+void audio_pcm_pipeline_begin_frame(audio_pcm_pipeline_t *process,
                                    const int16_t *samples, size_t frames,
                                    uint8_t channels) {
   if (process->frame != NULL) {
@@ -54,14 +54,14 @@ void audio_postprocess_begin_frame(audio_postprocess_t *process,
   process->last[1] = samples[last + (channels == 2U ? 1U : 0U)];
 }
 
-size_t audio_postprocess_write(audio_postprocess_t *process,
+size_t audio_pcm_pipeline_write(audio_pcm_pipeline_t *process,
                                audio_speed_t speed, uint8_t volume,
                                int16_t *output, size_t output_frames,
                                bool end_of_stream) {
   if (process->frame == NULL) {
     return 0U;
   }
-  int32_t step = audio_postprocess_step(speed);
+  int32_t step = audio_pcm_pipeline_step(speed);
   int32_t frame_q4 = (int32_t)(process->frame_frames * 4U);
   size_t written = 0U;
   while (written < output_frames &&
@@ -109,14 +109,14 @@ size_t audio_postprocess_write(audio_postprocess_t *process,
     }
 
     output[written * 2U] =
-        audio_postprocess_scale(left_first, left_second, fraction, volume);
+        audio_pcm_pipeline_scale(left_first, left_second, fraction, volume);
     output[written * 2U + 1U] =
-        audio_postprocess_scale(right_first, right_second, fraction, volume);
+        audio_pcm_pipeline_scale(right_first, right_second, fraction, volume);
     ++written;
     process->position_q4 += step;
   }
   if (written > 0U) {
-    audio_dsp_process(&process->dsp, output, written);
+    audio_filter_bank_process(&process->dsp, output, written);
   }
   return written;
 }

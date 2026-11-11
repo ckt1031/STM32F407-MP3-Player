@@ -29,19 +29,19 @@ PY
 cc -std=c11 -O2 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -I"$root/tests/audio/stubs" -I"$root/Application/Inc" -I"$decoder" \
   "$root/tests/audio/test_stream.c" "$root/Application/Src/audio/minimp3.c" \
-  "$root/Application/Src/audio/audio_postprocess.c" \
-  "$root/Application/Src/audio/audio_dsp.c" -lm -o "$work/test_stream"
+  "$root/Application/Src/audio/audio_pcm_pipeline.c" \
+  "$root/Application/Src/audio/audio_filter.c" -lm -o "$work/test_stream"
 (cd "$work" && ./test_stream)
 cc -std=c11 -O2 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -I"$root/tests/audio/stubs" -I"$root/Application/Inc" \
   "$root/tests/audio/test_output.c" -o "$work/test_output"
 "$work/test_output"
 cc -std=c11 -O2 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
-  -I"$root/Application/Inc" "$root/tests/audio/test_postprocess.c" \
-  "$root/Application/Src/audio/audio_postprocess.c" \
-  "$root/Application/Src/audio/audio_dsp.c" -lm -o "$work/test_postprocess"
-"$work/test_postprocess"
+  -I"$root/Application/Inc" "$root/tests/audio/test_pcm_pipeline.c" \
+  "$root/Application/Src/audio/audio_pcm_pipeline.c" \
+  "$root/Application/Src/audio/audio_filter.c" -lm -o "$work/test_pcm_pipeline"
+"$work/test_pcm_pipeline"
 cc -std=c11 -O2 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
-  -I"$root/Application/Inc" "$root/tests/audio/test_dsp.c" \
-  "$root/Application/Src/audio/audio_dsp.c" -lm -o "$work/test_dsp"
-"$work/test_dsp"
+  -I"$root/Application/Inc" "$root/tests/audio/test_filter.c" \
+  "$root/Application/Src/audio/audio_filter.c" -lm -o "$work/test_filter"
+"$work/test_filter"

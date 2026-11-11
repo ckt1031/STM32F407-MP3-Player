@@ -1,6 +1,6 @@
 #include "audio/audio.h"
 #include "audio/audio_output.h"
-#include "audio/audio_postprocess.h"
+#include "audio/audio_pcm_pipeline.h"
 
 #include "app_tasks.h"
 #include "minimp3.h"
@@ -28,7 +28,7 @@ static AUDIO_CPU_RAM int16_t decoded[MINIMP3_MAX_SAMPLES_PER_FRAME];
 /* I2S DMA requires main SRAM, never CCM. */
 static int16_t output[2][AUDIO_OUTPUT_HALF_SAMPLES];
 static int16_t staged[AUDIO_OUTPUT_HALF_SAMPLES];
-static audio_postprocess_t postprocess;
+static audio_pcm_pipeline_t postprocess;
 static size_t input_size;
 static size_t decoded_frames;
 static uint8_t decoded_channels;
@@ -233,10 +233,10 @@ static bool audio_fill_half(int16_t *samples, bool *last) {
   size_t written = 0U;
   for (;;) {
     if (sample_rate != 0U) {
-      audio_postprocess_configure(&postprocess, sample_rate, playback_filter,
+      audio_pcm_pipeline_configure(&postprocess, sample_rate, playback_filter,
                                   playback_equalizer);
     }
-    written += audio_postprocess_write(
+    written += audio_pcm_pipeline_write(
         &postprocess, playback_speed, gain, samples + written * 2U,
         AUDIO_OUTPUT_HALF_SAMPLES / 2U - written, false);
     if (written == AUDIO_OUTPUT_HALF_SAMPLES / 2U) {
@@ -247,7 +247,7 @@ static bool audio_fill_half(int16_t *samples, bool *last) {
       return false;
     }
     if (result == 0) {
-      written += audio_postprocess_write(
+      written += audio_pcm_pipeline_write(
           &postprocess, playback_speed, gain, samples + written * 2U,
           AUDIO_OUTPUT_HALF_SAMPLES / 2U - written, true);
       memset(samples + written * 2U, 0,
@@ -255,7 +255,7 @@ static bool audio_fill_half(int16_t *samples, bool *last) {
       *last = true;
       return true;
     }
-    audio_postprocess_begin_frame(&postprocess, decoded, decoded_frames,
+    audio_pcm_pipeline_begin_frame(&postprocess, decoded, decoded_frames,
                                   decoded_channels);
   }
 }
@@ -285,7 +285,7 @@ static bool audio_start_song(const char *filename) {
   }
   memset(&decoder, 0, sizeof(decoder));
   mp3dec_init(&decoder);
-  audio_postprocess_reset(&postprocess);
+  audio_pcm_pipeline_reset(&postprocess);
   input_size = decoded_frames = 0U;
   decoded_channels = 0U;
   sample_rate = 0U;

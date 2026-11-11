@@ -1,7 +1,7 @@
 # Digital signal processing
 
 The music path uses a small, custom floating-point DSP implementation in
-`Application/Src/audio/audio_dsp.c`. It does not use CMSIS-DSP. This page
+`Application/Src/audio/audio_filter.c`. It does not use CMSIS-DSP. This page
 documents the processing order, coefficient equations, and expected responses.
 
 ![Music DSP signal path](images/dsp/pipeline.png)
@@ -223,5 +223,5 @@ synthetic signal, not a decoded MP3 test fixture.
 
 - Robert Bristow-Johnson, [Audio EQ Cookbook](https://www.w3.org/TR/audio-eq-cookbook/)
 - Julius O. Smith III, [Introduction to Digital Filters with Audio Applications](https://ccrma.stanford.edu/~jos/filters/)
-- Implementation: `Application/Src/audio/audio_dsp.c`
+- Implementation: `Application/Src/audio/audio_filter.c`
 - Tests: `tests/audio/test_dsp.c`
