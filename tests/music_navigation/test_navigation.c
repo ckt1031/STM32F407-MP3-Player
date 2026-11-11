@@ -7,6 +7,8 @@ static ble_player_command_t remote_commands[2];
 static size_t remote_count;
 static size_t remote_next;
 static unsigned pauses;
+static char played[STORAGE_NAME_SIZE];
+static bool reject_play;
 void audio_set_volume(uint8_t value) { (void)value; }
 void audio_set_filter(audio_filter_t value) { (void)value; }
 audio_filter_t audio_get_filter(void) { return AUDIO_FILTER_BYPASS; }
@@ -47,7 +49,8 @@ void lv_label_set_text_static(lv_obj_t *obj, const char *text) {
 static storage_result_t result;
 const storage_result_t *storage_result(void) { return &result; }
 bool audio_play(const char *name) {
-  (void)name;
+  if (reject_play) return false;
+  strcpy(played, name);
   return true;
 }
 void ble_player_set_title(const char *title) { (void)title; }
@@ -93,6 +96,16 @@ void lv_obj_set_style_text_color(lv_obj_t *obj, lv_color_t value,
   (void)value;
   (void)selector;
 }
+static void set_result(uint32_t result_page, size_t count, bool has_next) {
+  memset(&result, 0, sizeof(result));
+  result.page = result_page;
+  result.count = count;
+  result.has_next = has_next;
+  for (size_t i = 0; i < count; ++i)
+    snprintf(result.names[i], sizeof(result.names[i]), "%lu-%zu",
+             (unsigned long)result_page, i);
+}
+
 int main(void) {
   player_screen = (lv_obj_t *)(uintptr_t)1;
   music_screen = (lv_obj_t *)(uintptr_t)2;
@@ -101,89 +114,111 @@ int main(void) {
   selected_index = 1;
   selected_count = 4;
   selected_has_next = true;
+  set_result(1, 4, true);
+  memcpy(selected_names, result.names, sizeof(selected_names));
+
+  /* Within a page no storage scan is needed, in either direction. */
   gui_music_navigate(true);
-  assert(scan_pending && requests == 1 && requested[0] == 1);
+  assert(requests == 0 && selected_index == 0 && strcmp(played, "1-0") == 0);
+  gui_music_navigate(false);
+  assert(requests == 0 && selected_index == 1 && strcmp(played, "1-1") == 0);
+  /* A rejected audio command keeps the old selection. */
+  reject_play = true;
+  gui_music_navigate(false);
+  assert(command_busy && selected_index == 1);
+  reject_play = false;
+
+  /* Repeated skips wait for a boundary scan, then consume cached tracks. */
+  selected_index = 0;
+  gui_music_navigate(true);
+  assert(scan_pending && requests == 1 && requested[0] == 0);
   gui_music_navigate(true);
   gui_music_navigate(false);
-  assert(requests == 1 && navigation_count == 2);
-  result.count = 4;
-  result.has_next = true;
+  assert(navigation_count == 2);
+  set_result(0, 4, true);
   gui_music_ready();
-  assert(requests == 2 && requested[1] == 0 && navigation_count == 1);
-  gui_music_ready();
-  assert(requests == 3 && requested[2] == 1 && navigation_count == 0);
-  gui_music_ready();
-  assert(!scan_pending && page == 1 && selected_index == 0);
-  /* A bounded burst keeps eight requests and reports the next one as busy. */
+  assert(!scan_pending && page == 0 && selected_index == 3);
+  assert(navigation_count == 0 && strcmp(played, "0-3") == 0);
+  assert(requests == 1);
+
+  /* A bounded burst reports busy; an error clears pending skips. */
   gui_music_navigate(false);
+  assert(scan_pending && requested[1] == 1);
   for (unsigned i = 0; i < MUSIC_NAVIGATION_CAPACITY; ++i)
     gui_music_navigate(false);
-  assert(navigation_count == MUSIC_NAVIGATION_CAPACITY && !command_busy);
   gui_music_navigate(false);
   assert(navigation_count == MUSIC_NAVIGATION_CAPACITY && command_busy);
-  /* A storage error ends the pending sequence. */
+  set_result(1, 4, true);
   result.error = true;
   gui_music_ready();
   assert(!scan_pending && navigation_count == 0 && navigation_error);
-  result.error = false;
+
+  /* Wrap from first to last page and back. */
   page = 0;
   selected_index = 0;
   selected_count = 4;
   selected_has_next = true;
   gui_music_navigate(true);
   assert(requested[requests - 1] == UINT32_MAX);
-  result.page = 2;
-  result.count = 2;
-  result.has_next = false;
+  set_result(2, 2, false);
   gui_music_ready();
-  assert(page == 2 && selected_index == 1 && !selected_has_next);
+  assert(page == 2 && selected_index == 1 && strcmp(played, "2-1") == 0);
   gui_music_navigate(false);
   assert(requested[requests - 1] == 0);
-  result.count = 4;
-  result.has_next = true;
+  set_result(0, 4, true);
   gui_music_ready();
-  assert(page == 0 && selected_index == 0);
-  /* A later remote pause waits for the skip's scan and play command. */
+  assert(page == 0 && selected_index == 0 && strcmp(played, "0-0") == 0);
+
+  /* A rejected boundary play keeps the old page and its cached names. */
+  selected_index = 3;
+  gui_music_navigate(false);
+  set_result(1, 4, true);
+  reject_play = true;
+  gui_music_ready();
+  assert(command_busy && page == 0 && selected_index == 3);
+  assert(strcmp(selected_names[3], "0-3") == 0);
+  reject_play = false;
+
+  /* A remote pause stays behind a skip waiting for its scan. */
+  selected_index = 3;
   remote_commands[0].opcode = 4;
   remote_commands[1].opcode = 2;
   remote_count = 2;
   gui_music_remote_process(NULL);
   assert(navigation_pending && remote_next == 1 && pauses == 0);
-  gui_music_remote_process(NULL);
-  assert(remote_next == 1 && pauses == 0);
+  set_result(1, 4, true);
   gui_music_ready();
   gui_music_remote_process(NULL);
   assert(remote_next == 2 && pauses == 1);
-  /* Wrap also selects the correct track when both ends are on one page. */
-  selected_count = result.count = 1;
-  selected_has_next = result.has_next = false;
+
+  /* Single-page wrap uses the cached names. */
+  page = 0;
+  selected_index = 0;
+  selected_count = 2;
+  selected_has_next = false;
+  strcpy(selected_names[0], "first");
+  strcpy(selected_names[1], "last");
+  int prior_requests = requests;
   gui_music_navigate(true);
-  result.page = 0;
-  gui_music_ready();
-  assert(page == 0 && selected_index == 0);
+  assert(requests == prior_requests && selected_index == 1 && strcmp(played, "last") == 0);
   gui_music_navigate(false);
-  gui_music_ready();
-  assert(page == 0 && selected_index == 0);
-  /* Returning to the library while a last-page scan is pending reloads
-   * the requested library page instead of displaying the last page as it. */
-  selected_count = result.count = 4;
-  selected_has_next = result.has_next = true;
+  assert(requests == prior_requests && selected_index == 0 && strcmp(played, "first") == 0);
+
+  /* Leaving during a last-page scan reloads the library page. */
+  selected_count = 4;
+  selected_has_next = true;
   gui_music_navigate(true);
   assert(requested[requests - 1] == UINT32_MAX);
   gui_music_player_back(NULL);
   gui_music_enter(NULL);
-  result.page = 2;
-  result.count = 2;
-  result.has_next = false;
-  int prior_requests = requests;
+  set_result(2, 2, false);
+  prior_requests = requests;
   gui_music_ready();
   assert(scan_pending && requests == prior_requests + 1);
   assert(requested[requests - 1] == 0 && page == 0);
-  result.page = 0;
-  result.count = 4;
-  result.has_next = true;
+  set_result(0, 4, true);
   gui_music_ready();
   assert(!scan_pending && page == 0);
-  puts("Music navigation burst tests passed");
+  puts("Music navigation tests passed");
   return 0;
 }
