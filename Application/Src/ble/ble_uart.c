@@ -19,8 +19,6 @@
 /* Bit 0 flags a UART failure; remaining bits carry the HAL error code. */
 #define BLE_UART_ERROR_FLAG 1U
 #define BLE_UART_HAL_ERROR_SHIFT 8U
-#define BLE_UART_ERROR_MASK                                                    \
-  (BLE_UART_ERROR_FLAG | (0xFFU << BLE_UART_HAL_ERROR_SHIFT))
 /* The FIFO holds one full DMA ring regardless of event boundaries. */
 #define BLE_UART_DMA_SIZE 1536U
 
@@ -112,21 +110,6 @@ void ble_uart_stop(void) {
   (void)osMessageQueueDelete(rx_queue);
   rx_queue = NULL;
   dma_position = 0U;
-}
-
-/* The task calls this only after an RX error. Abort first, so no callback can
- * touch the FIFO while it is reset or publish a stale error after it is
- * cleared. The next bytes can begin in the middle of an ESP32 line. */
-bool ble_uart_restart_receive(void) {
-  if (HAL_UART_AbortReceive(&huart2) != HAL_OK ||
-      osMessageQueueReset(rx_queue) != osOK) {
-    return false;
-  }
-  dma_position = 0U;
-  (void)osThreadFlagsClear(BLE_UART_ERROR_MASK);
-  __HAL_UART_CLEAR_OREFLAG(&huart2);
-  return HAL_UARTEx_ReceiveToIdle_DMA(&huart2, rx_dma,
-                                      (uint16_t)sizeof(rx_dma)) == HAL_OK;
 }
 
 /* timeout_ticks is an RTOS tick count. */
