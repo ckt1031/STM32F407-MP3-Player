@@ -3,8 +3,9 @@
 
 #include <stdbool.h>
 
-/* Initialize once before application tasks start. Console writes are task-only,
- * best effort, and may return a partial count or fail when outputs are busy. */
+/* Initialize before application tasks start. Logging is task-only and best
+ * effort: output is discarded before initialization or when the queue is full.
+ */
 bool console_init(void);
 
 #endif

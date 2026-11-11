@@ -364,8 +364,8 @@ void audio_run(void) {
       } else if (!audio_output_refill(half, staged, &refill_status)) {
         uint32_t refill_ticks = osKernelGetTickCount() - started;
         audio_finish(AUDIO_ERROR);
-        /* One compact message after stopping: the console may drop writes
-         * while a previous asynchronous USB/UART write is still in flight.
+        /* One compact message after stopping: console output may be dropped
+         * when its queue is full.
          * The CMSIS stack high-water mark is in bytes, not stack words. */
         printf("Audio: refill missed: total=%lu SD=%lu decode=%lu ticks; "
                "DMA=%lu q=%lu; stack Audio=%lu B\r\n",

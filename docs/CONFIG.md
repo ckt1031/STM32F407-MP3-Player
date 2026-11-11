@@ -21,6 +21,7 @@ regenerate peripheral settings through CubeMX. Wiring: [`PINS.md`](PINS.md).
 | SPI1 | Master, two-line, 8-bit, mode 0 (CPOL low, first edge), MSB first, software NSS, prescaler `/8`; 10.5 Mbit/s at 84 MHz PCLK2. | Shared LCD and touch interface. |
 | SDIO / FatFs | Four data pins, rising clock edge, clock bypass and power-save off, hardware flow control off, `ClockDiv=118`. FatFs mutexes are enabled. | SD card and FAT filesystem. |
 | I2S2 (SPI2) | Master transmit, Philips standard, 16-bit data, 48 kHz requested, MCLK off, low polarity, PLLI2S clock, full duplex off. CubeMX reports 48.165 kHz. | MAX98357A and PCM5102A audio output. |
+| USART1 | Asynchronous TX/RX, 115200 baud, 8-N-1, no hardware flow control; global interrupt priority 5. | PA9 console output; RX is unused. |
 | USART2 | Asynchronous TX/RX, 115200 baud, 8-N-1, no hardware flow control, oversampling 16; RX uses circular DMA1 Stream 5 / Channel 4. | PA2/PA3 serial interface. |
 | TIM4 | Quadrature encoder mode on PB6/PB7 with internal pull-ups, input filters of 15, and global interrupt priority 5. | Rotary encoder quadrature inputs (A/B). |
 | Display GPIO | PB0 (CS) and PB1 (DC) are push-pull outputs at very high speed with no pulls; CS starts low and DC starts high. PB10 (RESET) is a high-speed push-pull output with a pull-up and starts low. | ILI9341 control signals. |

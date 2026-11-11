@@ -106,19 +106,6 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
     minimp3::minimp3
 )
 target_link_options(${CMAKE_PROJECT_NAME} PRIVATE
-    -flto=auto
+    -flto=1
     -Ofast
-)
-
-# Produce the formats accepted by STM32CubeProgrammer alongside the ELF.
-add_custom_command(TARGET ${CMAKE_PROJECT_NAME} POST_BUILD
-    COMMAND ${CMAKE_OBJCOPY}
-        -O ihex
-        $<TARGET_FILE:${CMAKE_PROJECT_NAME}>
-        ${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_PROJECT_NAME}.hex
-    COMMAND ${CMAKE_OBJCOPY}
-        -O binary
-        $<TARGET_FILE:${CMAKE_PROJECT_NAME}>
-        ${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_PROJECT_NAME}.bin
-    COMMENT "Generating ${CMAKE_PROJECT_NAME}.hex and ${CMAKE_PROJECT_NAME}.bin"
 )
