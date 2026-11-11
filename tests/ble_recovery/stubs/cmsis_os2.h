@@ -5,9 +5,6 @@ typedef void *osMessageQueueId_t;
 typedef void *osThreadId_t;
 typedef int osStatus_t;
 #define osOK 0
-#define osFlagsWaitAny 0U
-#define osFlagsError 0x80000000U
-uint32_t osThreadFlagsWait(uint32_t flags, uint32_t options, uint32_t timeout);
 uint32_t osKernelGetTickFreq(void);
 uint32_t osKernelGetTickCount(void);
 int32_t osDelay(uint32_t ticks);

@@ -29,44 +29,38 @@ uint32_t osThreadFlagsClear(uint32_t value) {
   flags &= ~value;
   return flags;
 }
-uint32_t osThreadFlagsWait(uint32_t wanted, uint32_t options, uint32_t timeout) {
-  (void)options; (void)timeout;
-  if ((flags & wanted) == 0U) return osFlagsError;
-  uint32_t result = flags;
-  flags &= ~wanted;
-  return result;
-}
-StreamBufferHandle_t xStreamBufferCreate(size_t capacity, size_t trigger) {
-  assert(capacity == BLE_UART_DMA_SIZE && trigger == 1U);
+osMessageQueueId_t osMessageQueueNew(uint32_t count, uint32_t size,
+                                     const void *attr) {
+  (void)attr;
+  assert(count == BLE_UART_DMA_SIZE && size == sizeof(uint8_t));
   return (void *)2;
 }
-size_t xStreamBufferSendFromISR(StreamBufferHandle_t stream, const void *data,
-                                size_t length, BaseType_t *woken) {
-  (void)stream; (void)woken;
-  assert(length != 0U);
-  const uint8_t *bytes = data;
-  size_t sent = 0U;
-  while (sent < length && queue_tail - queue_head < BLE_UART_DMA_SIZE) {
-    queued[queue_tail++ % BLE_UART_DMA_SIZE] = bytes[sent++];
-  }
-  return sent;
+osStatus_t osMessageQueuePut(osMessageQueueId_t queue, const void *value,
+                             uint8_t priority, uint32_t timeout) {
+  (void)queue; (void)priority;
+  assert(timeout == 0U);
+  if (queue_tail - queue_head == BLE_UART_DMA_SIZE) return -1;
+  queued[queue_tail++ % BLE_UART_DMA_SIZE] = *(const uint8_t *)value;
+  return osOK;
 }
-size_t xStreamBufferReceive(StreamBufferHandle_t stream, void *data,
-                            size_t length, unsigned int timeout) {
-  (void)stream; (void)timeout;
-  assert(length == 1U);
-  if (queue_head == queue_tail) return 0U;
-  *(uint8_t *)data = queued[queue_head++ % BLE_UART_DMA_SIZE];
-  return 1U;
+osStatus_t osMessageQueueGet(osMessageQueueId_t queue, void *value,
+                             uint8_t *priority, uint32_t timeout) {
+  (void)queue; (void)priority; (void)timeout;
+  if (queue_head == queue_tail) return -1;
+  *(uint8_t *)value = queued[queue_head++ % BLE_UART_DMA_SIZE];
+  return osOK;
 }
-BaseType_t xStreamBufferReset(StreamBufferHandle_t stream) {
-  (void)stream;
+osStatus_t osMessageQueueReset(osMessageQueueId_t queue) {
+  (void)queue;
   step('Q');
   queue_head = 0U;
   queue_tail = 0U;
-  return pdPASS;
+  return osOK;
 }
-void vStreamBufferDelete(StreamBufferHandle_t stream) { (void)stream; }
+osStatus_t osMessageQueueDelete(osMessageQueueId_t queue) {
+  (void)queue;
+  return osOK;
+}
 uint32_t HAL_UART_GetError(UART_HandleTypeDef *uart) { return uart->error; }
 HAL_StatusTypeDef HAL_UART_AbortReceive(UART_HandleTypeDef *uart) {
   (void)uart;
