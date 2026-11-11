@@ -1,15 +1,15 @@
-#include "audio/audio_postprocess.h"
+#include "audio/audio_pcm_pipeline.h"
 #include <assert.h>
 #include <stdio.h>
 
 static void check_block(const int16_t *input, size_t frames, uint8_t channels,
                         audio_speed_t speed, bool end,
                         const int16_t *expected, size_t expected_frames) {
-  audio_postprocess_t process;
-  audio_postprocess_reset(&process);
-  audio_postprocess_begin_frame(&process, input, frames, channels);
+  audio_pcm_pipeline_t process;
+  audio_pcm_pipeline_reset(&process);
+  audio_pcm_pipeline_begin_frame(&process, input, frames, channels);
   int16_t output[32] = {0};
-  size_t written = audio_postprocess_write(&process, speed, 100U, output,
+  size_t written = audio_pcm_pipeline_write(&process, speed, 100U, output,
                                            expected_frames, end);
   assert(written == expected_frames);
   for (size_t i = 0U; i < written * 2U; ++i) {
@@ -31,11 +31,11 @@ int main(void) {
   check_block(stereo, 2U, 2U, AUDIO_SPEED_1_0X, false, stereo,
               sizeof(stereo) / sizeof(stereo[0]) / 2U);
 
-  audio_postprocess_t process;
-  audio_postprocess_reset(&process);
-  audio_postprocess_begin_frame(&process, stereo, 2U, 2U);
+  audio_pcm_pipeline_t process;
+  audio_pcm_pipeline_reset(&process);
+  audio_pcm_pipeline_begin_frame(&process, stereo, 2U, 2U);
   int16_t output[32] = {0};
-  assert(audio_postprocess_write(&process, AUDIO_SPEED_1_0X, 50U, output, 2U,
+  assert(audio_pcm_pipeline_write(&process, AUDIO_SPEED_1_0X, 50U, output, 2U,
                                  false) == 2U);
   assert(output[0] == 500 && output[1] == 1000 && output[2] == 1500 &&
          output[3] == 2000);
@@ -44,15 +44,15 @@ int main(void) {
    * last sample. Global positions 0, 0.75, ..., 7.5 produce this sequence. */
   static const int16_t second[] = {16, 20, 24, 28};
   static const int16_t joined[] = {0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30};
-  audio_postprocess_reset(&process);
-  audio_postprocess_begin_frame(&process, mono, 4U, 1U);
-  assert(audio_postprocess_write(&process, AUDIO_SPEED_0_75X, 100U, output, 5U,
+  audio_pcm_pipeline_reset(&process);
+  audio_pcm_pipeline_begin_frame(&process, mono, 4U, 1U);
+  assert(audio_pcm_pipeline_write(&process, AUDIO_SPEED_0_75X, 100U, output, 5U,
                                  false) == 5U);
   for (size_t i = 0U; i < 5U; ++i) {
     assert(output[i * 2U] == joined[i]);
   }
-  audio_postprocess_begin_frame(&process, second, 4U, 1U);
-  assert(audio_postprocess_write(&process, AUDIO_SPEED_0_75X, 100U, output, 5U,
+  audio_pcm_pipeline_begin_frame(&process, second, 4U, 1U);
+  assert(audio_pcm_pipeline_write(&process, AUDIO_SPEED_0_75X, 100U, output, 5U,
                                  false) == 5U);
   for (size_t i = 0U; i < 5U; ++i) {
     assert(output[i * 2U] == joined[i + 5U]);
@@ -64,11 +64,11 @@ int main(void) {
       1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000,
       1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000,
   };
-  audio_postprocess_reset(&process);
-  audio_postprocess_configure(&process, 48000U, AUDIO_FILTER_LOW_PASS,
+  audio_pcm_pipeline_reset(&process);
+  audio_pcm_pipeline_configure(&process, 48000U, AUDIO_FILTER_LOW_PASS,
                               (audio_eq_t){0});
-  audio_postprocess_begin_frame(&process, dc, 32U, 1U);
-  assert(audio_postprocess_write(&process, AUDIO_SPEED_1_0X, 100U, output,
+  audio_pcm_pipeline_begin_frame(&process, dc, 32U, 1U);
+  assert(audio_pcm_pipeline_write(&process, AUDIO_SPEED_1_0X, 100U, output,
                                  16U, false) == 16U);
   assert(output[0] > 0 && output[0] < 500);
   assert(output[1] > 0 && output[1] < 500);

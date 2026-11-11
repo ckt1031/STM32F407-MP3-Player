@@ -1,4 +1,4 @@
-#include "audio/audio_dsp.h"
+#include "audio/audio_filter.h"
 #include <assert.h>
 #include <math.h>
 #include <stdint.h>
@@ -9,9 +9,9 @@
 
 static float dsp_rms(audio_filter_t filter, audio_eq_t equalizer,
                      float frequency) {
-  audio_dsp_t dsp;
-  audio_dsp_reset(&dsp);
-  audio_dsp_configure(&dsp, TEST_RATE, filter, equalizer);
+  audio_filter_bank_t dsp;
+  audio_filter_bank_reset(&dsp);
+  audio_filter_bank_configure(&dsp, TEST_RATE, filter, equalizer);
   int16_t samples[254];
   float squared = 0.0f;
   size_t measured = 0U;
@@ -24,7 +24,7 @@ static float dsp_rms(audio_filter_t filter, audio_eq_t equalizer,
       samples[2U * i] = value;
       samples[2U * i + 1U] = value;
     }
-    audio_dsp_process(&dsp, samples, 127U);
+    audio_filter_bank_process(&dsp, samples, 127U);
     if (frame >= TEST_RATE / 2U) {
       for (size_t i = 0U; i < 127U; ++i) {
         float value = samples[2U * i];
@@ -47,11 +47,11 @@ static void check_filter(audio_filter_t filter, float passed_hz,
 }
 
 int main(void) {
-  audio_dsp_t dsp;
-  audio_dsp_reset(&dsp);
+  audio_filter_bank_t dsp;
+  audio_filter_bank_reset(&dsp);
   int16_t bypass[] = {-32768, 32767, -1000, 1000, 17, -23};
   static const int16_t expected[] = {-32768, 32767, -1000, 1000, 17, -23};
-  audio_dsp_process(&dsp, bypass, 3U);
+  audio_filter_bank_process(&dsp, bypass, 3U);
   for (size_t i = 0U; i < sizeof(bypass) / sizeof(bypass[0]); ++i) {
     assert(bypass[i] == expected[i]);
   }
@@ -84,35 +84,35 @@ int main(void) {
     continuous[i] = (int16_t)((int32_t)(i * 7919U) % 20001 - 10000);
   }
   memcpy(split, continuous, sizeof(split));
-  audio_dsp_t whole_dsp;
-  audio_dsp_reset(&whole_dsp);
-  audio_dsp_configure(&whole_dsp, TEST_RATE, AUDIO_FILTER_LOW_PASS, bass);
-  audio_dsp_t split_dsp;
-  audio_dsp_reset(&split_dsp);
-  audio_dsp_configure(&split_dsp, TEST_RATE, AUDIO_FILTER_LOW_PASS, bass);
-  audio_dsp_process(&whole_dsp, continuous, 127U);
-  audio_dsp_process(&split_dsp, split, 50U);
-  audio_dsp_process(&split_dsp, split + 100U, 77U);
+  audio_filter_bank_t whole_dsp;
+  audio_filter_bank_reset(&whole_dsp);
+  audio_filter_bank_configure(&whole_dsp, TEST_RATE, AUDIO_FILTER_LOW_PASS, bass);
+  audio_filter_bank_t split_dsp;
+  audio_filter_bank_reset(&split_dsp);
+  audio_filter_bank_configure(&split_dsp, TEST_RATE, AUDIO_FILTER_LOW_PASS, bass);
+  audio_filter_bank_process(&whole_dsp, continuous, 127U);
+  audio_filter_bank_process(&split_dsp, split, 50U);
+  audio_filter_bank_process(&split_dsp, split + 100U, 77U);
   assert(memcmp(continuous, split, sizeof(continuous)) == 0);
 
   const audio_eq_t full_boost = {.bass = 12, .mid = 12, .treble = 12};
   int16_t full_scale[2048];
-  audio_dsp_reset(&dsp);
-  audio_dsp_configure(&dsp, TEST_RATE, AUDIO_FILTER_BYPASS, full_boost);
+  audio_filter_bank_reset(&dsp);
+  audio_filter_bank_configure(&dsp, TEST_RATE, AUDIO_FILTER_BYPASS, full_boost);
   for (size_t i = 0U; i < 2048U; ++i) {
     full_scale[i] = INT16_MAX;
   }
   /* Exercise the positive and negative float-to-int16 saturation paths under
    * UBSan after the low shelf reaches steady state. */
-  audio_dsp_process(&dsp, full_scale, 1024U);
+  audio_filter_bank_process(&dsp, full_scale, 1024U);
   assert(full_scale[2047] == INT16_MAX);
-  audio_dsp_reset(&dsp);
-  audio_dsp_configure(&dsp, TEST_RATE, AUDIO_FILTER_BYPASS,
+  audio_filter_bank_reset(&dsp);
+  audio_filter_bank_configure(&dsp, TEST_RATE, AUDIO_FILTER_BYPASS,
                       (audio_eq_t){.bass = 12, .mid = 12, .treble = 12});
   for (size_t i = 0U; i < 2048U; ++i) {
     full_scale[i] = INT16_MIN;
   }
-  audio_dsp_process(&dsp, full_scale, 1024U);
+  audio_filter_bank_process(&dsp, full_scale, 1024U);
   assert(full_scale[2047] == INT16_MIN);
   puts("Audio DSP: bypass, filters, EQ and clipping checks passed");
 }

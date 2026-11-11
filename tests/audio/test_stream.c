@@ -236,7 +236,7 @@ static void check_stream_at(const char *path, uint8_t gain,
   assert(storage_music_open(strrchr(path, '/') + 1));
   memset(&decoder, 0, sizeof(decoder));
   mp3dec_init(&decoder);
-  audio_postprocess_reset(&postprocess);
+  audio_pcm_pipeline_reset(&postprocess);
   input_size = decoded_frames = 0U;
   decoded_channels = 0U;
   sample_rate = 0U;
