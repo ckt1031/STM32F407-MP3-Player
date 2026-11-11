@@ -1,8 +1,6 @@
 #include "ble/ble_uart.h"
 
 #include "cmsis_os2.h"
-#include "FreeRTOS.h"
-#include "stream_buffer.h"
 #include "stm32f4xx_hal.h"
 
 #include <stdio.h>
@@ -20,7 +18,6 @@
 #define BLE_UART_TIMEOUT_MS 1000U
 /* Bit 0 flags a UART failure; remaining bits carry the HAL error code. */
 #define BLE_UART_ERROR_FLAG 1U
-#define BLE_UART_RX_FLAG 2U
 #define BLE_UART_HAL_ERROR_SHIFT 8U
 #define BLE_UART_ERROR_MASK                                                    \
   (BLE_UART_ERROR_FLAG | (0xFFU << BLE_UART_HAL_ERROR_SHIFT))
@@ -29,7 +26,7 @@
 
 extern UART_HandleTypeDef huart2;
 
-static StreamBufferHandle_t rx_stream;
+static osMessageQueueId_t rx_queue;
 static osThreadId_t link_thread;
 /* DMA1 writes here continuously; keep the buffer in main SRAM. */
 static uint8_t rx_dma[BLE_UART_DMA_SIZE];
@@ -39,28 +36,12 @@ static uint16_t dma_position;
 /* Publish a UART failure without blocking the HAL callback. */
 static void ble_uart_error(uint32_t error) {
   (void)osThreadFlagsSet(
-      link_thread, BLE_UART_RX_FLAG | BLE_UART_ERROR_FLAG |
-                       (error << BLE_UART_HAL_ERROR_SHIFT));
+      link_thread, BLE_UART_ERROR_FLAG | (error << BLE_UART_HAL_ERROR_SHIFT));
 }
 
-/* Copy received bytes before DMA can reuse them. There is one ISR producer
- * and one link-task consumer; both UART and DMA IRQs have the same priority. */
-static void ble_uart_queue_dma(uint16_t begin, uint16_t length) {
-  BaseType_t woken = pdFALSE;
-  size_t sent = xStreamBufferSendFromISR(rx_stream, &rx_dma[begin], length,
-                                         &woken);
-  if (sent != length) {
-    ble_uart_error(HAL_UART_ERROR_NONE);
-  }
-  if (sent != 0U) {
-    (void)osThreadFlagsSet(link_thread, BLE_UART_RX_FLAG);
-  }
-  portYIELD_FROM_ISR(woken);
-}
-
-/* HAL reports an IDLE line boundary and the circular DMA half/transfer
- * events. The event size is measured from the start of the DMA buffer, so
- * track its position instead and copy only bytes not seen by a prior event. */
+/* UART IDLE and DMA half/full interrupts report receive progress. Both IRQs
+ * have the same priority, so only one callback updates dma_position at a time.
+ * Read the current DMA position to avoid copying the same bytes twice. */
 void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *uart, uint16_t size) {
   (void)size;
   if (uart != &huart2) {
@@ -74,20 +55,22 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *uart, uint16_t size) {
   }
 
   uint16_t remaining = (uint16_t)__HAL_DMA_GET_COUNTER(uart->hdmarx);
-  uint16_t position =
-      remaining == 0U ? 0U : (uint16_t)(BLE_UART_DMA_SIZE - remaining);
-  if (position == dma_position) {
-    return;
+  uint16_t position = (uint16_t)(BLE_UART_DMA_SIZE - remaining);
+  if (position == BLE_UART_DMA_SIZE) {
+    position = 0U;
   }
 
-  uint16_t contiguous =
-      position > dma_position ? (uint16_t)(position - dma_position)
-                              : (uint16_t)(BLE_UART_DMA_SIZE - dma_position);
-  ble_uart_queue_dma(dma_position, contiguous);
-  if (position != 0U && position < dma_position) {
-    ble_uart_queue_dma(0U, position);
+  /* Copy each new byte into the queue before DMA can overwrite it. */
+  while (dma_position != position) {
+    if (osMessageQueuePut(rx_queue, &rx_dma[dma_position], 0U, 0U) != osOK) {
+      ble_uart_error(HAL_UART_ERROR_NONE);
+      return;
+    }
+    dma_position++;
+    if (dma_position == BLE_UART_DMA_SIZE) {
+      dma_position = 0U;
+    }
   }
-  dma_position = position;
 }
 
 /* HAL reports overrun, framing, noise, parity, and DMA failures here. */
@@ -103,8 +86,8 @@ void HAL_UART_ErrorCallback(UART_HandleTypeDef *uart) {
  * ring so the link task can drain one maximum-size BLE_WRITE burst. */
 bool ble_uart_start(void) {
   link_thread = osThreadGetId();
-  rx_stream = xStreamBufferCreate(BLE_UART_DMA_SIZE, 1U);
-  if (rx_stream == NULL) {
+  rx_queue = osMessageQueueNew(BLE_UART_DMA_SIZE, sizeof(uint8_t), NULL);
+  if (rx_queue == NULL) {
     printf("BLE: cannot allocate UART receive buffer\r\n");
     return false;
   }
@@ -115,8 +98,8 @@ bool ble_uart_start(void) {
   if (HAL_UARTEx_ReceiveToIdle_DMA(&huart2, rx_dma,
                                    (uint16_t)sizeof(rx_dma)) != HAL_OK) {
     printf("BLE: cannot start UART receiver\r\n");
-    vStreamBufferDelete(rx_stream);
-    rx_stream = NULL;
+    (void)osMessageQueueDelete(rx_queue);
+    rx_queue = NULL;
     return false;
   }
   return true;
@@ -126,8 +109,8 @@ bool ble_uart_start(void) {
  * read through this module after this returns. */
 void ble_uart_stop(void) {
   (void)HAL_UART_AbortReceive(&huart2);
-  vStreamBufferDelete(rx_stream);
-  rx_stream = NULL;
+  (void)osMessageQueueDelete(rx_queue);
+  rx_queue = NULL;
   dma_position = 0U;
 }
 
@@ -136,11 +119,11 @@ void ble_uart_stop(void) {
  * cleared. The next bytes can begin in the middle of an ESP32 line. */
 bool ble_uart_restart_receive(void) {
   if (HAL_UART_AbortReceive(&huart2) != HAL_OK ||
-      xStreamBufferReset(rx_stream) != pdPASS) {
+      osMessageQueueReset(rx_queue) != osOK) {
     return false;
   }
   dma_position = 0U;
-  (void)osThreadFlagsClear(BLE_UART_ERROR_MASK | BLE_UART_RX_FLAG);
+  (void)osThreadFlagsClear(BLE_UART_ERROR_MASK);
   __HAL_UART_CLEAR_OREFLAG(&huart2);
   return HAL_UARTEx_ReceiveToIdle_DMA(&huart2, rx_dma,
                                       (uint16_t)sizeof(rx_dma)) == HAL_OK;
@@ -148,22 +131,7 @@ bool ble_uart_restart_receive(void) {
 
 /* timeout_ticks is an RTOS tick count. */
 bool ble_uart_read_byte(uint8_t *byte, uint32_t timeout_ticks) {
-  /* Do not block in the stream buffer: it uses the notification that also
-   * carries UART error flags. Clear a stale wakeup, then recheck for data
-   * before waiting so an ISR cannot be missed. */
-  if (xStreamBufferReceive(rx_stream, byte, 1U, 0U) == 1U) {
-    return true;
-  }
-  (void)osThreadFlagsWait(BLE_UART_RX_FLAG, osFlagsWaitAny, 0U);
-  if (xStreamBufferReceive(rx_stream, byte, 1U, 0U) == 1U) {
-    return true;
-  }
-  if (!ble_uart_receive_ok() ||
-      (osThreadFlagsWait(BLE_UART_RX_FLAG, osFlagsWaitAny, timeout_ticks) &
-       osFlagsError) != 0U) {
-    return false;
-  }
-  return xStreamBufferReceive(rx_stream, byte, 1U, 0U) == 1U;
+  return osMessageQueueGet(rx_queue, byte, NULL, timeout_ticks) == osOK;
 }
 
 /* Blocking, link-task-only line transmit.
