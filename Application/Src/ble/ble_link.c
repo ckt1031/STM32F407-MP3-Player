@@ -134,7 +134,7 @@ static bool ble_read_line(uint32_t timeout_ticks) {
 /* Wait for a command reply while dispatching unsolicited events.
  *
  * expected is compared exactly unless prefix is true. Most ERROR and
- * peer-reset lines abort normal waits; PONG/SYNC synchronization and the notify
+ * peer-reset lines abort normal waits; PONG synchronization and the notify
  * disconnect race are explicit exceptions. The PONG barrier drains replies
  * left by an interrupted command before setup is retried. */
 static bool ble_wait_for(const char *expected, uint32_t timeout_ms,
@@ -156,10 +156,9 @@ static bool ble_wait_for(const char *expected, uint32_t timeout_ms,
       return true;
     }
 
-    /* PONG and SYNC are barriers that drain replies from interrupted
+    /* PONG is a barrier that drains replies from interrupted
      * commands before later commands reuse the same acknowledgement text. */
-    bool synchronizing = strcmp(expected, "PONG") == 0 ||
-                         strcmp(expected, "OK SYNC") == 0;
+    bool synchronizing = strcmp(expected, "PONG") == 0;
     if (ble_peer_reset(line)) {
       if (synchronizing)
         continue;
@@ -197,8 +196,8 @@ static bool ble_command(const char *command, const char *reply) {
 }
 
 /* An overrun loses bytes and can corrupt both an event and the reply to an
- * in-flight command. SYNC starts its reply with a newline and ends after all
- * prior commands, giving the parser and request/reply stream a fresh boundary. */
+ * in-flight command. A newline ends any partial command at the peer; PING's
+ * PONG follows earlier replies and events, all of which end in a newline. */
 static bool ble_recover_receive(void) {
   uint32_t error = 0;
   (void)ble_uart_error_get(&error);
@@ -209,8 +208,8 @@ static bool ble_recover_receive(void) {
   }
   line_length = 0;
   discard_line = false;
-  if (!ble_uart_write_line("\nSYNC") ||
-      !ble_wait_for("OK SYNC", REPLY_TIMEOUT_MS, false)) {
+  if (!ble_uart_write_line("\nPING") ||
+      !ble_wait_for("PONG", REPLY_TIMEOUT_MS, false)) {
     return false;
   }
   ble_event_resync();

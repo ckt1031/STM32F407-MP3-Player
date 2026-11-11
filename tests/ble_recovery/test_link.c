@@ -26,7 +26,7 @@ bool ble_uart_restart_receive(void) {
   return restart_ok;
 }
 bool ble_uart_write_line(const char *text) {
-  assert(strcmp(text, "\nSYNC") == 0);
+  assert(strcmp(text, "\nPING") == 0);
   return write_ok;
 }
 bool ble_uart_read_byte(uint8_t *byte, uint32_t timeout) {
@@ -44,14 +44,14 @@ void ble_event_handle(const char *value) {
 
 int main(void) {
   /* Lost bytes, a stale error, and an intact event precede the framing
-   * newline. SYNC must drain them before normal commands can resume. */
+   * newline. PING must drain them before normal commands can resume. */
   incoming = "damaged tail\r\nERROR UNKNOWN_COMMAND\r\nOK BLE_CHAR_SET\r\n"
-             "BLE_WRITE intact\r\n\r\nOK SYNC\r\n";
+             "BLE_WRITE intact\r\nPONG\r\n";
   line_length = 9;
   discard_line = true;
   assert(ble_recover_receive());
   assert(resync_count == 1 && event_count == 1 && line_length == 0);
-  assert(receive_ok && strcmp(line, "OK SYNC") == 0);
+  assert(receive_ok && strcmp(line, "PONG") == 0);
   assert(!ble_wait_for("OK BLE_CHAR_SET", 10U, false));
 
   restart_ok = false;
