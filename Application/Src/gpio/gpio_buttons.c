@@ -33,12 +33,17 @@ void gpio_buttons_edge(uint16_t pin) {
 
 void gpio_buttons_run(void *argument) {
   osThreadId_t target = argument;
-  /* Per-button candidate timing and bitmasks are owned by the Input task.
-   * sampled_pressed is the last observed level; pressed is the last accepted
-   * state. active includes buttons still debouncing or held down. */
-  uint32_t stable_since[BUTTON_COUNT] = {0};
-  uint32_t sampled_pressed = 0U;
-  uint32_t pressed = 0U;
+  /* All of this state belongs to the Input task. Each bit is a GPIO pin:
+   * sampled_down is the latest reading, debounced_down is the accepted state,
+   * and active selects buttons that still need sampling. last_change_at[i]
+   * records when button i last changed level or raised a falling edge.
+   *
+   * Example: a Play falling edge wakes the task. Once Play has stayed low for
+   * 30 ms, its press flag is sent. Sampling continues until it stays high for
+   * 30 ms, so the next press can be reported. */
+  uint32_t last_change_at[BUTTON_COUNT] = {0};
+  uint32_t sampled_down = 0U;
+  uint32_t debounced_down = 0U;
   uint32_t active = GPIO_BUTTONS_FLAGS;
   uint32_t speed_pressed_at = 0U;
   bool speed_hold_armed = false;
@@ -53,22 +58,22 @@ void gpio_buttons_run(void *argument) {
 
   /* A button held at startup must be released before its first press event. */
   for (size_t i = 0; i < BUTTON_COUNT; ++i) {
-    stable_since[i] = now;
+    last_change_at[i] = now;
     if (HAL_GPIO_ReadPin(GPIOE, button_pins[i]) == GPIO_PIN_RESET) {
-      sampled_pressed |= button_pins[i];
-      pressed |= button_pins[i];
+      sampled_down |= button_pins[i];
+      debounced_down |= button_pins[i];
     }
   }
 
   for (;;) {
     /* Falling EXTI wakes an idle task. A held or changing button needs
      * periodic samples because release (rising) does not interrupt. */
-    uint32_t flags = osThreadFlagsWait(GPIO_BUTTONS_FLAGS, osFlagsWaitAny,
-                                       active != 0U ? sample_ticks : osWaitForever);
-    if ((flags & osFlagsError) != 0U) {
-      flags = 0U;
+    uint32_t edge_flags = osThreadFlagsWait(GPIO_BUTTONS_FLAGS, osFlagsWaitAny,
+                                           active != 0U ? sample_ticks : osWaitForever);
+    if ((edge_flags & osFlagsError) != 0U) {
+      edge_flags = 0U;
     }
-    active |= flags;
+    active |= edge_flags;
     now = osKernelGetTickCount();
     uint32_t presses = 0U;
     for (size_t i = 0; i < BUTTON_COUNT; ++i) {
@@ -77,22 +82,22 @@ void gpio_buttons_run(void *argument) {
         continue;
       }
       bool down = HAL_GPIO_ReadPin(GPIOE, pin) == GPIO_PIN_RESET;
-      bool was_down = (sampled_pressed & pin) != 0U;
+      bool was_down = (sampled_down & pin) != 0U;
       /* A falling edge restarts the interval even if a brief high level was
        * missed between samples. Rising edges are observed by sampling. */
-      if (down != was_down || (flags & pin) != 0U) {
-        stable_since[i] = now;
+      if (down != was_down || (edge_flags & pin) != 0U) {
+        last_change_at[i] = now;
         if (down) {
-          sampled_pressed |= pin;
+          sampled_down |= pin;
         } else {
-          sampled_pressed &= ~(uint32_t)pin;
+          sampled_down &= ~(uint32_t)pin;
         }
       /* Unsigned subtraction also handles a wrapping RTOS tick counter. */
-      } else if (now - stable_since[i] >= debounce_ticks) {
+      } else if (now - last_change_at[i] >= debounce_ticks) {
         if (down) {
           /* Report a press only on the transition from accepted release. */
-          if ((pressed & pin) == 0U) {
-            pressed |= pin;
+          if ((debounced_down & pin) == 0U) {
+            debounced_down |= pin;
             presses |= pin;
             if (pin == GPIO_BUTTON_SPEED) {
               speed_pressed_at = now;
@@ -101,7 +106,7 @@ void gpio_buttons_run(void *argument) {
           }
         } else {
           /* A stable release rearms the button and ends its sampling. */
-          pressed &= ~(uint32_t)pin;
+          debounced_down &= ~(uint32_t)pin;
           active &= ~(uint32_t)pin;
           if (pin == GPIO_BUTTON_SPEED) {
             speed_hold_armed = false;
@@ -109,7 +114,9 @@ void gpio_buttons_run(void *argument) {
         }
       }
     }
-    if (speed_hold_armed && (sampled_pressed & GPIO_BUTTON_SPEED) != 0U &&
+    /* Speed sends its normal press first, then one hold flag after 2 seconds.
+     * A sampled release pauses the hold check; a debounced release cancels it. */
+    if (speed_hold_armed && (sampled_down & GPIO_BUTTON_SPEED) != 0U &&
         now - speed_pressed_at >= hold_ticks) {
       presses |= GPIO_BUTTON_SPEED_HOLD;
       speed_hold_armed = false;

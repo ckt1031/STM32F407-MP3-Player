@@ -13,9 +13,18 @@
 #define GPIO_BUTTONS_FLAGS \
   (GPIO_BUTTON_PLAY | GPIO_BUTTON_SPEED | GPIO_BUTTON_PREV | GPIO_BUTTON_NEXT)
 
-/* Input task sends stable press and Speed hold flags to the target task.
- * Flags coalesce if the receiving task has not consumed a previous press. */
+/* Run as the Input task, passing the receiving task's osThreadId_t as argument.
+ * Buttons are active low. A press is reported after 30 ms of debounce; release
+ * is not reported, but must be stable for 30 ms before another press. A button
+ * held at startup must first be released. Speed also sends SPEED_HOLD once,
+ * 2 seconds after its debounced press. Flags coalesce until consumed.
+ *
+ * For example, the receiver can test a returned thread flag mask with:
+ *   if ((flags & GPIO_BUTTON_PLAY) != 0U) { handle_play(); }
+ *   if ((flags & GPIO_BUTTON_SPEED_HOLD) != 0U) { handle_speed_hold(); }
+ * The normal GPIO_BUTTON_SPEED press is sent before the hold event. */
 void gpio_buttons_run(void *argument);
+/* Publish the Input task handle so falling-edge interrupts can wake it. */
 void gpio_buttons_set_task(osThreadId_t task);
 /* Called by the shared EXTI callback in interrupt context. */
 void gpio_buttons_edge(uint16_t pin);
