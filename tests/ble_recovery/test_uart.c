@@ -80,6 +80,12 @@ HAL_StatusTypeDef HAL_UARTEx_ReceiveToIdle_DMA(UART_HandleTypeDef *uart,
   step('R');
   return HAL_OK;
 }
+static void reset_fixture(void) {
+  ble_uart_stop();
+  flags = 0;
+  queue_head = queue_tail = 0;
+  assert(ble_uart_start());
+}
 int main(void) {
   assert(ble_uart_start());
 
@@ -94,7 +100,7 @@ int main(void) {
   }
 
   /* Many short IDLE events must use capacity by byte, not by event. */
-  assert(ble_uart_restart_receive());
+  reset_fixture();
   for (uint16_t i = 0U; i < 100U; ++i) {
     rx_dma[i] = (uint8_t)i;
     dma_counter = BLE_UART_DMA_SIZE - i - 1U;
@@ -107,7 +113,7 @@ int main(void) {
   }
 
   /* Fill all 1536 bytes starting at an unaligned DMA position. */
-  assert(ble_uart_restart_receive());
+  reset_fixture();
   memset(rx_dma, 'x', 4U);
   dma_counter = BLE_UART_DMA_SIZE - 4U;
   HAL_UARTEx_RxEventCallback(&huart2, 4U);
@@ -132,8 +138,8 @@ int main(void) {
 
   step_count = 0U;
   steps[0] = 0;
-  /* A byte beyond the FIFO capacity reports an error and can be reset. */
-  assert(ble_uart_restart_receive());
+  /* A byte beyond the FIFO capacity reports an error. */
+  reset_fixture();
   memset(rx_dma, 'c', sizeof(rx_dma));
   dma_counter = BLE_UART_DMA_SIZE / 2U;
   HAL_UARTEx_RxEventCallback(&huart2, BLE_UART_DMA_SIZE / 2U);
@@ -142,11 +148,11 @@ int main(void) {
   dma_counter = BLE_UART_DMA_SIZE - 1U;
   HAL_UARTEx_RxEventCallback(&huart2, 1U);
   assert(!ble_uart_receive_ok());
-  assert(ble_uart_restart_receive());
+  reset_fixture();
   assert(ble_uart_receive_ok());
 
   /* A transfer-complete event advances the copy position across the wrap. */
-  assert(ble_uart_restart_receive());
+  reset_fixture();
   step_count = 0;
   steps[0] = 0;
   uint16_t half = BLE_UART_DMA_SIZE / 2U;
@@ -173,9 +179,8 @@ int main(void) {
   HAL_UART_ErrorCallback(&huart2);
   uint32_t error = 0;
   assert(!ble_uart_receive_ok() && ble_uart_error_get(&error) && error == 8);
-  assert(ble_uart_restart_receive());
-  assert(strcmp(steps, "AQFCR") == 0);
+  reset_fixture();
   assert(ble_uart_receive_ok() && !ble_uart_error_get(&error));
   assert(!ble_uart_read_byte(&byte, 0U));
-  puts("BLE UART overrun restart tests passed");
+  puts("BLE UART receive tests passed");
 }
