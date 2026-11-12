@@ -18,6 +18,7 @@ static atomic_bool dma_error;
 static bool started;
 static bool output_paused;
 static bool stop_failed;
+static bool speaker_enabled = true;
 
 _Static_assert(ATOMIC_BOOL_LOCK_FREE == 2,
                "DMA callback flags must be lock-free");
@@ -50,7 +51,8 @@ bool audio_output_start(int16_t samples[2][AUDIO_OUTPUT_HALF_SAMPLES],
     (void)audio_output_stop();
     return false;
   }
-  HAL_GPIO_WritePin(AMP_SD_MODE_GPIO_Port, AMP_SD_MODE_Pin, GPIO_PIN_SET);
+  HAL_GPIO_WritePin(AMP_SD_MODE_GPIO_Port, AMP_SD_MODE_Pin,
+                    speaker_enabled ? GPIO_PIN_SET : GPIO_PIN_RESET);
   if (atomic_load(&dma_error)) {
     HAL_GPIO_WritePin(AMP_SD_MODE_GPIO_Port, AMP_SD_MODE_Pin, GPIO_PIN_RESET);
     return false;
@@ -77,7 +79,8 @@ bool audio_output_pause(bool paused) {
   HAL_StatusTypeDef result =
       paused ? HAL_I2S_DMAPause(&hi2s2) : HAL_I2S_DMAResume(&hi2s2);
   HAL_GPIO_WritePin(AMP_SD_MODE_GPIO_Port, AMP_SD_MODE_Pin,
-                    !paused && result == HAL_OK && !atomic_load(&dma_error)
+                    !paused && speaker_enabled && result == HAL_OK &&
+                            !atomic_load(&dma_error)
                         ? GPIO_PIN_SET
                         : GPIO_PIN_RESET);
   if (atomic_load(&dma_error)) {
@@ -85,6 +88,18 @@ bool audio_output_pause(bool paused) {
   }
   output_paused = paused;
   return result == HAL_OK;
+}
+
+void audio_output_set_speaker_enabled(bool enabled) {
+  speaker_enabled = enabled;
+  HAL_GPIO_WritePin(AMP_SD_MODE_GPIO_Port, AMP_SD_MODE_Pin,
+                    enabled && started && !output_paused &&
+                            !atomic_load(&dma_error)
+                        ? GPIO_PIN_SET
+                        : GPIO_PIN_RESET);
+  if (atomic_load(&dma_error)) {
+    HAL_GPIO_WritePin(AMP_SD_MODE_GPIO_Port, AMP_SD_MODE_Pin, GPIO_PIN_RESET);
+  }
 }
 
 osStatus_t audio_output_wait(uint8_t *half, uint32_t timeout) {

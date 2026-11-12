@@ -115,6 +115,7 @@ bool audio_output_pause(bool paused) {
   (void)paused;
   return true;
 }
+void audio_output_set_speaker_enabled(bool enabled) { (void)enabled; }
 bool audio_output_refill(uint8_t half, const int16_t *samples,
                          audio_output_refill_status_t *status) {
   (void)status;
@@ -364,6 +365,15 @@ int main(void) {
     assert(audio_stop());
   assert(!audio_stop());
   queue_count = 0U;
+  assert(audio_get_speaker_enabled());
+  assert(audio_set_speaker_enabled(false));
+  assert(!audio_get_speaker_enabled());
+  assert(osMessageQueueGet(commands, &command, NULL, 0) == osOK);
+  assert(command.type == AUDIO_COMMAND_SPEAKER && !command.speaker_enabled);
+  assert(audio_set_speaker_enabled(true));
+  assert(audio_get_speaker_enabled());
+  assert(osMessageQueueGet(commands, &command, NULL, 0) == osOK);
+  assert(command.type == AUDIO_COMMAND_SPEAKER && command.speaker_enabled);
 
   check_stream("music/mono.mp3", 100U);
   check_stream("music/mono.mp3", 37U);

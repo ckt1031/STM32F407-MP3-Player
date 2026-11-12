@@ -53,6 +53,10 @@ bool audio_stop(void);
 /* Linear PCM amplitude, 0..100 percent; applies to newly prepared audio. */
 void audio_set_volume(uint8_t volume);
 uint8_t audio_get_volume(void);
+/* Enable or mute the MAX98357A through SD_MODE. The PCM5102A headphone stream
+ * remains active. Returns false if the command queue is full. */
+bool audio_set_speaker_enabled(bool enabled);
+bool audio_get_speaker_enabled(void);
 /* Playback speed applies to newly prepared audio and remains selected between
  * tracks. Linear interpolation changes pitch as well as duration. */
 void audio_set_speed(audio_speed_t speed);

@@ -62,6 +62,12 @@ after release and moves on the next touch; resetting clears it.
 
 The back arrow returns to the home screen.
 
+## Hardware test
+
+Open **Hardware Test** to view button and encoder input. The **MAX speaker**
+switch controls the MAX98357A through `SD_MODE`: off drives PD12 low and mutes
+the speaker while the PCM5102A headphone output continues.
+
 ## Control modes
 
 Hold the physical **Speed** button for two seconds on the home screen to switch

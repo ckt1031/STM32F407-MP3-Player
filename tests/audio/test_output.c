@@ -121,10 +121,14 @@ int main(void) {
   dma.remaining = 10U;
   assert(!audio_output_refill(
       0U, next_half, &refill_status)); /* Too near the next boundary. */
+  audio_output_set_speaker_enabled(false);
+  assert(amplifier == GPIO_PIN_RESET);
   assert(audio_output_pause(true) && amplifier == GPIO_PIN_RESET);
   assert(audio_output_refill(
       0U, next_half, &refill_status)); /* Paused counter cannot advance. */
-  assert(audio_output_pause(false) && amplifier == GPIO_PIN_SET);
+  assert(audio_output_pause(false) && amplifier == GPIO_PIN_RESET);
+  audio_output_set_speaker_enabled(true);
+  assert(amplifier == GPIO_PIN_SET);
   HAL_I2S_TxHalfCpltCallback(&hi2s2);
   HAL_I2S_TxCpltCallback(&hi2s2);
   assert(!audio_output_refill(0U, next_half,
@@ -135,10 +139,13 @@ int main(void) {
   assert(audio_output_stop() && count == 0U);
   HAL_I2S_TxCpltCallback(&hi2s2);
   assert(count == 0U);
+  audio_output_set_speaker_enabled(false);
   assert(audio_output_start(pcm, expected_sample_rate));
+  assert(amplifier == GPIO_PIN_RESET);
   HAL_I2S_ErrorCallback(&hi2s2);
   assert(audio_output_wait(&half, 0U) == osOK && half == AUDIO_OUTPUT_ERROR);
   assert(audio_output_stop());
+  audio_output_set_speaker_enabled(true);
   expected_sample_rate = 44100U;
   assert(audio_output_start(pcm, expected_sample_rate));
   assert(audio_output_stop());

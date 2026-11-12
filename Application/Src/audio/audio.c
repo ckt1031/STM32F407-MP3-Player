@@ -44,6 +44,7 @@ static uint32_t decode_ticks;
 
 static atomic_int state = AUDIO_STOPPED;
 static atomic_uint volume = AUDIO_DEFAULT_VOLUME;
+static atomic_bool speaker_enabled = true;
 static atomic_int speed = AUDIO_SPEED_1_0X;
 static atomic_int filter = AUDIO_FILTER_BYPASS;
 static atomic_uint equalizer = AUDIO_EQ_STORAGE_BIAS |
@@ -56,10 +57,12 @@ typedef enum {
   AUDIO_COMMAND_TOGGLE,
   AUDIO_COMMAND_STOP,
   AUDIO_COMMAND_RESUME,
-  AUDIO_COMMAND_PAUSE
+  AUDIO_COMMAND_PAUSE,
+  AUDIO_COMMAND_SPEAKER
 } audio_command_type_t;
 typedef struct {
   audio_command_type_t type;
+  bool speaker_enabled;
   char filename[STORAGE_NAME_SIZE];
 } audio_command_t;
 
@@ -77,6 +80,22 @@ uint8_t audio_get_volume(void) { return (uint8_t)atomic_load(&volume); }
 
 void audio_set_volume(uint8_t value) {
   atomic_store(&volume, value <= 100U ? value : 100U);
+}
+
+bool audio_set_speaker_enabled(bool enabled) {
+  const audio_command_t command = {
+      .type = AUDIO_COMMAND_SPEAKER,
+      .speaker_enabled = enabled,
+  };
+  if (osMessageQueuePut(commands, &command, 0U, 0U) != osOK) {
+    return false;
+  }
+  atomic_store(&speaker_enabled, enabled);
+  return true;
+}
+
+bool audio_get_speaker_enabled(void) {
+  return atomic_load(&speaker_enabled);
 }
 
 audio_speed_t audio_get_speed(void) {
@@ -344,6 +363,8 @@ void audio_run(void) {
         }
       } else if (command.type == AUDIO_COMMAND_STOP) {
         audio_finish(AUDIO_STOPPED);
+      } else if (command.type == AUDIO_COMMAND_SPEAKER) {
+        audio_output_set_speaker_enabled(command.speaker_enabled);
       } else if (active &&
                  (command.type == AUDIO_COMMAND_TOGGLE ||
                   (command.type == AUDIO_COMMAND_PAUSE &&

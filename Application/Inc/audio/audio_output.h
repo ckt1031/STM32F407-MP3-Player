@@ -23,6 +23,9 @@ bool audio_output_start(int16_t samples[2][AUDIO_OUTPUT_HALF_SAMPLES],
                         uint32_t sample_rate);
 bool audio_output_stop(void);
 bool audio_output_pause(bool paused);
+/* Controls the MAX98357A without stopping the shared I2S stream. The setting
+ * persists across pause, stop, and restart. Call from the Audio task. */
+void audio_output_set_speaker_enabled(bool enabled);
 osStatus_t audio_output_wait(uint8_t *half, uint32_t timeout);
 typedef struct {
   uint32_t remaining_samples;

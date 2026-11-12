@@ -1,6 +1,7 @@
 #include "gui/pages/gui_hardware_test.h"
 
 #include "app_util.h"
+#include "audio/audio.h"
 #include "gui/gui_page.h"
 #include "gpio/gpio_buttons.h"
 #include "gpio/gpio_rotatary_enc.h"
@@ -21,6 +22,7 @@ static lv_timer_t *button_timers[4];
 static lv_obj_t *encoder_status;
 static int32_t encoder_partial_counts;
 static int32_t encoder_value;
+static lv_obj_t *speaker_toggle;
 
 static void gui_hardware_test_encoder_update(int32_t delta) {
   int32_t value = gpio_rotatary_enc_adjust(
@@ -51,6 +53,18 @@ static void gui_hardware_test_clicked(lv_event_t *event) {
   lv_label_set_text(status, lv_label_get_text(label));
 
   printf("GUI test button pressed: %s\r\n", lv_label_get_text(label));
+}
+
+static void gui_hardware_test_speaker_changed(lv_event_t *event) {
+  lv_obj_t *toggle = lv_event_get_target(event);
+  bool enabled = lv_obj_has_state(toggle, LV_STATE_CHECKED);
+  if (!audio_set_speaker_enabled(enabled)) {
+    if (enabled) {
+      lv_obj_remove_state(toggle, LV_STATE_CHECKED);
+    } else {
+      lv_obj_add_state(toggle, LV_STATE_CHECKED);
+    }
+  }
 }
 
 void gui_hardware_test_handle_input(uint32_t flags, int32_t encoder_delta) {
@@ -128,4 +142,17 @@ void gui_hardware_test_create(lv_obj_t *screen, lv_obj_t *home) {
   lv_obj_center(right_label);
   lv_obj_add_event_cb(right, gui_hardware_test_clicked, LV_EVENT_CLICKED,
                       status);
+
+  lv_obj_t *speaker_name = lv_label_create(screen);
+  lv_label_set_text_static(speaker_name, "MAX speaker");
+  lv_obj_set_pos(speaker_name, 12, 280);
+
+  speaker_toggle = lv_switch_create(screen);
+  lv_obj_set_size(speaker_toggle, 44, 25);
+  lv_obj_set_pos(speaker_toggle, 174, 277);
+  if (audio_get_speaker_enabled()) {
+    lv_obj_add_state(speaker_toggle, LV_STATE_CHECKED);
+  }
+  lv_obj_add_event_cb(speaker_toggle, gui_hardware_test_speaker_changed,
+                      LV_EVENT_VALUE_CHANGED, NULL);
 }
