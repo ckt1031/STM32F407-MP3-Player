@@ -9,7 +9,7 @@
 
 /* Convert milliseconds to RTOS ticks, rounding up so a nonzero delay never
  * becomes zero ticks. */
-#define APP_MS_TO_TICKS(ms)                                                   \
+#define APP_MS_TO_TICKS(ms)                                                    \
   ((uint32_t)(((uint64_t)(ms) * osKernelGetTickFreq() + 999U) / 1000U))
 
 #endif

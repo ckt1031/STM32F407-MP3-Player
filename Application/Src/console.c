@@ -1,7 +1,7 @@
 #include "console.h"
 
-#include "app_util.h"
 #include "FreeRTOS.h"
+#include "app_util.h"
 #include "cmsis_os2.h"
 #include "queue.h"
 #include "semphr.h"

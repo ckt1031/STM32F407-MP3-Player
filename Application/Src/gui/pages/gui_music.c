@@ -455,15 +455,15 @@ void gui_music_ready(void) {
   scan_pending = false;
   if (navigation_pending) {
     navigation_pending = false;
-    if (navigation_previous && page == 0U && !result->error) {
+    if (navigation_previous && scan_page == 0U && !result->error) {
       scan_page = result->page;
     }
-    if (lv_screen_active() == player_screen) {
-      gui_music_navigation_ready(result);
-      gui_music_refresh_player();
-      return;
+    gui_music_navigation_ready(result);
+    gui_music_refresh_player();
+    if (lv_screen_active() == music_screen) {
+      gui_music_load();
     }
-    navigation_count = 0U;
+    return;
   }
   if (lv_screen_active() != music_screen) {
     return;
@@ -506,15 +506,18 @@ void gui_music_ready(void) {
 
 static void gui_music_player_back(lv_event_t *event) {
   (void)event;
-  /* Do not leave a hidden player running if its stop command was rejected. */
-  command_busy = !audio_stop();
-  if (command_busy) {
-    gui_music_player_update(NULL);
-    return;
-  }
-  navigation_count = 0U;
   returning_from_player = true;
   lv_screen_load(music_screen);
+}
+
+static void gui_music_player_stop(lv_event_t *event) {
+  (void)event;
+  command_busy = !audio_stop();
+  if (!command_busy) {
+    navigation_pending = false;
+    navigation_count = 0U;
+  }
+  gui_music_player_update(NULL);
 }
 
 static void gui_music_select(lv_event_t *event) {
@@ -526,6 +529,10 @@ static void gui_music_select(lv_event_t *event) {
   if (index == STORAGE_PAGE_SIZE) {
     return;
   }
+  audio_state_t state = audio_get_state();
+  bool current_track =
+      strcmp(selected_filename, storage_result()->names[index]) == 0 &&
+      (state == AUDIO_LOADING || state == AUDIO_PLAYING || state == AUDIO_PAUSED);
   navigation_error = false;
   selected_index = index;
   memcpy(selected_names, storage_result()->names, sizeof(selected_names));
@@ -539,7 +546,9 @@ static void gui_music_select(lv_event_t *event) {
   gui_music_set_volume(audio_get_volume());
   gui_music_update_speed();
   gui_music_update_filter();
-  command_busy = !audio_play(selected_filename);
+  if (!current_track) {
+    command_busy = !audio_play(selected_filename);
+  }
   gui_music_player_update(NULL);
   lv_screen_load(player_screen);
 }
@@ -595,6 +604,14 @@ static void gui_music_player_create(void) {
   lv_label_set_text(back_label, LV_SYMBOL_LEFT);
   lv_obj_center(back_label);
   lv_obj_add_event_cb(back, gui_music_player_back, LV_EVENT_CLICKED, NULL);
+
+  lv_obj_t *stop = lv_button_create(player_screen);
+  lv_obj_set_size(stop, 40, 40);
+  lv_obj_set_pos(stop, 192, 8);
+  lv_obj_t *stop_label = lv_label_create(stop);
+  lv_label_set_text_static(stop_label, LV_SYMBOL_STOP);
+  lv_obj_center(stop_label);
+  lv_obj_add_event_cb(stop, gui_music_player_stop, LV_EVENT_CLICKED, NULL);
 
   player_name = lv_label_create(player_screen);
   lv_obj_set_width(player_name, 210);
