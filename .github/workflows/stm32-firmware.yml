@@ -72,16 +72,16 @@ jobs:
             fetchcontent-${{ runner.os }}-${{ matrix.config }}-
 
       - name: Restore ccache
+        id: ccache
         uses: actions/cache/restore@v6
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: ccache-${{ runner.os }}-${{ matrix.config }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ccache-v3-${{ runner.os }}-${{ matrix.config }}
           restore-keys: |
+            ccache-v2-${{ runner.os }}-${{ matrix.config }}-
             ccache-${{ runner.os }}-${{ matrix.config }}-
-            ccache-${{ runner.os }}-
 
       - name: Install ARM GNU tooling
-        id: arm-tools
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
@@ -135,8 +135,8 @@ jobs:
         run: git diff --check
 
       - name: Save ccache
-        if: always() && steps.arm-tools.outcome == 'success'
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.ccache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: ccache-${{ runner.os }}-${{ matrix.config }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ccache-v3-${{ runner.os }}-${{ matrix.config }}
