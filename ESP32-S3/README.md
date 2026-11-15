@@ -1,8 +1,9 @@
 # ESP32-S3 UART and BLE module
 
 STM32 supplies BLE names, UUIDs, and values; ESP32-S3 owns UART, BLE, and the
-LED. The STM32 configures the profile in [GATT.md](../docs/GATT.md); player
-control and live player state are handled by the STM32.
+LED. The STM32 configures the profile in
+[ESP32 UART and BLE](<../docs/ESP32 UART and BLE.md>); player control and live
+player state are handled by the STM32.
 
 ## Install and build
 

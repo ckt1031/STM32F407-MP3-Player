@@ -133,7 +133,7 @@ and refill failures also print console diagnostics.
 - [STM32 configuration](docs/CONFIG.md)
 - [Music DSP equations and response plots](docs/DSP.md)
 - [ESP32-S3 firmware, commands, and flashing](ESP32-S3/README.md)
-- [BLE profile](docs/GATT.md)
+- [ESP32 UART and BLE](<docs/ESP32 UART and BLE.md>)
 - [PCB assembly](docs/PCB_ASSEMBLY.md)
 - [Project documentation index](docs/README.md)
 

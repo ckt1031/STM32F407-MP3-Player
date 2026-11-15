@@ -52,8 +52,8 @@ UTF-8 title (up to 64 bytes) and signals a connected BLE client to read it;
 an empty field clears the title. The BLE TUI displays the current title and
 updates it on notifications. The set still succeeds without a connected client,
 although the notification request then returns an error. This exercises the
-proposed [current-track profile](../../docs/GATT.md#current-track); it does not
-read titles from the STM32 player.
+[current-track profile](<../../docs/ESP32 UART and BLE.md#current-track>); it
+does not read titles from the STM32 player.
 UART uses 115200 baud, 8-N-1, no flow control, and five-second command timeouts.
 Each command must receive its matching reply; a failure stops setup. Reset the
 ESP32 before retrying.
