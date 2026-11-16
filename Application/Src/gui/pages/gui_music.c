@@ -521,14 +521,7 @@ static void gui_music_player_stop(lv_event_t *event) {
 }
 
 static void gui_music_select(lv_event_t *event) {
-  lv_obj_t *track = lv_event_get_target(event);
-  size_t index = 0U;
-  while (index < STORAGE_PAGE_SIZE && track_labels[index] != track) {
-    ++index;
-  }
-  if (index == STORAGE_PAGE_SIZE) {
-    return;
-  }
+  size_t index = (size_t)(uintptr_t)lv_event_get_user_data(event);
   audio_state_t state = audio_get_state();
   bool current_track =
       strcmp(selected_filename, storage_result()->names[index]) == 0 &&
@@ -553,17 +546,27 @@ static void gui_music_select(lv_event_t *event) {
   lv_screen_load(player_screen);
 }
 
+static lv_obj_t *gui_music_create_button(lv_obj_t *screen, int32_t x, int32_t y,
+                                         int32_t width, int32_t height,
+                                         const char *text, lv_event_cb_t callback) {
+  lv_obj_t *button = lv_button_create(screen);
+  lv_obj_set_size(button, width, height);
+  lv_obj_set_pos(button, x, y);
+  lv_obj_t *label = lv_label_create(button);
+  if (text != NULL) {
+    lv_label_set_text_static(label, text);
+  }
+  lv_obj_center(label);
+  lv_obj_add_event_cb(button, callback, LV_EVENT_CLICKED, NULL);
+  return label;
+}
+
 static void gui_music_equalizer_create(void) {
   equalizer_screen = lv_obj_create(NULL);
   lv_obj_set_scrollable(equalizer_screen, false);
 
-  lv_obj_t *back = lv_button_create(equalizer_screen);
-  lv_obj_set_size(back, 40, 40);
-  lv_obj_set_pos(back, 8, 8);
-  lv_obj_t *back_label = lv_label_create(back);
-  lv_label_set_text(back_label, LV_SYMBOL_LEFT);
-  lv_obj_center(back_label);
-  lv_obj_add_event_cb(back, gui_music_equalizer_back, LV_EVENT_CLICKED, NULL);
+  gui_music_create_button(equalizer_screen, 8, 8, 40, 40, LV_SYMBOL_LEFT,
+                          gui_music_equalizer_back);
 
   lv_obj_t *title = lv_label_create(equalizer_screen);
   lv_label_set_text(title, "Equalizer");
@@ -597,21 +600,10 @@ static void gui_music_player_create(void) {
   player_screen = lv_obj_create(NULL);
   lv_obj_set_scrollable(player_screen, false);
 
-  lv_obj_t *back = lv_button_create(player_screen);
-  lv_obj_set_size(back, 40, 40);
-  lv_obj_set_pos(back, 8, 8);
-  lv_obj_t *back_label = lv_label_create(back);
-  lv_label_set_text(back_label, LV_SYMBOL_LEFT);
-  lv_obj_center(back_label);
-  lv_obj_add_event_cb(back, gui_music_player_back, LV_EVENT_CLICKED, NULL);
-
-  lv_obj_t *stop = lv_button_create(player_screen);
-  lv_obj_set_size(stop, 40, 40);
-  lv_obj_set_pos(stop, 192, 8);
-  lv_obj_t *stop_label = lv_label_create(stop);
-  lv_label_set_text_static(stop_label, LV_SYMBOL_STOP);
-  lv_obj_center(stop_label);
-  lv_obj_add_event_cb(stop, gui_music_player_stop, LV_EVENT_CLICKED, NULL);
+  gui_music_create_button(player_screen, 8, 8, 40, 40, LV_SYMBOL_LEFT,
+                          gui_music_player_back);
+  gui_music_create_button(player_screen, 192, 8, 40, 40, LV_SYMBOL_STOP,
+                          gui_music_player_stop);
 
   player_name = lv_label_create(player_screen);
   lv_obj_set_width(player_name, 210);
@@ -624,38 +616,16 @@ static void gui_music_player_create(void) {
   lv_obj_set_style_text_align(player_status, LV_TEXT_ALIGN_CENTER, 0);
   lv_obj_align(player_status, LV_ALIGN_TOP_MID, 0, 98);
 
-  lv_obj_t *play = lv_button_create(player_screen);
-  lv_obj_set_size(play, 50, 40);
-  lv_obj_set_pos(play, 8, 135);
-  play_label = lv_label_create(play);
-  lv_label_set_text_static(play_label, LV_SYMBOL_PLAY);
-  lv_obj_center(play_label);
-  lv_obj_add_event_cb(play, gui_music_toggle_playback, LV_EVENT_CLICKED, NULL);
-
-  lv_obj_t *speed = lv_button_create(player_screen);
-  lv_obj_set_size(speed, 50, 40);
-  lv_obj_set_pos(speed, 64, 135);
-  speed_label = lv_label_create(speed);
-  lv_obj_center(speed_label);
-  lv_obj_add_event_cb(speed, gui_music_cycle_speed, LV_EVENT_CLICKED, NULL);
+  play_label = gui_music_create_button(player_screen, 8, 135, 50, 40,
+                                       LV_SYMBOL_PLAY, gui_music_toggle_playback);
+  speed_label = gui_music_create_button(player_screen, 64, 135, 50, 40,
+                                        NULL, gui_music_cycle_speed);
   gui_music_update_speed();
 
-  lv_obj_t *filter_button = lv_button_create(player_screen);
-  lv_obj_set_size(filter_button, 50, 40);
-  lv_obj_set_pos(filter_button, 120, 135);
-  filter_label = lv_label_create(filter_button);
-  lv_obj_center(filter_label);
-  lv_obj_add_event_cb(filter_button, gui_music_cycle_filter, LV_EVENT_CLICKED,
-                      NULL);
-
-  lv_obj_t *equalizer_button = lv_button_create(player_screen);
-  lv_obj_set_size(equalizer_button, 50, 40);
-  lv_obj_set_pos(equalizer_button, 176, 135);
-  lv_obj_t *equalizer_label = lv_label_create(equalizer_button);
-  lv_label_set_text(equalizer_label, "EQ");
-  lv_obj_center(equalizer_label);
-  lv_obj_add_event_cb(equalizer_button, gui_music_open_equalizer,
-                      LV_EVENT_CLICKED, NULL);
+  filter_label = gui_music_create_button(player_screen, 120, 135, 50, 40,
+                                         NULL, gui_music_cycle_filter);
+  gui_music_create_button(player_screen, 176, 135, 50, 40, "EQ",
+                          gui_music_open_equalizer);
 
   filter_value_label = lv_label_create(player_screen);
   lv_obj_align(filter_value_label, LV_ALIGN_TOP_MID, 0, 183);
@@ -670,21 +640,10 @@ static void gui_music_player_create(void) {
   lv_obj_add_event_cb(volume_slider, gui_music_volume_changed,
                       LV_EVENT_VALUE_CHANGED, NULL);
   gui_music_set_volume(audio_get_volume());
-  lv_obj_t *previous = lv_button_create(player_screen);
-  lv_obj_set_size(previous, 80, 40);
-  lv_obj_set_pos(previous, 28, 270);
-  lv_obj_t *previous_label = lv_label_create(previous);
-  lv_label_set_text_static(previous_label, LV_SYMBOL_PREV);
-  lv_obj_center(previous_label);
-  lv_obj_add_event_cb(previous, gui_music_player_previous, LV_EVENT_CLICKED, NULL);
-
-  lv_obj_t *next = lv_button_create(player_screen);
-  lv_obj_set_size(next, 80, 40);
-  lv_obj_set_pos(next, 132, 270);
-  lv_obj_t *next_label = lv_label_create(next);
-  lv_label_set_text_static(next_label, LV_SYMBOL_NEXT);
-  lv_obj_center(next_label);
-  lv_obj_add_event_cb(next, gui_music_player_next, LV_EVENT_CLICKED, NULL);
+  gui_music_create_button(player_screen, 28, 270, 80, 40, LV_SYMBOL_PREV,
+                          gui_music_player_previous);
+  gui_music_create_button(player_screen, 132, 270, 80, 40, LV_SYMBOL_NEXT,
+                          gui_music_player_next);
   lv_timer_create(gui_music_player_update, 100U, NULL);
   lv_timer_create(gui_music_remote_process, 100U, NULL);
 }
@@ -723,7 +682,7 @@ void gui_music_create(lv_obj_t *screen, lv_obj_t *home) {
     lv_obj_set_clickable(track_labels[i], false);
     lv_obj_set_hidden(track_labels[i], true);
     lv_obj_add_event_cb(track_labels[i], gui_music_select, LV_EVENT_CLICKED,
-                        NULL);
+                        (void *)(uintptr_t)i);
   }
 
   previous_button = lv_button_create(screen);

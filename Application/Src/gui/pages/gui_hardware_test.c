@@ -123,25 +123,18 @@ void gui_hardware_test_create(lv_obj_t *screen, lv_obj_t *home) {
   lv_label_set_text(status, "Choose a touch button");
   lv_obj_align(status, LV_ALIGN_TOP_MID, 0, 189);
 
-  lv_obj_t *left = lv_button_create(screen);
-  lv_obj_set_event_bubble(left, true);
-  lv_obj_set_size(left, 80, 45);
-  lv_obj_set_pos(left, 30, 217);
-  lv_obj_t *left_label = lv_label_create(left);
-  lv_label_set_text(left_label, "Left");
-  lv_obj_center(left_label);
-  lv_obj_add_event_cb(left, gui_hardware_test_clicked, LV_EVENT_CLICKED,
-                      status);
-
-  lv_obj_t *right = lv_button_create(screen);
-  lv_obj_set_event_bubble(right, true);
-  lv_obj_set_size(right, 80, 45);
-  lv_obj_set_pos(right, 130, 217);
-  lv_obj_t *right_label = lv_label_create(right);
-  lv_label_set_text(right_label, "Right");
-  lv_obj_center(right_label);
-  lv_obj_add_event_cb(right, gui_hardware_test_clicked, LV_EVENT_CLICKED,
-                      status);
+  const char *const labels[] = {"Left", "Right"};
+  for (size_t i = 0; i < APP_ARRAY_COUNT(labels); ++i) {
+    lv_obj_t *button = lv_button_create(screen);
+    lv_obj_set_event_bubble(button, true);
+    lv_obj_set_size(button, 80, 45);
+    lv_obj_set_pos(button, 30 + (int32_t)i * 100, 217);
+    lv_obj_t *label = lv_label_create(button);
+    lv_label_set_text(label, labels[i]);
+    lv_obj_center(label);
+    lv_obj_add_event_cb(button, gui_hardware_test_clicked, LV_EVENT_CLICKED,
+                        status);
+  }
 
   lv_obj_t *speaker_name = lv_label_create(screen);
   lv_label_set_text_static(speaker_name, "MAX speaker");
