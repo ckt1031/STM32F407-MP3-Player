@@ -41,7 +41,6 @@ FetchContent_Declare(
     lvgl
     GIT_REPOSITORY https://github.com/lvgl/lvgl.git
     GIT_TAG 80ca777e37a2b176770726a02e07a6fb79ef0b39 # v9.6.0
-    GIT_SHALLOW TRUE
 )
 FetchContent_MakeAvailable(lvgl)
 target_include_directories(lvgl PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
@@ -64,7 +63,6 @@ FetchContent_Declare(
     minimp3
     GIT_REPOSITORY https://github.com/lieff/minimp3.git
     GIT_TAG ea99364f61c14656440e8d77e9c233ccf3124633 # master, 2026-09-21
-    GIT_SHALLOW TRUE
 )
 FetchContent_MakeAvailable(minimp3)
 add_library(minimp3 INTERFACE)
