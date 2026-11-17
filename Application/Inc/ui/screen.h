@@ -30,7 +30,6 @@ typedef struct {
   bool touch_irq_active;
   bool touch_pressed;
   bool touch_active;
-  bool touch_released;
   bool navigation_mode;
 } ui_input_t;
 

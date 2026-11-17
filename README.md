@@ -20,12 +20,12 @@ ELEC3300-Project/
 ├── cmake/                Build configuration and source lists
 ├── scripts/              Local utility scripts
 ├── CMakeLists.txt        Root firmware build definition
-├── CMakePresets.json     Debug, Release, and SelfTest presets
+├── CMakePresets.json     Debug and Release presets
 └── ELEC3300-Project.ioc  CubeMX Hardware configuration project
 ```
 
 - Start in `Application/` for STM32 behavior, `ESP32-S3/` for the wireless
-module, and `docs/` for hardware and interface references. 
+module, and `docs/` for hardware and interface references.
 - CMake writes build outputs to `build/<preset>/`.
 
 ## STM32 build and flash
@@ -56,24 +56,6 @@ Host checks for audio DSP and native music navigation:
 ./tests/audio/run.sh
 ./tests/native_ui/run.sh
 ```
-
-## Standalone display self-test
-
-The `SelfTest` preset builds a diagnostic firmware that exercises the ILI9341
-and XPT2046 directly:
-
-```sh
-cmake --preset SelfTest
-cmake --build --preset SelfTest
-```
-
-Flash `build/SelfTest/ELEC3300-Project.elf`. The display shows a title and
-eight colour bars, followed by live raw, median-filtered, and pixel touch
-coordinates. The LCD uses SPI1 at 10.5 MHz (`/8`); touch reads use 1.3125 MHz
-(`/64`). The LCD rate is slightly above the ILI9341's nominal 10 MHz serial
-limit. Touch is polled through PE6, which is configured as a pull-up input
-rather than an EXTI source. The normal `Debug` and `Release` presets continue
-to build the native UI.
 
 ## Native UI
 

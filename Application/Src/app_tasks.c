@@ -4,18 +4,14 @@
 #include "ble/ble_link.h"
 #include "ble/ble_player.h"
 #include "console.h"
-#include "gpio/gpio_buttons.h"
 #include "display/ili9341.h"
 #include "display/spi1_bus.h"
 #include "display/xpt2046.h"
-#ifdef APP_UI_SELFTEST
-#include "ui/display_selftest.h"
-#else
+#include "gpio/gpio_buttons.h"
 #include "gpio/gpio_rotatary_enc.h"
-#include "ui/native_ui.h"
-#endif
 #include "main.h"
 #include "storage.h"
+#include "ui/native_ui.h"
 
 osThreadId_t UserInterfaceHandle;
 osThreadId_t StorageHandle;
@@ -28,14 +24,10 @@ static void app_ui_task(void *argument) {
   }
   xpt2046_init();
 
-#ifdef APP_UI_SELFTEST
-  display_selftest_run();
-#else
   if (gpio_rotatary_enc_init() != HAL_OK) {
     Error_Handler();
   }
   native_ui_run();
-#endif
 }
 
 static void app_storage_task(void *argument) {
@@ -56,13 +48,9 @@ void app_tasks_start(void) {
 
   static const osThreadAttr_t ui_attributes = {
       .name = "UserInterface",
-#ifdef APP_UI_SELFTEST
-      .stack_size = 2048,
-#else
       /* Native drawing, text formatting, and music navigation share this
        * stack. */
       .stack_size = 4096,
-#endif
       .priority = osPriorityNormal,
   };
   static const osThreadAttr_t input_attributes = {
