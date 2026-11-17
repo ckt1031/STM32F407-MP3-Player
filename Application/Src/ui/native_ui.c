@@ -79,7 +79,6 @@ _Noreturn void native_ui_run(void) {
         .touch_irq_active = sample.irq_active,
         .touch_pressed = pressed && !touch_down,
         .touch_active = pressed,
-        .touch_released = !pressed && touch_down,
         .navigation_mode = navigation_mode,
     };
     touch_down = pressed;

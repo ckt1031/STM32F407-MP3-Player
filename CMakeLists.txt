@@ -22,10 +22,6 @@ message("Build type: " ${CMAKE_BUILD_TYPE})
 
 include(FetchContent)
 
-option(APP_UI_SELFTEST
-    "Build the standalone ILI9341/XPT2046 display self-test"
-    OFF)
-
 # Create an executable object type
 add_executable(${CMAKE_PROJECT_NAME})
 
@@ -56,18 +52,10 @@ file(GLOB APPLICATION_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/Application/Src/display/*.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/Application/Src/gpio/*.c"
 )
-if(APP_UI_SELFTEST)
-    list(APPEND APPLICATION_SOURCES
-        "${CMAKE_CURRENT_SOURCE_DIR}/Application/Src/ui/display_selftest.c"
-        "${CMAKE_CURRENT_SOURCE_DIR}/Application/Src/ui/font8x16.c"
-        "${CMAKE_CURRENT_SOURCE_DIR}/Application/Src/ui/gfx.c"
-    )
-else()
-    file(GLOB UI_SOURCES CONFIGURE_DEPENDS
-        "${CMAKE_CURRENT_SOURCE_DIR}/Application/Src/ui/*.c"
-    )
-    list(APPEND APPLICATION_SOURCES ${UI_SOURCES})
-endif()
+file(GLOB UI_SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/Application/Src/ui/*.c"
+)
+list(APPEND APPLICATION_SOURCES ${UI_SOURCES})
 # MP3 synthesis and per-sample PCM conversion must run in real time in Debug as
 # well as Release. Keep the streaming/control code debuggable.
 set_source_files_properties(
@@ -80,9 +68,6 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/Application/Inc
 )
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE ARM_MATH_CM4)
-if(APP_UI_SELFTEST)
-    target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE APP_UI_SELFTEST)
-endif()
 
 # Remove the unavailable object library from the ARM C linker defaults.
 list(REMOVE_ITEM CMAKE_C_IMPLICIT_LINK_LIBRARIES ob)
