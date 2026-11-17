@@ -29,6 +29,17 @@ static uint16_t last_filtered_y;
 static int16_t last_x;
 static int16_t last_y;
 
+static uint16_t touch_marker_origin(int16_t coordinate, uint16_t limit) {
+  int32_t origin = (int32_t)coordinate - (int32_t)(TOUCH_MARKER_SIZE / 2U);
+  if (origin < 0) {
+    return 0U;
+  }
+  if (origin > (int32_t)(limit - TOUCH_MARKER_SIZE)) {
+    return limit - TOUCH_MARKER_SIZE;
+  }
+  return (uint16_t)origin;
+}
+
 static void touch_line(uint16_t y, const char *text) {
   ui_draw_text(8U, y, 224U, text, UI_THEME_TEXT, UI_THEME_BACKGROUND,
                UI_ALIGN_LEFT);
@@ -38,12 +49,8 @@ static void touch_marker_clear(void) {
   if (!marker_visible) {
     return;
   }
-  uint16_t left = marker_x > (int16_t)(TOUCH_MARKER_SIZE / 2)
-                      ? (uint16_t)(marker_x - TOUCH_MARKER_SIZE / 2)
-                      : 0U;
-  uint16_t top = marker_y > (int16_t)(TOUCH_MARKER_SIZE / 2)
-                     ? (uint16_t)(marker_y - TOUCH_MARKER_SIZE / 2)
-                     : 0U;
+  uint16_t left = touch_marker_origin(marker_x, ILI9341_WIDTH);
+  uint16_t top = touch_marker_origin(marker_y, ILI9341_HEIGHT);
   ui_draw_fill(left, top, TOUCH_MARKER_SIZE, TOUCH_MARKER_SIZE,
                UI_THEME_BACKGROUND);
 }
@@ -53,14 +60,8 @@ static void touch_marker_draw(int16_t x, int16_t y) {
   marker_x = x;
   marker_y = y;
   marker_visible = true;
-  uint16_t left =
-      x > (int16_t)(TOUCH_MARKER_SIZE / 2)
-          ? (uint16_t)(x - TOUCH_MARKER_SIZE / 2)
-          : 0U;
-  uint16_t top =
-      y > (int16_t)(TOUCH_MARKER_SIZE / 2)
-          ? (uint16_t)(y - TOUCH_MARKER_SIZE / 2)
-          : 0U;
+  uint16_t left = touch_marker_origin(x, ILI9341_WIDTH);
+  uint16_t top = touch_marker_origin(y, ILI9341_HEIGHT);
   ui_draw_fill(left, top, TOUCH_MARKER_SIZE, TOUCH_MARKER_SIZE,
                ILI9341_RGB565(255, 48, 48));
 }
