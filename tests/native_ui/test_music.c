@@ -1,4 +1,5 @@
 #include "../../Application/Src/ui/music.c"
+#include "../../Application/Src/ui/touch_test.c"
 
 #include <assert.h>
 #include <stdio.h>
@@ -18,12 +19,16 @@ static audio_eq_t equalizer;
 static audio_state_t audio_state;
 static uint8_t volume = 50U;
 static const ui_screen_t *active_test_screen;
+static unsigned draw_calls;
 
 uint32_t osKernelGetTickCount(void) { return 0U; }
 uint32_t osKernelGetTickFreq(void) { return 1000U; }
 
 void ui_draw_fill(uint16_t x, uint16_t y, uint16_t width, uint16_t height,
                   uint16_t color) {
+  assert((uint32_t)x + width <= ILI9341_WIDTH);
+  assert((uint32_t)y + height <= ILI9341_HEIGHT);
+  ++draw_calls;
   (void)x;
   (void)y;
   (void)width;
@@ -33,6 +38,7 @@ void ui_draw_fill(uint16_t x, uint16_t y, uint16_t width, uint16_t height,
 
 void ui_draw_border(uint16_t x, uint16_t y, uint16_t width, uint16_t height,
                     uint16_t thickness, uint16_t color) {
+  ++draw_calls;
   (void)x;
   (void)y;
   (void)width;
@@ -44,6 +50,7 @@ void ui_draw_border(uint16_t x, uint16_t y, uint16_t width, uint16_t height,
 void ui_draw_text(uint16_t x, uint16_t y, uint16_t width, const char *text,
                   uint16_t foreground, uint16_t background,
                   ui_align_t alignment) {
+  ++draw_calls;
   (void)x;
   (void)y;
   (void)width;
@@ -282,6 +289,38 @@ int main(void) {
   set_result(0U, 4U, true);
   music_handle_storage_ready();
   assert(!scan_pending);
+
+  marker_visible = false;
+  touch_marker_draw(239, 319);
+  touch_marker_draw(0, 0);
+  touch_marker_clear();
+
+  page = 0U;
+  selected_index = 3U;
+  selected_count = 4U;
+  selected_has_next = true;
+  music_view = MUSIC_VIEW_PLAYER;
+  music_navigate(false);
+  music_navigate(false);
+  assert(navigation_pending && navigation_count == 1U);
+  remote_next = 0U;
+  remote_count = 1U;
+  remote_commands[0].opcode = 2U;
+  unsigned prior_pauses = pauses;
+  music_service();
+  assert(remote_next == 0U);
+  music_equalizer_open();
+  set_result(1U, 4U, true);
+  unsigned before_completion = draw_calls;
+  const ui_input_t ready = {.storage_ready = true};
+  music_equalizer_handle_input(&ready);
+  assert(!navigation_pending && !scan_pending && navigation_count == 0U);
+  assert(strcmp(played, "1-1") == 0);
+  assert(draw_calls == before_completion);
+  music_service();
+  assert(remote_next == 1U && pauses == prior_pauses + 1U);
+  music_player_open_screen();
+  assert(strcmp(player_name_text, "1-1") == 0);
 
   puts("Native music navigation tests passed");
   return 0;

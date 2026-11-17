@@ -224,11 +224,17 @@ static void music_name_format(void) {
 
 static void music_player_name_draw(void) {
   music_name_format();
+  if (music_view != MUSIC_VIEW_PLAYER) {
+    return;
+  }
   ui_draw_text(8U, 64U, 224U, player_name_text, UI_THEME_TEXT,
                UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
 }
 
 static void music_player_status_draw(void) {
+  if (music_view != MUSIC_VIEW_PLAYER) {
+    return;
+  }
   audio_state_t state = audio_get_state();
   if (displayed_status_valid && state == displayed_status_state &&
       command_busy == displayed_status_busy &&
@@ -243,8 +249,7 @@ static void music_player_status_draw(void) {
   }
   snprintf(player_status_text, sizeof(player_status_text), "%s", status);
   ui_draw_text(8U, 92U, 224U, player_status_text,
-               music_view == MUSIC_VIEW_PLAYER ? UI_THEME_MUTED
-                                               : UI_THEME_BACKGROUND,
+               UI_THEME_MUTED,
                UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
   displayed_status_state = state;
   displayed_status_busy = command_busy;
@@ -253,6 +258,9 @@ static void music_player_status_draw(void) {
 }
 
 static void music_player_play_draw(void) {
+  if (music_view != MUSIC_VIEW_PLAYER) {
+    return;
+  }
   audio_state_t state = audio_get_state();
   if (displayed_play_valid && state == displayed_play_state) {
     return;
@@ -698,6 +706,9 @@ static void music_eq_adjust(size_t band, int32_t value) {
 }
 
 static void music_equalizer_handle_input(const ui_input_t *input) {
+  if (input->storage_ready) {
+    music_handle_storage_ready();
+  }
   if (ui_page_back_pressed(input)) {
     music_player_open_screen();
     return;
