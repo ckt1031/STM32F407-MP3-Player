@@ -2,8 +2,7 @@
 
 STM32F407ZG MP3-player firmware with an ESP32-S3 BLE controller. The STM32
 firmware uses FreeRTOS, HAL, FatFs, minimp3, BlueKitchen BTstack, and a native
-immediate-mode ILI9341 UI. The ESP32-S3 runs controller-only HCI firmware; the
-older Arduino bridge application remains in [`ESP32-S3/`](ESP32-S3/README.md).
+immediate-mode ILI9341 UI. The ESP32-S3 runs controller-only HCI firmware.
 
 ## Repository layout
 
@@ -11,7 +10,6 @@ older Arduino bridge application remains in [`ESP32-S3/`](ESP32-S3/README.md).
 ELEC3300-Project/
 ├── Application/          STM32 application code and public headers
 ├── Core/                 STM32 startup and peripheral initialization
-├── ESP32-S3/             Legacy ESP32 BLE bridge firmware
 ├── FATFS/                SD-card filesystem integration
 ├── KiCAD/                Carrier PCB design files
 ├── docs/                 Hardware, wiring, BLE, and PCB documentation
@@ -24,8 +22,8 @@ ELEC3300-Project/
 └── ELEC3300-Project.ioc  CubeMX Hardware configuration project
 ```
 
-- Start in `Application/` for STM32 behavior, `docs/` for the wireless
-interface, and `ESP32-S3/` for the superseded bridge firmware.
+- Start in `Application/` for STM32 behavior and `docs/` for the wireless
+  interface.
 - CMake writes build outputs to `build/<preset>/`.
 
 ## STM32 build and flash
@@ -168,8 +166,7 @@ and refill failures also print console diagnostics.
 - [Hardware and pin assignments](docs/PINS.md)
 - [STM32 configuration](docs/CONFIG.md)
 - [Music DSP equations and response plots](docs/DSP.md)
-- [ESP32-S3 firmware, commands, and flashing](ESP32-S3/README.md)
-- [ESP32 UART and BLE](<docs/ESP32 UART and BLE.md>)
+- [ESP32-S3 HCI controller and BLE profile](<docs/ESP32 UART and BLE.md>)
 - [PCB assembly](docs/PCB_ASSEMBLY.md)
 - [Project documentation index](docs/README.md)
 

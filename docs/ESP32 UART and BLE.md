@@ -22,8 +22,7 @@ the H4 transport discards bytes that are not a valid HCI packet type and
 resynchronizes.
 
 Flash the controller with the procedure in the [top-level
-README](../README.md#esp32-s3-hci-uart-controller). The older Arduino
-[ESP32-S3 application](../ESP32-S3/README.md) is not used with this firmware.
+README](../README.md#esp32-s3-hci-uart-controller).
 
 ## Device Information service
 
