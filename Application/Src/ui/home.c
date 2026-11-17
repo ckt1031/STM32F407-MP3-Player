@@ -1,5 +1,6 @@
 #include "ui/home.h"
 
+#include "display/xpt2046.h"
 #include "ui/draw.h"
 #include "ui/esp32_test.h"
 #include "ui/hardware_test.h"
@@ -37,6 +38,8 @@ static const home_entry_t entries[HOME_COUNT] = {
     {"Touch", "Test", 1U, 3U, 1U, 1U},
 };
 
+static bool displayed_reversed;
+
 static ui_rect_t entry_rect(size_t index) {
   const uint16_t menu_width = ILI9341_WIDTH - 2U * HOME_MARGIN;
   const uint16_t menu_height = HOME_MENU_BOTTOM - HOME_MENU_TOP;
@@ -55,8 +58,10 @@ static ui_rect_t entry_rect(size_t index) {
 }
 
 static void draw_footer(void) {
-  ui_draw_text(0U, HOME_FOOTER_Y, ILI9341_WIDTH, "TOUCH MENU", UI_THEME_MUTED,
-               UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
+  displayed_reversed = xpt2046_orientation_reversed();
+  ui_draw_text(0U, HOME_FOOTER_Y, ILI9341_WIDTH,
+               displayed_reversed ? "XPT: REVERSED" : "XPT: DEFAULT",
+               UI_THEME_MUTED, UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
 }
 
 static void draw_tile(size_t index) {
@@ -129,6 +134,9 @@ static void open_entry(size_t index) {
 }
 
 static void home_handle_input(const ui_input_t *input) {
+  if (displayed_reversed != xpt2046_orientation_reversed()) {
+    draw_footer();
+  }
   if (input->touch_pressed) {
     int32_t index = hit_test(input->touch_x, input->touch_y);
     if (index >= 0) {
