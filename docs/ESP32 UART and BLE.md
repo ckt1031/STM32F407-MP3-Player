@@ -108,7 +108,8 @@ address, cumulative USART2 error and overrun counts, and the active device
 list. Each device card shows the peer address, connection handle, and that
 client's Status and Track Changed CCCD subscriptions. Tapping a card sends a
 test notification to that device; **DISC** calls `gap_disconnect` for only that
-handle. **ADV** enables legacy advertising while a connection slot is free.
+handle. Advertising is off at startup; **ADV** enables legacy advertising
+while a connection slot is free.
 The page shows `DEVICES n/4`; at four links advertising stops and the button
 reads **FULL**.
 
@@ -120,7 +121,8 @@ from any connected client affect the same shared STM32 player state.
 
 - Up to four simultaneous LE clients, legacy advertising, static random
   address `C0:33:20:00:00:01`.
-- Advertising remains enabled while fewer than four clients are connected.
+- Once enabled, advertising remains active while fewer than four clients are
+  connected.
   Each client has independent Status and Track Changed subscription state.
 - Notifications are sent only to connections that enabled the relevant CCCD.
 - BTstack is sized for four links: `MAX_NR_HCI_CONNECTIONS` and
