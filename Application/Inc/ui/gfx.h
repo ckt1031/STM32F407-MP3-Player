@@ -12,15 +12,11 @@ typedef struct {
   uint16_t height;
 } gfx_surface_t;
 
-/* Convert 8-bit RGB channels by retaining their most significant bits. */
-uint16_t gfx_rgb565(uint8_t red, uint8_t green, uint8_t blue);
 /* Fill the whole surface, or draw foreground glyph pixels into it. */
 void gfx_fill(gfx_surface_t surface, uint16_t color);
-/* Coordinates are relative to the surface and may be negative for clipping.
- * Text is NUL-terminated; newline starts another row. Each set font bit
- * becomes a scale by scale block; scale 0 is treated as 1. Unset bits leave
- * existing pixels unchanged, so fill a background first when needed. */
-void gfx_text(gfx_surface_t surface, int32_t x, int32_t y, const char *text,
-              uint16_t color, uint8_t scale);
+/* Draw a single line on a 16-pixel-high surface. x may be negative for
+ * horizontal clipping. Unset glyph bits leave existing pixels unchanged. */
+void gfx_text(gfx_surface_t surface, int32_t x, const char *text,
+              uint16_t color);
 
 #endif

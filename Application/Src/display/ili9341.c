@@ -4,6 +4,7 @@
 #include "cmsis_os2.h"
 #include "display/spi1_bus.h"
 #include "main.h"
+#include <stdbool.h>
 #include <stdatomic.h>
 
 /* This graphic LCD receives commands and pixel data over SPI. Unlike the
@@ -73,7 +74,7 @@ static HAL_StatusTypeDef transmit_dma(const uint8_t *data, uint16_t size) {
  * the ILI9341 uses a serial bus rather than D0-D7 and an enable pulse. Keep
  * CS low across the command and its parameters, then release the display. */
 static HAL_StatusTypeDef write_command(uint8_t command, const uint8_t *data,
-                                       size_t size) {
+                                       uint16_t size) {
   HAL_StatusTypeDef status;
 
   HAL_GPIO_WritePin(LCD_DCX_GPIO_Port, LCD_DCX_Pin, GPIO_PIN_RESET);
@@ -81,16 +82,7 @@ static HAL_StatusTypeDef write_command(uint8_t command, const uint8_t *data,
   status = HAL_SPI_Transmit(&hspi1, &command, 1U, 100U);
   if (status == HAL_OK && size > 0U) {
     HAL_GPIO_WritePin(LCD_DCX_GPIO_Port, LCD_DCX_Pin, GPIO_PIN_SET);
-    /* HAL takes a 16-bit byte count; split larger parameter buffers. */
-    while (size > 0U) {
-      uint16_t count = size > UINT16_MAX ? UINT16_MAX : (uint16_t)size;
-      status = HAL_SPI_Transmit(&hspi1, data, count, 100U);
-      if (status != HAL_OK) {
-        break;
-      }
-      data += count;
-      size -= count;
-    }
+    status = HAL_SPI_Transmit(&hspi1, data, size, 100U);
   }
   HAL_GPIO_WritePin(LCD_CS_GPIO_Port, LCD_CS_Pin, GPIO_PIN_SET);
   return status;
@@ -119,16 +111,17 @@ static HAL_StatusTypeDef set_window(uint16_t x, uint16_t y, uint16_t width,
   return status;
 }
 
+static bool valid_rect(uint16_t x, uint16_t y, uint16_t width,
+                       uint16_t height) {
+  return width > 0U && height > 0U && x < ILI9341_WIDTH &&
+         y < ILI9341_HEIGHT && x + width <= ILI9341_WIDTH &&
+         y + height <= ILI9341_HEIGHT;
+}
+
 /* Select the rectangle, issue MEMORY_WRITE, then leave CS low and DCX high
  * for the pixel stream. The caller must release CS after the stream ends. */
 static HAL_StatusTypeDef begin_memory_write(uint16_t x, uint16_t y,
                                             uint16_t width, uint16_t height) {
-  if (width == 0U || height == 0U || x >= ILI9341_WIDTH ||
-      y >= ILI9341_HEIGHT || x + width > ILI9341_WIDTH ||
-      y + height > ILI9341_HEIGHT) {
-    return HAL_ERROR;
-  }
-
   HAL_StatusTypeDef status = set_window(x, y, width, height);
   if (status != HAL_OK) {
     return status;
@@ -285,7 +278,8 @@ HAL_StatusTypeDef ili9341_init(void) {
 HAL_StatusTypeDef ili9341_write_rgb565(uint16_t x, uint16_t y, uint16_t width,
                                        uint16_t height, const uint8_t *pixels,
                                        size_t size) {
-  if (pixels == NULL || size != (size_t)width * height * 2U) {
+  if (!valid_rect(x, y, width, height) || pixels == NULL ||
+      size != (size_t)width * height * 2U) {
     return HAL_ERROR;
   }
 
@@ -299,20 +293,21 @@ HAL_StatusTypeDef ili9341_write_rgb565(uint16_t x, uint16_t y, uint16_t width,
 
 HAL_StatusTypeDef ili9341_fill_rect(uint16_t x, uint16_t y, uint16_t width,
                                     uint16_t height, uint16_t color) {
-  if (width == 0U || height == 0U || x >= ILI9341_WIDTH ||
-      y >= ILI9341_HEIGHT || x + width > ILI9341_WIDTH ||
-      y + height > ILI9341_HEIGHT) {
+  if (!valid_rect(x, y, width, height)) {
     return HAL_ERROR;
   }
 
   /* Reuse eight rows of one color instead of allocating a full-screen
    * framebuffer. Repeated DMA transfers fill the selected display window. */
-  for (size_t i = 0; i < ILI9341_FILL_PIXELS; ++i) {
+  size_t pixels = (size_t)width * height;
+  size_t fill_pixels =
+      pixels < ILI9341_FILL_PIXELS ? pixels : ILI9341_FILL_PIXELS;
+  for (size_t i = 0; i < fill_pixels; ++i) {
     put_be16(&fill_buffer[i * 2U], color);
   }
 
   HAL_StatusTypeDef status = begin_memory_write(x, y, width, height);
-  size_t remaining = (size_t)width * height * 2U;
+  size_t remaining = pixels * 2U;
   while (status == HAL_OK && remaining > 0U) {
     uint16_t count = remaining > sizeof(fill_buffer) ? sizeof(fill_buffer)
                                                      : (uint16_t)remaining;

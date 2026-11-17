@@ -77,7 +77,7 @@ void ui_draw_text(uint16_t x, uint16_t y, uint16_t width, const char *text,
         .height = UI_FONT8X16_HEIGHT,
     };
     gfx_fill(surface, background);
-    gfx_text(surface, text_x - (int32_t)offset, 0, text, foreground, 1U);
+    gfx_text(surface, text_x - (int32_t)offset, text, foreground);
     check(ili9341_write_rgb565(
         (uint16_t)(x + offset), y, chunk_width, UI_FONT8X16_HEIGHT,
         text_pixels, (size_t)chunk_width * UI_FONT8X16_HEIGHT * 2U));
