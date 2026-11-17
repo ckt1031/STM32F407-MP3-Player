@@ -10,13 +10,13 @@ on:
       - 'Middlewares/**'
       - 'FATFS/**'
       - 'tests/audio/**'
+      - 'tests/native_ui/**'
       - 'cmake/**'
       - 'CMakeLists.txt'
       - 'CMakePresets.json'
       - '*.ioc'
       - '*.ld'
       - 'startup_*.s'
-      - 'lv_conf.h'
       - '.mxproject'
       - 'mise.toml'
       - 'scripts/generate-cubemx-script.py'
@@ -29,13 +29,13 @@ on:
       - 'Middlewares/**'
       - 'FATFS/**'
       - 'tests/audio/**'
+      - 'tests/native_ui/**'
       - 'cmake/**'
       - 'CMakeLists.txt'
       - 'CMakePresets.json'
       - '*.ioc'
       - '*.ld'
       - 'startup_*.s'
-      - 'lv_conf.h'
       - '.mxproject'
       - 'mise.toml'
       - 'scripts/generate-cubemx-script.py'
@@ -129,6 +129,10 @@ jobs:
         env:
           MINIMP3_SOURCE_DIR: ${{ github.workspace }}/build/_fc/Debug/minimp3-src
         run: ./tests/audio/run.sh
+
+      - name: Run host native UI tests
+        if: matrix.config == 'Debug'
+        run: ./tests/native_ui/run.sh
 
       - name: Check patch whitespace
         if: matrix.config == 'Debug'

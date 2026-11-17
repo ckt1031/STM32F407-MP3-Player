@@ -5,14 +5,14 @@
 #include "ble/ble_player.h"
 #include "console.h"
 #include "gpio/gpio_buttons.h"
-#ifdef APP_UI_SELFTEST
 #include "display/ili9341.h"
 #include "display/spi1_bus.h"
 #include "display/xpt2046.h"
+#ifdef APP_UI_SELFTEST
 #include "ui/display_selftest.h"
 #else
 #include "gpio/gpio_rotatary_enc.h"
-#include "gui/gui.h"
+#include "ui/native_ui.h"
 #endif
 #include "main.h"
 #include "storage.h"
@@ -23,25 +23,18 @@ osThreadId_t StorageHandle;
 static void app_ui_task(void *argument) {
   (void)argument;
 
-#ifdef APP_UI_SELFTEST
   if (spi1_bus_init() != HAL_OK || ili9341_init() != HAL_OK) {
     Error_Handler();
   }
   xpt2046_init();
+
+#ifdef APP_UI_SELFTEST
   display_selftest_run();
 #else
-  // Initialize the rotary encoder GPIOs.
-  // This must be done before initializing the GUI, as the GUI will read the
-  // encoder state during initialization.
   if (gpio_rotatary_enc_init() != HAL_OK) {
     Error_Handler();
   }
-
-  gui_init();
-
-  for (;;) {
-    gui_loop();
-  }
+  native_ui_run();
 #endif
 }
 
@@ -66,9 +59,9 @@ void app_tasks_start(void) {
 #ifdef APP_UI_SELFTEST
       .stack_size = 2048,
 #else
-      /* LVGL touch, text and drawing calls share this stack. The ARM UI
-       * exercise used about 3.5 KiB before real peripheral/RTOS overhead. */
-      .stack_size = 8192,
+      /* Native drawing, text formatting, and music navigation share this
+       * stack. */
+      .stack_size = 4096,
 #endif
       .priority = osPriorityNormal,
   };

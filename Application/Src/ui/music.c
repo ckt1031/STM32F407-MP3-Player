@@ -1,0 +1,826 @@
+#include "ui/music.h"
+
+#include "app_util.h"
+#include "audio/audio.h"
+#include "ble/ble_player.h"
+#include "cmsis_os2.h"
+#include "display/ili9341.h"
+#include "gpio/gpio_rotatary_enc.h"
+#include "storage.h"
+#include "ui/draw.h"
+#include "ui/home.h"
+#include "ui/page.h"
+#include "ui/screen.h"
+#include "ui/theme.h"
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#define MUSIC_ROW_X 12U
+#define MUSIC_ROW_WIDTH 216U
+#define MUSIC_ROW_HEIGHT 44U
+#define MUSIC_ROW_STEP 48U
+#define MUSIC_ROW_TOP 64U
+#define MUSIC_NAVIGATION_CAPACITY 8U
+#define MUSIC_STATUS_MS 100U
+
+typedef enum {
+  MUSIC_VIEW_LIBRARY,
+  MUSIC_VIEW_PLAYER,
+  MUSIC_VIEW_EQUALIZER,
+} music_view_t;
+
+static const ui_rect_t library_previous_rect = {
+    .x = 8U,
+    .y = 268U,
+    .width = 64U,
+    .height = 40U,
+};
+static const ui_rect_t library_next_rect = {
+    .x = 168U,
+    .y = 268U,
+    .width = 64U,
+    .height = 40U,
+};
+static const ui_rect_t player_stop_rect = {
+    .x = 192U,
+    .y = 8U,
+    .width = 40U,
+    .height = 44U,
+};
+static const ui_rect_t player_play_rect = {
+    .x = 8U,
+    .y = 132U,
+    .width = 50U,
+    .height = 40U,
+};
+static const ui_rect_t player_speed_rect = {
+    .x = 64U,
+    .y = 132U,
+    .width = 50U,
+    .height = 40U,
+};
+static const ui_rect_t player_filter_rect = {
+    .x = 120U,
+    .y = 132U,
+    .width = 50U,
+    .height = 40U,
+};
+static const ui_rect_t player_eq_rect = {
+    .x = 176U,
+    .y = 132U,
+    .width = 50U,
+    .height = 40U,
+};
+static const ui_rect_t player_volume_rect = {
+    .x = 16U,
+    .y = 236U,
+    .width = 208U,
+    .height = 16U,
+};
+static const ui_rect_t player_previous_rect = {
+    .x = 24U,
+    .y = 270U,
+    .width = 88U,
+    .height = 38U,
+};
+static const ui_rect_t player_next_rect = {
+    .x = 128U,
+    .y = 270U,
+    .width = 88U,
+    .height = 38U,
+};
+static const ui_rect_t equalizer_bars[3] = {
+    {16U, 100U, 208U, 16U},
+    {16U, 164U, 208U, 16U},
+    {16U, 228U, 208U, 16U},
+};
+static const ui_rect_t equalizer_reset_rect = {
+    .x = 70U,
+    .y = 274U,
+    .width = 100U,
+    .height = 36U,
+};
+
+static music_view_t music_view;
+static uint32_t page;
+static uint32_t scan_page;
+static bool scan_pending;
+static char selected_filename[STORAGE_NAME_SIZE];
+static char selected_names[STORAGE_PAGE_SIZE][STORAGE_NAME_SIZE];
+static int32_t encoder_partial_counts;
+static bool command_busy;
+static bool navigation_pending;
+static bool navigation_error;
+static bool navigation_previous;
+static bool navigation_queue[MUSIC_NAVIGATION_CAPACITY];
+static size_t navigation_head;
+static size_t navigation_count;
+static size_t selected_index;
+static size_t selected_count;
+static bool selected_has_next;
+static int32_t displayed_volume = -1;
+static char player_status_text[32];
+static char player_name_text[32];
+static char player_speed_text[8];
+static char player_filter_text[8];
+static char player_filter_value_text[24];
+static char library_message[32];
+static uint32_t last_player_tick;
+
+static void music_library_draw(void);
+static void music_player_draw(void);
+static void music_eq_draw(void);
+static void music_library_handle_input(const ui_input_t *input);
+static void music_player_handle_input(const ui_input_t *input);
+static void music_equalizer_handle_input(const ui_input_t *input);
+static void music_library_open(void);
+static void music_player_open_screen(void);
+static void music_equalizer_open(void);
+static void music_handle_storage_ready(void);
+
+static const ui_screen_t library_screen = {
+    .draw = music_library_draw,
+    .handle_input = music_library_handle_input,
+};
+static const ui_screen_t player_screen = {
+    .draw = music_player_draw,
+    .handle_input = music_player_handle_input,
+};
+static const ui_screen_t equalizer_screen = {
+    .draw = music_eq_draw,
+    .handle_input = music_equalizer_handle_input,
+};
+
+static void music_button_draw(ui_rect_t rect, const char *text) {
+  ui_draw_fill(rect.x, rect.y, rect.width, rect.height, UI_THEME_PANEL);
+  ui_draw_border(rect.x, rect.y, rect.width, rect.height, 2U,
+                 UI_THEME_BORDER);
+  ui_draw_text(rect.x, (uint16_t)(rect.y + (rect.height - 16U) / 2U),
+               rect.width, text, UI_THEME_TEXT, UI_THEME_PANEL,
+               UI_ALIGN_CENTER);
+}
+
+static void music_bar_draw(ui_rect_t rect, int32_t value, int32_t minimum,
+                           int32_t maximum) {
+  if (value < minimum) {
+    value = minimum;
+  } else if (value > maximum) {
+    value = maximum;
+  }
+  uint16_t filled =
+      (uint16_t)(((uint32_t)(value - minimum) * rect.width) /
+                 (uint32_t)(maximum - minimum));
+  ui_draw_fill(rect.x, rect.y, rect.width, rect.height, UI_THEME_PANEL);
+  if (filled > 0U) {
+    ui_draw_fill(rect.x, rect.y, filled, rect.height, UI_THEME_FOCUS);
+  }
+  ui_draw_border(rect.x, rect.y, rect.width, rect.height, 1U,
+                 UI_THEME_BORDER);
+}
+
+static int32_t music_bar_value(ui_rect_t rect, int16_t x, int32_t minimum,
+                               int32_t maximum) {
+  if (x <= (int16_t)rect.x) {
+    return minimum;
+  }
+  if (x >= (int16_t)(rect.x + rect.width)) {
+    return maximum;
+  }
+  uint32_t offset = (uint16_t)(x - (int16_t)rect.x);
+  return minimum + (int32_t)(offset * (uint32_t)(maximum - minimum) /
+                             (rect.width - 1U));
+}
+
+static const char *audio_status_text(audio_state_t state) {
+  switch (state) {
+  case AUDIO_STOPPED:
+    return "STOPPED";
+  case AUDIO_LOADING:
+    return "LOADING...";
+  case AUDIO_PLAYING:
+    return "PLAYING";
+  case AUDIO_PAUSED:
+    return "PAUSED";
+  case AUDIO_FINISHED:
+    return "FINISHED";
+  default:
+    return "PLAYBACK ERROR";
+  }
+}
+
+static void music_name_format(void) {
+  const size_t max_chars = sizeof(player_name_text) - 1U;
+  size_t length = strlen(selected_filename);
+  if (length <= max_chars) {
+    memcpy(player_name_text, selected_filename, length + 1U);
+    return;
+  }
+  memcpy(player_name_text, selected_filename, max_chars - 3U);
+  memcpy(player_name_text + max_chars - 3U, "...", 4U);
+}
+
+static void music_player_name_draw(void) {
+  music_name_format();
+  ui_draw_text(8U, 64U, 224U, player_name_text, UI_THEME_TEXT,
+               UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
+}
+
+static void music_player_status_draw(void) {
+  audio_state_t state = audio_get_state();
+  const char *status = audio_status_text(state);
+  if (command_busy) {
+    status = "PLAYER BUSY";
+  } else if (navigation_error) {
+    status = "LIBRARY READ ERROR";
+  }
+  snprintf(player_status_text, sizeof(player_status_text), "%s", status);
+  ui_draw_text(8U, 92U, 224U, player_status_text,
+               music_view == MUSIC_VIEW_PLAYER ? UI_THEME_MUTED
+                                               : UI_THEME_BACKGROUND,
+               UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
+}
+
+static void music_player_play_draw(void) {
+  const char *text = audio_get_state() == AUDIO_PLAYING ? "PAUSE" : "PLAY";
+  music_button_draw(player_play_rect, text);
+}
+
+static void music_player_speed_draw(void) {
+  switch (audio_get_speed()) {
+  case AUDIO_SPEED_0_75X:
+    snprintf(player_speed_text, sizeof(player_speed_text), "0.75X");
+    break;
+  case AUDIO_SPEED_1_25X:
+    snprintf(player_speed_text, sizeof(player_speed_text), "1.25X");
+    break;
+  default:
+    snprintf(player_speed_text, sizeof(player_speed_text), "1.0X");
+    break;
+  }
+  music_button_draw(player_speed_rect, player_speed_text);
+}
+
+static void music_player_filter_draw(void) {
+  const char *label;
+  const char *value;
+  switch (audio_get_filter()) {
+  case AUDIO_FILTER_LOW_PASS:
+    label = "LPF";
+    value = "FILTER: LOW-PASS";
+    break;
+  case AUDIO_FILTER_HIGH_PASS:
+    label = "HPF";
+    value = "FILTER: HIGH-PASS";
+    break;
+  default:
+    label = "FLT";
+    value = "FILTER: OFF";
+    break;
+  }
+  snprintf(player_filter_text, sizeof(player_filter_text), "%s", label);
+  snprintf(player_filter_value_text, sizeof(player_filter_value_text), "%s",
+           value);
+  music_button_draw(player_filter_rect, player_filter_text);
+  ui_draw_text(0U, 180U, ILI9341_WIDTH, player_filter_value_text,
+               UI_THEME_MUTED, UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
+}
+
+static void music_volume_draw(void) {
+  int32_t value = audio_get_volume();
+  char text[20];
+  snprintf(text, sizeof(text), "VOLUME: %ld%%", (long)value);
+  ui_draw_text(0U, 208U, ILI9341_WIDTH, text, UI_THEME_MUTED,
+               UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
+  music_bar_draw(player_volume_rect, value, 0, 100);
+  displayed_volume = value;
+}
+
+static void music_eq_band_draw(size_t band) {
+  const char *name = band == 0U ? "BASS" : (band == 1U ? "MID" : "TREBLE");
+  audio_eq_t equalizer = audio_get_eq();
+  int32_t gains[3] = {equalizer.bass, equalizer.mid, equalizer.treble};
+  char text[24];
+  snprintf(text, sizeof(text), "%s: %+ld DB", name, (long)gains[band]);
+  ui_draw_text(0U, (uint16_t)(equalizer_bars[band].y - 24U),
+               ILI9341_WIDTH, text, UI_THEME_TEXT, UI_THEME_BACKGROUND,
+               UI_ALIGN_CENTER);
+  music_bar_draw(equalizer_bars[band], gains[band], AUDIO_EQ_GAIN_MIN_DB,
+                 AUDIO_EQ_GAIN_MAX_DB);
+}
+
+static void music_eq_draw(void) {
+  ui_page_draw("Equalizer");
+  for (size_t band = 0U; band < 3U; ++band) {
+    music_eq_band_draw(band);
+  }
+  music_button_draw(equalizer_reset_rect, "RESET FLAT");
+}
+
+static bool music_library_result_valid(void) {
+  const storage_result_t *result = storage_result();
+  return !scan_pending && result->page == page && !result->error &&
+         !result->folder_missing && result->count > 0U;
+}
+
+static void music_library_draw(void) {
+  ui_page_draw("Music Player");
+  const storage_result_t *result = storage_result();
+  if (scan_pending) {
+    snprintf(library_message, sizeof(library_message), "%s", "LOADING MUSIC...");
+  } else if (result->folder_missing) {
+    snprintf(library_message, sizeof(library_message), "%s",
+             "MUSIC FOLDER NOT FOUND");
+  } else if (result->error) {
+    snprintf(library_message, sizeof(library_message), "%s",
+             result->restart_required ? "SD READ ERROR - RESTART"
+                                      : "UNABLE TO READ SD CARD");
+  } else if (result->count == 0U) {
+    snprintf(library_message, sizeof(library_message), "%s",
+             "NO MP3 FILES IN MUSIC");
+  } else {
+    library_message[0] = '\0';
+  }
+
+  if (library_message[0] != '\0') {
+    ui_draw_fill(MUSIC_ROW_X, MUSIC_ROW_TOP, MUSIC_ROW_WIDTH, MUSIC_ROW_HEIGHT,
+                 UI_THEME_PANEL);
+    ui_draw_border(MUSIC_ROW_X, MUSIC_ROW_TOP, MUSIC_ROW_WIDTH, MUSIC_ROW_HEIGHT,
+                   2U, UI_THEME_BORDER);
+    ui_draw_text(MUSIC_ROW_X, MUSIC_ROW_TOP + 14U, MUSIC_ROW_WIDTH,
+                 library_message, UI_THEME_TEXT, UI_THEME_PANEL,
+                 UI_ALIGN_CENTER);
+  } else {
+    for (size_t i = 0U; i < result->count; ++i) {
+      uint16_t y = (uint16_t)(MUSIC_ROW_TOP + i * MUSIC_ROW_STEP);
+      ui_draw_fill(MUSIC_ROW_X, y, MUSIC_ROW_WIDTH, MUSIC_ROW_HEIGHT,
+                   UI_THEME_PANEL);
+      ui_draw_border(MUSIC_ROW_X, y, MUSIC_ROW_WIDTH, MUSIC_ROW_HEIGHT, 2U,
+                     UI_THEME_BORDER);
+      ui_draw_text(MUSIC_ROW_X + 6U, (uint16_t)(y + 14U),
+                   MUSIC_ROW_WIDTH - 12U, result->names[i], UI_THEME_TEXT,
+                   UI_THEME_PANEL, UI_ALIGN_LEFT);
+    }
+  }
+
+  music_button_draw(library_previous_rect, "PREV");
+  music_button_draw(library_next_rect, "NEXT");
+  char page_text[16];
+  snprintf(page_text, sizeof(page_text), "PAGE %lu",
+           (unsigned long)(page + 1UL));
+  ui_draw_text(72U, 280U, 96U, page_text, UI_THEME_MUTED,
+               UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
+}
+
+static void music_player_draw(void) {
+  ui_page_draw("Now Playing");
+  music_button_draw(player_stop_rect, "STOP");
+  music_player_name_draw();
+  music_player_status_draw();
+  music_player_play_draw();
+  music_player_speed_draw();
+  music_player_filter_draw();
+  music_button_draw(player_eq_rect, "EQ");
+  music_volume_draw();
+  music_button_draw(player_previous_rect, "PREV");
+  music_button_draw(player_next_rect, "NEXT");
+  last_player_tick = osKernelGetTickCount();
+}
+
+static void music_request_page(uint32_t requested_page) {
+  page = requested_page;
+  scan_page = page;
+  scan_pending = true;
+  music_view = MUSIC_VIEW_LIBRARY;
+}
+
+static void music_play_selection(const char *filename, size_t index) {
+  command_busy = !audio_play(filename);
+  if (!command_busy) {
+    selected_index = index;
+    snprintf(selected_filename, sizeof(selected_filename), "%s", filename);
+    ble_player_set_title(selected_filename);
+  }
+}
+
+static void music_player_open(const char *filename, size_t index) {
+  audio_state_t state = audio_get_state();
+  const storage_result_t *result = storage_result();
+  bool current_track =
+      strcmp(selected_filename, filename) == 0 &&
+      (state == AUDIO_LOADING || state == AUDIO_PLAYING ||
+       state == AUDIO_PAUSED);
+  navigation_error = false;
+  selected_index = index;
+  memcpy(selected_names, result->names, sizeof(selected_names));
+  selected_count = result->count;
+  selected_has_next = result->has_next;
+  snprintf(selected_filename, sizeof(selected_filename), "%s", filename);
+  ble_player_set_title(selected_filename);
+  encoder_partial_counts = 0;
+  gpio_rotatary_enc_snapshot();
+  displayed_volume = -1;
+  if (!current_track) {
+    command_busy = !audio_play(selected_filename);
+  }
+  music_player_open_screen();
+}
+
+static void music_library_open(void) {
+  music_view = MUSIC_VIEW_LIBRARY;
+  navigation_pending = false;
+  navigation_count = 0U;
+  scan_pending = true;
+  scan_page = page;
+  ui_set_screen(&library_screen);
+  if (!storage_request(page)) {
+    scan_pending = false;
+    snprintf(library_message, sizeof(library_message), "%s",
+             "UNABLE TO START SD SCAN");
+    music_library_draw();
+  }
+}
+
+static void music_player_open_screen(void) {
+  music_view = MUSIC_VIEW_PLAYER;
+  displayed_volume = -1;
+  ui_set_screen(&player_screen);
+}
+
+static void music_equalizer_open(void) {
+  music_view = MUSIC_VIEW_EQUALIZER;
+  ui_set_screen(&equalizer_screen);
+}
+
+static void music_library_select(size_t index) {
+  if (!music_library_result_valid() || index >= storage_result()->count) {
+    return;
+  }
+  music_player_open(storage_result()->names[index], index);
+}
+
+static void music_library_handle_input(const ui_input_t *input) {
+  if (ui_page_back_pressed(input)) {
+    ui_set_screen(&home_screen);
+    return;
+  }
+  if (input->storage_ready) {
+    music_handle_storage_ready();
+    return;
+  }
+  if (ui_input_hit(input, library_previous_rect) && page > 0U) {
+    music_request_page(page - 1U);
+    music_library_open();
+    return;
+  }
+  if (ui_input_hit(input, library_next_rect) && !scan_pending &&
+      storage_result()->has_next && page < UINT32_MAX - 1U) {
+    music_request_page(page + 1U);
+    music_library_open();
+    return;
+  }
+  if (input->touch_pressed && music_library_result_valid()) {
+    for (size_t i = 0U; i < storage_result()->count; ++i) {
+      ui_rect_t rect = {
+          .x = MUSIC_ROW_X,
+          .y = (uint16_t)(MUSIC_ROW_TOP + i * MUSIC_ROW_STEP),
+          .width = MUSIC_ROW_WIDTH,
+          .height = MUSIC_ROW_HEIGHT,
+      };
+      if (ui_input_hit(input, rect)) {
+        music_library_select(i);
+        return;
+      }
+    }
+  }
+}
+
+static void music_toggle_playback(void) {
+  audio_state_t state = audio_get_state();
+  if (state == AUDIO_PLAYING || state == AUDIO_PAUSED) {
+    command_busy = !audio_toggle_pause();
+  } else if (selected_filename[0] != '\0') {
+    command_busy = !audio_play(selected_filename);
+  }
+  music_player_status_draw();
+  music_player_play_draw();
+}
+
+static void music_cycle_speed(void) {
+  switch (audio_get_speed()) {
+  case AUDIO_SPEED_0_75X:
+    audio_set_speed(AUDIO_SPEED_1_0X);
+    break;
+  case AUDIO_SPEED_1_25X:
+    audio_set_speed(AUDIO_SPEED_0_75X);
+    break;
+  default:
+    audio_set_speed(AUDIO_SPEED_1_25X);
+    break;
+  }
+  music_player_speed_draw();
+}
+
+static void music_cycle_filter(void) {
+  switch (audio_get_filter()) {
+  case AUDIO_FILTER_BYPASS:
+    audio_set_filter(AUDIO_FILTER_LOW_PASS);
+    break;
+  case AUDIO_FILTER_LOW_PASS:
+    audio_set_filter(AUDIO_FILTER_HIGH_PASS);
+    break;
+  default:
+    audio_set_filter(AUDIO_FILTER_BYPASS);
+    break;
+  }
+  music_player_filter_draw();
+}
+
+static void music_stop(void) {
+  command_busy = !audio_stop();
+  if (!command_busy) {
+    navigation_pending = false;
+    navigation_count = 0U;
+  }
+  music_player_status_draw();
+  music_player_play_draw();
+}
+
+static void music_navigate_start(bool previous) {
+  navigation_error = false;
+  if ((previous && selected_index > 0U) ||
+      (!previous && selected_index + 1U < selected_count)) {
+    size_t index = previous ? selected_index - 1U : selected_index + 1U;
+    music_play_selection(selected_names[index], index);
+    music_player_name_draw();
+    music_player_status_draw();
+    music_player_play_draw();
+    return;
+  }
+  if (page == 0U && !selected_has_next && selected_count > 0U) {
+    size_t index = previous ? selected_count - 1U : 0U;
+    music_play_selection(selected_names[index], index);
+    music_player_name_draw();
+    music_player_status_draw();
+    music_player_play_draw();
+    return;
+  }
+
+  bool last = previous && page == 0U;
+  if (!previous && selected_has_next && page == UINT32_MAX - 1U) {
+    return;
+  }
+  scan_page = previous ? (last ? 0U : page - 1U)
+                       : (selected_has_next ? page + 1U : 0U);
+  scan_pending = last ? storage_request_last() : storage_request(scan_page);
+  if (scan_pending) {
+    navigation_pending = true;
+    navigation_previous = previous;
+  } else {
+    command_busy = true;
+  }
+}
+
+static void music_navigate_pending(void) {
+  while (!scan_pending && navigation_count > 0U) {
+    bool previous = navigation_queue[navigation_head];
+    navigation_head = (navigation_head + 1U) % MUSIC_NAVIGATION_CAPACITY;
+    --navigation_count;
+    music_navigate_start(previous);
+    if (command_busy) {
+      navigation_count = 0U;
+      break;
+    }
+  }
+}
+
+static void music_navigate(bool previous) {
+  if (navigation_count == MUSIC_NAVIGATION_CAPACITY) {
+    command_busy = true;
+  } else {
+    size_t tail =
+        (navigation_head + navigation_count) % MUSIC_NAVIGATION_CAPACITY;
+    navigation_queue[tail] = previous;
+    ++navigation_count;
+    command_busy = false;
+    music_navigate_pending();
+  }
+  music_player_status_draw();
+  music_player_play_draw();
+}
+
+static void music_set_volume(int32_t value) {
+  if (value < 0) {
+    value = 0;
+  } else if (value > 100) {
+    value = 100;
+  }
+  audio_set_volume((uint8_t)value);
+  if (value != displayed_volume && music_view == MUSIC_VIEW_PLAYER) {
+    music_volume_draw();
+  }
+  displayed_volume = value;
+}
+
+static void music_player_handle_input(const ui_input_t *input) {
+  if (input->storage_ready) {
+    music_handle_storage_ready();
+  }
+  if (ui_page_back_pressed(input)) {
+    music_library_open();
+    return;
+  }
+  if (ui_input_hit(input, player_stop_rect)) {
+    music_stop();
+    return;
+  }
+  if (ui_input_hit(input, player_play_rect)) {
+    music_toggle_playback();
+  } else if (ui_input_hit(input, player_speed_rect)) {
+    music_cycle_speed();
+  } else if (ui_input_hit(input, player_filter_rect)) {
+    music_cycle_filter();
+  } else if (ui_input_hit(input, player_eq_rect)) {
+    music_equalizer_open();
+    return;
+  } else if (ui_input_hit(input, player_previous_rect) || input->previous) {
+    music_navigate(true);
+    return;
+  } else if (ui_input_hit(input, player_next_rect) || input->next) {
+    music_navigate(false);
+    return;
+  }
+  if (input->play) {
+    music_toggle_playback();
+  }
+  if (input->speed) {
+    music_cycle_speed();
+  }
+  if (input->touch_active &&
+      input->touch_x >= (int16_t)player_volume_rect.x &&
+      input->touch_x < (int16_t)(player_volume_rect.x +
+                                 player_volume_rect.width) &&
+      input->touch_y >= (int16_t)player_volume_rect.y &&
+      input->touch_y < (int16_t)(player_volume_rect.y +
+                                 player_volume_rect.height)) {
+    music_set_volume(music_bar_value(player_volume_rect, input->touch_x, 0,
+                                     100));
+  } else if (input->encoder_delta != 0) {
+    int32_t value = gpio_rotatary_enc_adjust(
+        audio_get_volume(), input->encoder_delta, &encoder_partial_counts, 0,
+        100);
+    music_set_volume(value);
+  }
+  if (osKernelGetTickCount() - last_player_tick >=
+      APP_MS_TO_TICKS(MUSIC_STATUS_MS)) {
+    last_player_tick = osKernelGetTickCount();
+    music_player_status_draw();
+    music_player_play_draw();
+  }
+}
+
+static void music_eq_adjust(size_t band, int32_t value) {
+  audio_eq_t equalizer = audio_get_eq();
+  int8_t *gain = band == 0U ? &equalizer.bass
+                            : (band == 1U ? &equalizer.mid
+                                          : &equalizer.treble);
+  if (*gain == value) {
+    return;
+  }
+  *gain = (int8_t)value;
+  if (audio_set_eq(equalizer)) {
+    music_eq_band_draw(band);
+  }
+}
+
+static void music_equalizer_handle_input(const ui_input_t *input) {
+  if (ui_page_back_pressed(input)) {
+    music_player_open_screen();
+    return;
+  }
+  if (ui_input_hit(input, equalizer_reset_rect) ||
+      (input->navigation_mode && input->play)) {
+    const audio_eq_t flat = {0};
+    if (audio_set_eq(flat)) {
+      music_eq_draw();
+    }
+    return;
+  }
+  if (input->touch_active) {
+    for (size_t band = 0U; band < 3U; ++band) {
+      ui_rect_t rect = equalizer_bars[band];
+      if (input->touch_x >= (int16_t)rect.x &&
+          input->touch_x < (int16_t)(rect.x + rect.width) &&
+          input->touch_y >= (int16_t)(rect.y - 8U) &&
+          input->touch_y < (int16_t)(rect.y + rect.height + 8U)) {
+        music_eq_adjust(band, music_bar_value(rect, input->touch_x,
+                                             AUDIO_EQ_GAIN_MIN_DB,
+                                             AUDIO_EQ_GAIN_MAX_DB));
+        return;
+      }
+    }
+  }
+}
+
+static void music_navigation_ready(const storage_result_t *result) {
+  if (result->error || result->folder_missing || result->count == 0U) {
+    navigation_error = true;
+    navigation_count = 0U;
+    music_player_status_draw();
+    return;
+  }
+  size_t index = navigation_previous ? result->count - 1U : 0U;
+  music_play_selection(result->names[index], index);
+  if (command_busy) {
+    navigation_count = 0U;
+    music_player_status_draw();
+    return;
+  }
+  page = scan_page;
+  selected_count = result->count;
+  selected_has_next = result->has_next;
+  memcpy(selected_names, result->names, sizeof(selected_names));
+  music_player_name_draw();
+  music_player_status_draw();
+  music_player_play_draw();
+  music_navigate_pending();
+}
+
+void music_service(void) {
+  ble_player_command_t command;
+  while (!navigation_pending && ble_player_take_command(&command)) {
+    switch (command.opcode) {
+    case 1U:
+      if (selected_filename[0] != '\0') {
+        command_busy = !audio_set_playing(true, selected_filename);
+      }
+      break;
+    case 2U:
+      command_busy = !audio_set_playing(false, selected_filename);
+      break;
+    case 3U:
+    case 4U:
+      if (music_view == MUSIC_VIEW_PLAYER) {
+        music_navigate(command.opcode == 3U);
+      }
+      break;
+    case 0x10U:
+      music_set_volume(command.value[0]);
+      break;
+    case 0x11U:
+      audio_set_filter((audio_filter_t)command.value[0]);
+      if (music_view == MUSIC_VIEW_PLAYER) {
+        music_player_filter_draw();
+      }
+      break;
+    case 0x12U: {
+      audio_eq_t equalizer = {(int8_t)command.value[0],
+                              (int8_t)command.value[1],
+                              (int8_t)command.value[2]};
+      (void)audio_set_eq(equalizer);
+      if (music_view == MUSIC_VIEW_EQUALIZER) {
+        music_eq_draw();
+      }
+      break;
+    }
+    default:
+      break;
+    }
+  }
+}
+
+static void music_handle_storage_ready(void) {
+  scan_pending = false;
+  const storage_result_t *result = storage_result();
+  if (navigation_pending) {
+    navigation_pending = false;
+    if (navigation_previous && scan_page == 0U && !result->error) {
+      scan_page = result->page;
+    }
+    music_navigation_ready(result);
+    return;
+  }
+  if (music_view == MUSIC_VIEW_LIBRARY) {
+    if (page != scan_page) {
+      music_library_open();
+    } else {
+      music_library_draw();
+    }
+  }
+}
+
+void ui_open_music(void) {
+  page = 0U;
+  selected_filename[0] = '\0';
+  selected_count = 0U;
+  selected_index = 0U;
+  selected_has_next = false;
+  navigation_head = 0U;
+  navigation_count = 0U;
+  navigation_pending = false;
+  command_busy = false;
+  displayed_volume = -1;
+  music_library_open();
+}
