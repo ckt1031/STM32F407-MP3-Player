@@ -92,7 +92,7 @@ HAL_StatusTypeDef xpt2046_poll(xpt2046_sample_t *sample) {
   }
   HAL_GPIO_WritePin(TOUCH_CS_GPIO_Port, TOUCH_CS_Pin, GPIO_PIN_SET);
   HAL_StatusTypeDef restore =
-      spi1_bus_set_prescaler(SPI_BAUDRATEPRESCALER_16);
+      spi1_bus_set_prescaler(SPI_BAUDRATEPRESCALER_8);
   if (status == HAL_OK) {
     status = restore;
   }

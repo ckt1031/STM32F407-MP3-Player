@@ -69,8 +69,9 @@ cmake --build --preset SelfTest
 
 Flash `build/SelfTest/ELEC3300-Project.elf`. The display shows a title and
 eight colour bars, followed by live raw, median-filtered, and pixel touch
-coordinates. The LCD uses SPI1 at 5.25 MHz (`/16`); touch reads use 1.3125 MHz
-(`/64`). Touch is polled through PE6, which is configured as a pull-up input
+coordinates. The LCD uses SPI1 at 10.5 MHz (`/8`); touch reads use 1.3125 MHz
+(`/64`). The LCD rate is slightly above the ILI9341's nominal 10 MHz serial
+limit. Touch is polled through PE6, which is configured as a pull-up input
 rather than an EXTI source. The normal `Debug` and `Release` presets continue
 to build the native UI.
 

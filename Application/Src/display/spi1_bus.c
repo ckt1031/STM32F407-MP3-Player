@@ -17,7 +17,9 @@ static HAL_StatusTypeDef set_prescaler(uint32_t prescaler) {
 
 HAL_StatusTypeDef spi1_bus_init(void) {
   spi1_bus_deselect_all();
-  return set_prescaler(SPI_BAUDRATEPRESCALER_16);
+  /* The requested LCD rate is 10.5 MHz, slightly above the ILI9341 nominal
+   * 10 MHz limit. Touch temporarily switches to /64 and restores this rate. */
+  return set_prescaler(SPI_BAUDRATEPRESCALER_8);
 }
 
 HAL_StatusTypeDef spi1_bus_set_prescaler(uint32_t prescaler) {

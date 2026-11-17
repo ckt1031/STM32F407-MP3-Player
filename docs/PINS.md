@@ -95,9 +95,9 @@ UART: 115200 baud, 8-N-1. Power the board from USB or the 5V pin, not both.
 
 - LCD and touch share SPI1. Select one device at a time. The UI task waits for
   LCD DMA completion before switching buses. The standalone display driver uses
-  `/16` (5.25 MHz) for the LCD because the ILI9341 write-clock limit is 10 MHz,
-  and `/64` (1.3125 MHz) for touch. Both chip selects are high while the
-  prescaler changes. Touch is polled through PE6.
+  `/8` (10.5 MHz) for the LCD, slightly above the ILI9341 nominal 10 MHz
+  write-clock limit, and `/64` (1.3125 MHz) for touch. Both chip selects are
+  high while the prescaler changes. Touch is polled through PE6.
 - MAX98357A and PCM5102A share I2S2 and receive the same audio.
 - Carrier U4: 5 V on pad 21, GND on pads 22/23/24/44, GPIO44 to PA2, GPIO43 to
   PA3, 3V3 unconnected.
