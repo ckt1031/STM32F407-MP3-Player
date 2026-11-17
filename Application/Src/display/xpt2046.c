@@ -4,6 +4,7 @@
 #include "display/ili9341.h"
 #include "display/spi1_bus.h"
 #include "main.h"
+#include <stdatomic.h>
 
 #define TOUCH_CMD_X 0xd0U
 #define TOUCH_CMD_Y 0x90U
@@ -14,6 +15,9 @@
 #define TOUCH_Y_MAX 3900U
 
 extern SPI_HandleTypeDef hspi1;
+
+/* Published by startup and read by EXTI; the ISR only wakes the UI task. */
+static _Atomic(osThreadId_t) ui_task;
 
 static uint16_t median(uint16_t values[TOUCH_SAMPLES]) {
   for (size_t i = 1; i < TOUCH_SAMPLES; ++i) {
@@ -67,6 +71,15 @@ static int16_t scale_axis(uint16_t raw, uint16_t minimum, uint16_t maximum,
 
 void xpt2046_init(void) {
   HAL_GPIO_WritePin(TOUCH_CS_GPIO_Port, TOUCH_CS_Pin, GPIO_PIN_SET);
+}
+
+void xpt2046_set_task(osThreadId_t task) { atomic_store(&ui_task, task); }
+
+void xpt2046_irq_handler(void) {
+  osThreadId_t task = atomic_load(&ui_task);
+  if (task != NULL) {
+    (void)osThreadFlagsSet(task, TOUCH_IRQ_FLAG);
+  }
 }
 
 HAL_StatusTypeDef xpt2046_poll(xpt2046_sample_t *sample) {

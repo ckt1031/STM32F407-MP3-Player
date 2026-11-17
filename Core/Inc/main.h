@@ -65,6 +65,7 @@ void Error_Handler(void);
 #define BTN_NEXT_EXTI_IRQn EXTI3_IRQn
 #define TOUCH_IRQ_Pin GPIO_PIN_6
 #define TOUCH_IRQ_GPIO_Port GPIOE
+#define TOUCH_IRQ_EXTI_IRQn EXTI9_5_IRQn
 #define LCD_CS_Pin GPIO_PIN_0
 #define LCD_CS_GPIO_Port GPIOB
 #define LCD_DCX_Pin GPIO_PIN_1

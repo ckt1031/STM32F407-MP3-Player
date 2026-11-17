@@ -81,6 +81,7 @@ void app_tasks_start(void) {
   }
 
   UserInterfaceHandle = osThreadNew(app_ui_task, NULL, &ui_attributes);
+  xpt2046_set_task(UserInterfaceHandle);
   osThreadId_t input =
       osThreadNew(gpio_buttons_run, UserInterfaceHandle, &input_attributes);
   gpio_buttons_set_task(input);
