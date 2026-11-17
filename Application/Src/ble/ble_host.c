@@ -97,9 +97,6 @@ bool ble_host_debug_init(void) {
   memset(&debug_status, 0, sizeof(debug_status));
   debug_status.hci_state = BLE_HOST_HCI_OFF;
   memcpy(debug_status.local_address, ble_random_address, BLE_HOST_ADDRESS_SIZE);
-  for (size_t i = 0U; i < BLE_MAX_CONNECTIONS; ++i) {
-    links[i].handle = HCI_CON_HANDLE_INVALID;
-  }
   return true;
 }
 
@@ -160,7 +157,7 @@ static void ble_host_advertise(void) {
 }
 
 static ble_host_link_t *ble_host_link_for_handle(hci_con_handle_t handle) {
-  for (size_t i = 0U; i < BLE_MAX_CONNECTIONS; ++i) {
+  for (size_t i = 0U; i < link_count; ++i) {
     if (links[i].handle == handle) {
       return &links[i];
     }
@@ -243,33 +240,11 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
         bd_addr_t peer_address;
         hci_subevent_le_connection_complete_get_peer_address(packet,
                                                              peer_address);
-        ble_host_link_t *link = ble_host_link_for_handle(handle);
-        if (link != NULL) {
-          if (memcmp(link->peer_address, peer_address,
-                     BLE_HOST_ADDRESS_SIZE) != 0) {
-            /* A dropped disconnect can let the controller reuse this handle
-             * for a new peer. Replace the stale profile state. */
-            memcpy(link->peer_address, peer_address, BLE_HOST_ADDRESS_SIZE);
-            ble_profile_disconnected(handle);
-            ble_profile_connected(handle);
-            printf("BLE: replaced handle 0x%04X %s (%u/%u)\r\n",
-                   (unsigned)handle, bd_addr_to_str(peer_address),
-                   (unsigned)link_count, (unsigned)BLE_MAX_CONNECTIONS);
-          } else {
-            printf("BLE: duplicate connection event for handle 0x%04X %s\r\n",
-                   (unsigned)handle, bd_addr_to_str(peer_address));
-          }
-          ble_host_update_advertising();
-          ble_host_debug_publish();
-          break;
-        }
         if (link_count >= BLE_MAX_CONNECTIONS) {
-          printf("BLE: connection limit reached; dropping handle 0x%04X\r\n",
-                 (unsigned)handle);
           (void)gap_disconnect(handle);
           break;
         }
-        link = &links[link_count];
+        ble_host_link_t *link = &links[link_count];
         link->handle = handle;
         memcpy(link->peer_address, peer_address, BLE_HOST_ADDRESS_SIZE);
         link_count++;
@@ -287,18 +262,11 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
   case HCI_EVENT_DISCONNECTION_COMPLETE: {
     hci_con_handle_t handle =
         hci_event_disconnection_complete_get_connection_handle(packet);
-    size_t index = 0U;
-    while (index < link_count) {
-      if (links[index].handle != handle) {
-        index++;
-        continue;
+    for (size_t i = 0U; i < link_count; ++i) {
+      if (links[i].handle == handle) {
+        links[i] = links[--link_count];
+        break;
       }
-      link_count--;
-      if (index != link_count) {
-        links[index] = links[link_count];
-      }
-      memset(&links[link_count], 0, sizeof(links[link_count]));
-      links[link_count].handle = HCI_CON_HANDLE_INVALID;
     }
     ble_profile_disconnected(handle);
     ble_host_update_advertising();
@@ -354,7 +322,6 @@ void ble_host_task(void *argument) {
   hci_add_event_handler(&hci_event_registration);
   sm_event_registration.callback = &ble_host_event_handler;
   sm_add_event_handler(&sm_event_registration);
-  att_server_register_packet_handler(&ble_host_event_handler);
 
   btstack_run_loop_set_timer_handler(&status_timer, ble_host_status_timer);
   btstack_run_loop_set_timer(&status_timer, BLE_STATUS_PERIOD_MS);
