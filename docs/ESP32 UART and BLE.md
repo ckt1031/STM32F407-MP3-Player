@@ -101,6 +101,17 @@ Only the latest value is guaranteed. The separate read avoids the default
 
 For example, the title `Hello` has the value `0148656c6c6f`; `00` clears it.
 
+## On-device diagnostics
+
+The **Bluetooth Test** page mirrors the BTstack HCI state, static local
+address, connected peer address and handle, Status and Track Changed CCCD
+subscriptions, and cumulative USART2 error and overrun counts. Its
+**Disconnect** action calls `gap_disconnect` for the active connection.
+**Advertise** enables legacy advertising again when the HCI is working and no
+client is connected. **Send test notify** queues both notifications even when
+the player state has not changed; a client still receives them only after
+subscribing to the relevant CCCD.
+
 ## BLE limits
 
 - One connection at a time, legacy advertising, static random address

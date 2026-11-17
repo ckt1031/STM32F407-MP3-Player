@@ -42,7 +42,7 @@ static void app_audio_task(void *argument) {
 
 void app_tasks_start(void) {
   if (!console_init() || !storage_init() || !audio_init() ||
-      !ble_player_init()) {
+      !ble_player_init() || !ble_host_debug_init()) {
     Error_Handler();
   }
 

@@ -78,8 +78,9 @@ Replace `/dev/cu.usbmodemXXXX` with the device's port. The local
 
 The `Debug` and `Release` presets build the native UI directly against the
 ILI9341 and XPT2046 drivers, with no GUI framework or LVGL dependency. The
-Home screen routes to Music Player, SD Info, STM32 Info, Hardware Test, and
-Touch Test. Tap a tile to open it and tap **Back** to return.
+Home screen routes to Music Player, SD Info, STM32 Info, Bluetooth Test,
+Hardware Test, and Touch Test. Tap a tile to open it and tap **Back** to
+return.
 
 Hold **Speed** on Home to toggle encoder navigation mode. Turn the encoder to
 move the Home focus outline and press **Play** to open the selected tile.
@@ -103,6 +104,14 @@ The back arrow returns to the home screen.
 Open **Hardware Test** to view button and encoder input. The **MAX speaker**
 switch controls the MAX98357A through `SD_MODE`: off drives PD12 low and mutes
 the speaker while the PCM5102A headphone output continues.
+
+## Bluetooth test
+
+Open **Bluetooth Test** to see the HCI state, local and connected peer
+addresses, connection handle, GATT notification subscriptions, and cumulative
+UART error and overrun counts. **Disconnect** drops an active link,
+**Advertise** restarts advertising while idle, and **Send test notify** forces
+status and track-changed notifications for subscribed clients.
 
 ## Control modes
 

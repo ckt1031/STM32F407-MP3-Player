@@ -7,10 +7,12 @@
 #include "btstack.h"
 #include "btstack_run_loop_freertos.h"
 #include "btstack_uart_block.h"
+#include "cmsis_os2.h"
 #include "hal_time_ms.h"
 #include "hci_transport_h4.h"
 #include "stm32f4xx_hal.h"
 
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -18,11 +20,23 @@
 /* platform/freertos/btstack_uart_block_freertos.c has no public header. */
 const btstack_uart_block_t *btstack_uart_block_freertos_instance(void);
 
-#define BLE_DEVICE_NAME "ELEC3300 Music 32"
 #define BLE_STATUS_PERIOD_MS 100U
+#define BLE_DEBUG_COMMAND_DEPTH 4U
 
 static const bd_addr_t ble_random_address = {
     0xC0, 0x33, 0x20, 0x00, 0x00, 0x01}; /* C0:33:20:00:00:01 */
+static const osMutexAttr_t debug_mutex_attributes = {
+    .name = "BleDebug",
+};
+static osMessageQueueId_t debug_commands;
+static osMutexId_t debug_mutex;
+static ble_host_status_t debug_status;
+static bool advertising;
+static bool connected;
+static hci_con_handle_t connection = HCI_CON_HANDLE_INVALID;
+static bd_addr_t peer_address;
+static uint32_t uart_errors_total;
+static uint32_t uart_overruns_total;
 
 /*
  * HCI UART to the ESP32-S3 controller.
@@ -47,21 +61,117 @@ static uint8_t adv_data[31];
 
 uint32_t hal_time_ms(void) { return HAL_GetTick(); }
 
+static ble_host_hci_state_t ble_host_hci_state(void) {
+  switch (hci_get_state()) {
+  case HCI_STATE_OFF:
+    return BLE_HOST_HCI_OFF;
+  case HCI_STATE_INITIALIZING:
+    return BLE_HOST_HCI_INITIALIZING;
+  case HCI_STATE_WORKING:
+    return BLE_HOST_HCI_WORKING;
+  case HCI_STATE_HALTING:
+    return BLE_HOST_HCI_HALTING;
+  case HCI_STATE_SLEEPING:
+    return BLE_HOST_HCI_SLEEPING;
+  case HCI_STATE_FALLING_ASLEEP:
+    return BLE_HOST_HCI_FALLING_ASLEEP;
+  default:
+    return BLE_HOST_HCI_UNKNOWN;
+  }
+}
+
+bool ble_host_debug_init(void) {
+  debug_mutex = osMutexNew(&debug_mutex_attributes);
+  debug_commands =
+      osMessageQueueNew(BLE_DEBUG_COMMAND_DEPTH, sizeof(ble_host_command_t),
+                        NULL);
+  if (debug_mutex == NULL || debug_commands == NULL) {
+    return false;
+  }
+
+  memset(&debug_status, 0, sizeof(debug_status));
+  debug_status.hci_state = BLE_HOST_HCI_OFF;
+  debug_status.connection_handle = HCI_CON_HANDLE_INVALID;
+  memcpy(debug_status.local_address, ble_random_address, BLE_HOST_ADDRESS_SIZE);
+  return true;
+}
+
+bool ble_host_debug_snapshot(ble_host_status_t *status) {
+  if (osMutexAcquire(debug_mutex, 0U) != osOK) {
+    return false;
+  }
+  *status = debug_status;
+  (void)osMutexRelease(debug_mutex);
+  return true;
+}
+
+bool ble_host_debug_command(ble_host_command_t command) {
+  return osMessageQueuePut(debug_commands, &command, 0U, 0U) == osOK;
+}
+
+static void ble_host_debug_publish(void) {
+  if (osMutexAcquire(debug_mutex, 0U) != osOK) {
+    return;
+  }
+  debug_status.hci_state = ble_host_hci_state();
+  debug_status.advertising = advertising;
+  debug_status.connected = connected;
+  debug_status.status_subscribed = ble_profile_status_subscribed();
+  debug_status.track_subscribed = ble_profile_track_subscribed();
+  debug_status.connection_handle =
+      connected ? connection : HCI_CON_HANDLE_INVALID;
+  memcpy(debug_status.local_address, ble_random_address, BLE_HOST_ADDRESS_SIZE);
+  memcpy(debug_status.peer_address, peer_address, BLE_HOST_ADDRESS_SIZE);
+  debug_status.uart_errors = uart_errors_total;
+  debug_status.uart_overruns = uart_overruns_total;
+  (void)osMutexRelease(debug_mutex);
+}
+
 static void ble_host_advertise(void) {
   size_t length = 0U;
-  size_t name_length = strlen(BLE_DEVICE_NAME);
+  size_t name_length = strlen(BLE_HOST_DEVICE_NAME);
   adv_data[length++] = 2U;
   adv_data[length++] = BLUETOOTH_DATA_TYPE_FLAGS;
   adv_data[length++] = 0x06; /* LE general discoverable, BR/EDR unsupported. */
   adv_data[length++] = (uint8_t)(name_length + 1U);
   adv_data[length++] = BLUETOOTH_DATA_TYPE_COMPLETE_LOCAL_NAME;
-  memcpy(&adv_data[length], BLE_DEVICE_NAME, name_length);
+  memcpy(&adv_data[length], BLE_HOST_DEVICE_NAME, name_length);
   length += name_length;
 
   gap_advertisements_set_data((uint8_t)length, adv_data);
   /* ADV_IND, public address, all three advertising channels. */
   gap_advertisements_set_params(0x0030, 0x0030, 0, 0, NULL, 0x07, 0);
   gap_advertisements_enable(1);
+  advertising = true;
+}
+
+static void ble_host_debug_handle_commands(void) {
+  ble_host_command_t command;
+  while (osMessageQueueGet(debug_commands, &command, NULL, 0U) == osOK) {
+    switch (command) {
+    case BLE_HOST_COMMAND_DISCONNECT:
+      if (connected) {
+        uint8_t status = gap_disconnect(connection);
+        printf("BLE: disconnect request status 0x%02X\r\n", status);
+      }
+      break;
+    case BLE_HOST_COMMAND_ADVERTISE:
+      if (!connected && hci_get_state() == HCI_STATE_WORKING) {
+        gap_advertisements_enable(1);
+        advertising = true;
+        printf("BLE: advertising re-enabled\r\n");
+      }
+      break;
+    case BLE_HOST_COMMAND_TEST_NOTIFY:
+      if (connected) {
+        ble_profile_test_notify();
+        printf("BLE: test notification requested\r\n");
+      }
+      break;
+    default:
+      break;
+    }
+  }
 }
 
 static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
@@ -79,22 +189,39 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
        * the current database a fresh identity without changing the profile. */
       gap_random_address_set(ble_random_address);
       ble_host_advertise();
-      printf("BLE: advertising as %s at %s\r\n", BLE_DEVICE_NAME,
+      printf("BLE: advertising as %s at %s\r\n", BLE_HOST_DEVICE_NAME,
              bd_addr_to_str(ble_random_address));
+      ble_host_debug_publish();
     }
     break;
   case HCI_EVENT_LE_META:
     if (hci_event_le_meta_get_subevent_code(packet) ==
         HCI_SUBEVENT_LE_CONNECTION_COMPLETE) {
-      ble_profile_connected(
-          hci_subevent_le_connection_complete_get_connection_handle(packet));
-      printf("BLE: connected\r\n");
+      uint8_t status =
+          hci_subevent_le_connection_complete_get_status(packet);
+      if (status == ERROR_CODE_SUCCESS) {
+        connection =
+            hci_subevent_le_connection_complete_get_connection_handle(packet);
+        hci_subevent_le_connection_complete_get_peer_address(packet,
+                                                             peer_address);
+        connected = true;
+        advertising = false;
+        ble_profile_connected(connection);
+        printf("BLE: connected\r\n");
+        ble_host_debug_publish();
+      } else {
+        printf("BLE: connection failed 0x%02X\r\n", status);
+      }
     }
     break;
   case HCI_EVENT_DISCONNECTION_COMPLETE:
+    connected = false;
+    connection = HCI_CON_HANDLE_INVALID;
     ble_profile_disconnected();
     printf("BLE: disconnected\r\n");
     gap_advertisements_enable(1);
+    advertising = true;
+    ble_host_debug_publish();
     break;
   case SM_EVENT_JUST_WORKS_REQUEST:
     sm_just_works_confirm(sm_event_just_works_request_get_handle(packet));
@@ -109,15 +236,19 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
 
 static void ble_host_status_timer(struct btstack_timer_source *timer) {
   ble_profile_update(ble_player_process());
+  ble_host_debug_handle_commands();
 
   uint32_t error = ble_uart_error_take();
   if (error != 0U) {
+    uart_errors_total++;
     printf("BLE: UART error 0x%lX\r\n", (unsigned long)error);
   }
   uint32_t overruns = ble_uart_overruns_take();
   if (overruns != 0U) {
+    uart_overruns_total += overruns;
     printf("BLE: %lu UART receive overruns\r\n", (unsigned long)overruns);
   }
+  ble_host_debug_publish();
 
   btstack_run_loop_set_timer(timer, BLE_STATUS_PERIOD_MS);
   btstack_run_loop_add_timer(timer);
