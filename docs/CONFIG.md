@@ -1,68 +1,49 @@
-# STM32CubeMX configuration
+# STM32 configuration
 
-> This document describes the CubeMX configuration for the STM32F407ZGTx microcontroller used in the ELEC3300 project.
-> But this does NOT describe the application behavior.
+The STM32F407ZGTx project uses STM32CubeMX 6.18.1 and STM32CubeF4 1.28.3. [`ELEC3300-Project.ioc`](../ELEC3300-Project.ioc) is the configuration source; use CubeMX to change peripheral settings. See [PINS.md](PINS.md) for wiring.
 
-**STM32F407ZGTx (LQFP144), Group 32.** CubeMX 6.18.1 / STM32CubeF4 1.28.3.
-[`ELEC3300-Project.ioc`](../ELEC3300-Project.ioc) is the configuration source;
-regenerate peripheral settings through CubeMX. Wiring: [`PINS.md`](PINS.md).
+## Clocks
 
-## Clock tree
+- The 16 MHz HSI feeds the main PLL: M=16, N=336, P=2, Q=7. SYSCLK and HCLK are 168 MHz; PLLQ supplies 48 MHz.
+- APB1 runs at 42 MHz with 84 MHz timer clocks. APB2 runs at 84 MHz with 168 MHz timer clocks.
+- Voltage scale is 1 and flash latency is 5 wait states. PLLI2S N=336, R=2 supplies the nominal 168 MHz I2S clock.
 
-- HSE 8 MHz → PLL M=8, N=336, P=2, Q=7 → SYSCLK/HCLK 168 MHz, PLLQ 48 MHz.
-- APB1 `/4`: 42 MHz bus, 84 MHz timers. APB2 `/2`: 84 MHz bus, 168 MHz timers.
-- Voltage scale 1; flash latency 5.
-- PLLI2S N=336, R=2 supplies a 168 MHz I2S clock.
+## Peripherals
 
-## Peripheral settings
+| Peripheral | Configuration |
+| --- | --- |
+| SPI1 | Master, two-line, 8-bit, mode 0, MSB first, software NSS. The LCD uses `/8` (10.5 MHz); the UI task switches to `/64` (1.3125 MHz) for touch and restores `/8`. The LCD clock is above the ILI9341 nominal 10 MHz limit. |
+| SDIO / FatFs | Rising edge, `ClockDiv=118`, clock bypass, power save and hardware flow control disabled. The card driver initializes in one-bit mode, then selects four-bit mode. FatFs mutexes are enabled. |
+| I2S2 | Master transmit, Philips standard, 16-bit, 48 kHz requested, MCLK off, low clock polarity and full duplex off. CubeMX reports 48.165 kHz. |
+| USART1 | 115200 baud, 8-N-1, TX/RX, no flow control. PA9 supplies console output; RX is unused. |
+| USART2 | 115200 baud, 8-N-1, TX/RX, no flow control. RX uses circular DMA. |
+| TIM4 | Quadrature encoder on PB6/PB7, with pull-ups and input filters set to 15. |
+| TIM1 | HAL 1 ms time base, separate from the FreeRTOS SysTick. |
 
-| Peripheral | CubeMX configuration | Purpose |
+LCD CS and DC are push-pull outputs; CS starts low and DC starts high. LCD reset is a push-pull output with a pull-up and starts low. Touch CS starts high. PE6 is a pull-up input with interrupts on both edges; the interrupt wakes the UI task, which polls the pin and reads touch coordinates. PD12 is an open-drain amplifier shutdown output and starts low. PE0–PE3 have pull-ups and falling-edge interrupts for the buttons.
+
+## FreeRTOS, DMA and interrupts
+
+FreeRTOS uses a 1 kHz tick and a 64 KiB heap. Application task stacks are dynamically allocated: UI 4 KiB, Storage 4 KiB, Audio 24 KiB, ESP32 4 KiB and Input 1 KiB.
+
+| Transfer | DMA | Mode and alignment |
 | --- | --- | --- |
-| SPI1 | Master, two-line, 8-bit, mode 0 (CPOL low, first edge), MSB first, software NSS, prescaler `/8`; 10.5 Mbit/s at 84 MHz PCLK2. | Shared LCD and touch interface. The LCD uses `/8` (10.5 MHz), slightly above the ILI9341 nominal 10 MHz limit; touch switches to `/64` (1.3125 MHz) and restores `/8`. |
-| SDIO / FatFs | Four data pins, rising clock edge, clock bypass and power-save off, hardware flow control off, `ClockDiv=118`. FatFs mutexes are enabled. | SD card and FAT filesystem. |
-| I2S2 (SPI2) | Master transmit, Philips standard, 16-bit data, 48 kHz requested, MCLK off, low polarity, PLLI2S clock, full duplex off. CubeMX reports 48.165 kHz. | MAX98357A and PCM5102A audio output. |
-| USART1 | Asynchronous TX/RX, 115200 baud, 8-N-1, no hardware flow control; global interrupt priority 5. | PA9 console output; RX is unused. |
-| USART2 | Asynchronous TX/RX, 115200 baud, 8-N-1, no hardware flow control, oversampling 16; RX uses circular DMA1 Stream 5 / Channel 4. | PA2/PA3 serial interface. |
-| TIM4 | Quadrature encoder mode on PB6/PB7 with internal pull-ups, input filters of 15, and global interrupt priority 5. | Rotary encoder quadrature inputs (A/B). |
-| Display GPIO | PB0 (CS) and PB1 (DC) are push-pull outputs at very high speed with no pulls; CS starts low and DC starts high. PB10 (RESET) is a high-speed push-pull output with a pull-up and starts low. | ILI9341 control signals. |
-| Touch GPIO | PA15 (`TOUCH_CS`) is a low-speed push-pull output with pull-up, initially high. PE6 (`TOUCH_IRQ`) is a pull-up input; no EXTI line is configured. | XPT2046 selection and touch detection. The UI task polls PE6 before reading coordinates. |
-| Amplifier GPIO | PD12 (`AMP_SD_MODE`) is a low-speed open-drain output with no internal pull, initially low. | MAX98357A shutdown. |
-| Button GPIO | PE0–PE3 have pull-ups and interrupts on falling edges, with interrupt priority 5. | Play, speed, previous, and next buttons. |
-| TIM1 | HAL 1 ms time base from the 168 MHz APB2 timer clock, interrupt priority 15. | HAL timing and delays. |
+| SPI1 TX | DMA2 Stream 5, Channel 3 | Normal, byte |
+| I2S2 TX | DMA1 Stream 4, Channel 0 | Circular, halfword |
+| SDIO | DMA2 Stream 3, Channel 4 | Peripheral flow control, word |
+| USART2 RX | DMA1 Stream 5, Channel 4 | Circular, byte |
 
-## FreeRTOS and DMA
+The DMA, SPI1, SDIO, USART1, USART2, TIM4, button and touch interrupts use priority 5, subpriority 0. TIM1 and SysTick use priority 15. USART2 IDLE events delimit received DMA bursts.
 
-- CMSIS-RTOS2 / FreeRTOS: 1 kHz SysTick and a 64 KiB heap.
-- Task stacks: `UserInterface` 4 KiB, `Storage` 4 KiB, `Audio` 24 KiB,
-  `ESP32` 4 KiB, `Input` 1 KiB; all dynamically allocated.
-- SPI1 TX: DMA2 Stream 5 / Channel 3, memory-to-peripheral, normal mode,
-  byte alignment, memory increment on, peripheral increment off, FIFO off,
-  low DMA priority. DMA IRQ priority **5**, subpriority **0**.
-- I2S2 TX: DMA1 Stream 4 / Channel 0, circular, 16-bit. SDIO uses DMA2 Stream 3.
-- SPI1 and SDIO global IRQs: priority 5, subpriority 0.
-- USART2 and DMA1 Stream 5 IRQs: priority 5, subpriority 0. UART IDLE
-  events delimit received DMA bursts.
-- TIM1 supplies HAL's millisecond tick independently of SysTick.
+## Music sample rates
 
-## Runtime music sample rates
+CubeMX initializes I2S2 for 48 kHz. The audio task also accepts 44.1 kHz tracks and reinitializes the I2S divider for the decoded rate after stopping the previous DMA transfer. It leaves the PLL, pins, DMA and interrupts unchanged.
 
-CubeMX initializes I2S2 for 48 kHz. The application also accepts 44.1 kHz
-tracks. Before each track starts, with the previous DMA transfer stopped,
-`audio_output.c` sets `hi2s2.Init.AudioFreq` to the decoded rate and calls
-`HAL_I2S_Init()`. The pinned HAL recomputes the I2S divider from the existing
-168 MHz PLLI2S clock. No PLL, pin, DMA or IRQ settings are changed.
+For 16-bit stereo with MCLK disabled, the reference manual gives `Fs = I2SCLK / (32 * (2 * I2SDIV + ODD))`. With the nominal 168 MHz I2S clock, the HAL selects these rates; they are calculated, not measured on the board:
 
-With 16-bit stereo slots and MCLK disabled, RM0090 Rev 19, section 28.4.4,
-gives `Fs = I2SCLK / (32 * (2 * I2SDIV + ODD))`. The HAL's integer-divider
-selection gives the following derived rates, not board measurements:
-
-| Requested | I2SDIV | ODD | Derived output rate | Error |
+| Requested | I2SDIV | ODD | Derived rate | Error |
 | --- | ---: | ---: | ---: | ---: |
-| 44100 Hz | 59 | 1 | 44117.647 Hz | +0.0400% |
-| 48000 Hz | 54 | 1 | 48165.138 Hz | +0.3440% |
+| 44,100 Hz | 59 | 1 | 44,117.647 Hz | +0.0400% |
+| 48,000 Hz | 54 | 1 | 48,165.138 Hz | +0.3440% |
 
-The MAX98357A supports 44.1/48 kHz (datasheet LRCLK section); the PCM5102A
-supports both with its existing three-wire BCK PLL setup (SLAS859C, Table 11).
-See the checked-in [MAX98357A](datasheets/MAX98357A.pdf),
-[PCM5102A](datasheets/PCM5102A.pdf), and
-[STM32 reference manual](datasheets/stm32f407-reference-sheet.pdf).
+See the [STM32 reference manual](datasheets/stm32f407-reference-sheet.pdf), [MAX98357A datasheet](datasheets/MAX98357A.pdf) and [PCM5102A datasheet](datasheets/PCM5102A.pdf).
