@@ -1,5 +1,9 @@
 # ESP32-S3 UART and BLE module
 
+> This Arduino bridge is superseded by Espressif's controller-only HCI UART
+> firmware. The STM32 now runs BTstack as the BLE host; see
+> [ESP32-S3 HCI and BLE profile](<../docs/ESP32 UART and BLE.md>).
+
 STM32 supplies BLE names, UUIDs, and values; ESP32-S3 owns UART, BLE, and the
 LED. The STM32 configures the profile in
 [ESP32 UART and BLE](<../docs/ESP32 UART and BLE.md>); player control and live

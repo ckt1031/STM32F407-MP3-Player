@@ -1,7 +1,7 @@
 #include "app_tasks.h"
 #include "audio/audio.h"
 
-#include "ble/ble_link.h"
+#include "ble/ble_host.h"
 #include "ble/ble_player.h"
 #include "console.h"
 #include "display/ili9341.h"
@@ -68,9 +68,10 @@ void app_tasks_start(void) {
       .stack_size = 24576,
       .priority = osPriorityHigh,
   };
-  static const osThreadAttr_t esp32_attributes = {
-      .name = "ESP32",
-      .stack_size = 4096,
+  static const osThreadAttr_t ble_attributes = {
+      .name = "BLE",
+      /* BTstack run loop, GATT database setup, and ATT callbacks. */
+      .stack_size = 6144,
       .priority = osPriorityAboveNormal,
   };
 
@@ -87,10 +88,10 @@ void app_tasks_start(void) {
   gpio_buttons_set_task(input);
   StorageHandle = osThreadNew(app_storage_task, NULL, &storage_attributes);
   osThreadId_t audio = osThreadNew(app_audio_task, NULL, &audio_attributes);
-  osThreadId_t esp32 = osThreadNew(ble_link_task, NULL, &esp32_attributes);
+  osThreadId_t ble = osThreadNew(ble_host_task, NULL, &ble_attributes);
 
   if (UserInterfaceHandle == NULL || StorageHandle == NULL || audio == NULL ||
-      esp32 == NULL || input == NULL) {
+      ble == NULL || input == NULL) {
     Error_Handler();
   }
   if (osKernelRestoreLock(lock) < 0) {
