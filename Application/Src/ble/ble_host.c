@@ -138,7 +138,7 @@ static void ble_host_debug_publish(void) {
   (void)osMutexRelease(debug_mutex);
 }
 
-static void ble_host_advertise(void) {
+static void ble_host_configure_advertising(void) {
   size_t length = 0U;
   size_t name_length = strlen(BLE_HOST_DEVICE_NAME);
   adv_data[length++] = 2U;
@@ -152,8 +152,6 @@ static void ble_host_advertise(void) {
   gap_advertisements_set_data((uint8_t)length, adv_data);
   /* ADV_IND, public address, all three advertising channels. */
   gap_advertisements_set_params(0x0030, 0x0030, 0, 0, NULL, 0x07, 0);
-  gap_advertisements_enable(1);
-  advertising = true;
 }
 
 static ble_host_link_t *ble_host_link_for_handle(hci_con_handle_t handle) {
@@ -223,8 +221,8 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
       /* CoreBluetooth caches GATT by address. A static random address gives
        * the current database a fresh identity without changing the profile. */
       gap_random_address_set(ble_random_address);
-      ble_host_advertise();
-      printf("BLE: advertising as %s at %s\r\n", BLE_HOST_DEVICE_NAME,
+      ble_host_configure_advertising();
+      printf("BLE: ready as %s at %s; advertising off\r\n", BLE_HOST_DEVICE_NAME,
              bd_addr_to_str(ble_random_address));
       ble_host_debug_publish();
     }
