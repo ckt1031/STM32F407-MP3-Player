@@ -40,6 +40,11 @@ typedef struct {
 static ble_host_link_t links[BLE_MAX_CONNECTIONS];
 static uint8_t link_count;
 static bool advertising;
+static bool secure;
+static bool pairing_pending;
+static hci_con_handle_t pairing_handle;
+static uint32_t pairing_code;
+static uint32_t pairing_id;
 static uint32_t uart_errors_total;
 static uint32_t uart_overruns_total;
 
@@ -87,9 +92,8 @@ static ble_host_hci_state_t ble_host_hci_state(void) {
 
 bool ble_host_debug_init(void) {
   debug_mutex = osMutexNew(&debug_mutex_attributes);
-  debug_commands =
-      osMessageQueueNew(BLE_DEBUG_COMMAND_DEPTH, sizeof(ble_host_command_t),
-                        NULL);
+  debug_commands = osMessageQueueNew(BLE_DEBUG_COMMAND_DEPTH,
+                                     sizeof(ble_host_command_t), NULL);
   if (debug_mutex == NULL || debug_commands == NULL) {
     return false;
   }
@@ -120,6 +124,11 @@ static void ble_host_debug_publish(void) {
   debug_status.hci_state = ble_host_hci_state();
   debug_status.advertising =
       advertising && debug_status.hci_state == BLE_HOST_HCI_WORKING;
+  debug_status.secure = secure;
+  debug_status.pairing_pending = pairing_pending;
+  debug_status.pairing_handle = pairing_handle;
+  debug_status.pairing_code = pairing_code;
+  debug_status.pairing_id = pairing_id;
   debug_status.connection_count = link_count;
   memset(debug_status.connections, 0, sizeof(debug_status.connections));
   for (size_t i = 0U; i < link_count; ++i) {
@@ -201,6 +210,33 @@ static void ble_host_debug_handle_commands(void) {
                (unsigned)command.connection_handle);
       }
       break;
+    case BLE_HOST_COMMAND_SET_SECURITY:
+      if (link_count == 0U) {
+        secure = command.value != 0U;
+        sm_set_io_capabilities(secure ? IO_CAPABILITY_DISPLAY_YES_NO
+                                      : IO_CAPABILITY_NO_INPUT_NO_OUTPUT);
+        sm_set_authentication_requirements(
+            secure ? SM_AUTHREQ_MITM_PROTECTION | SM_AUTHREQ_SECURE_CONNECTION
+                   : 0U);
+        sm_set_secure_connections_only_mode(secure);
+        sm_set_accepted_stk_generation_methods(
+            secure ? SM_STK_GENERATION_METHOD_NUMERIC_COMPARISON
+                   : SM_STK_GENERATION_METHOD_JUST_WORKS);
+        ble_profile_set_secure(secure);
+      }
+      break;
+    case BLE_HOST_COMMAND_PAIR_ACCEPT:
+    case BLE_HOST_COMMAND_PAIR_REJECT:
+      if (pairing_pending && command.connection_handle == pairing_handle &&
+          command.value == pairing_id) {
+        pairing_pending = false;
+        if (command.type == BLE_HOST_COMMAND_PAIR_ACCEPT) {
+          sm_numeric_comparison_confirm(pairing_handle);
+        } else {
+          sm_bonding_decline(pairing_handle);
+        }
+      }
+      break;
     default:
       break;
     }
@@ -222,16 +258,15 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
        * the current database a fresh identity without changing the profile. */
       gap_random_address_set(ble_random_address);
       ble_host_configure_advertising();
-      printf("BLE: ready as %s at %s; advertising off\r\n", BLE_HOST_DEVICE_NAME,
-             bd_addr_to_str(ble_random_address));
+      printf("BLE: ready as %s at %s; advertising off\r\n",
+             BLE_HOST_DEVICE_NAME, bd_addr_to_str(ble_random_address));
       ble_host_debug_publish();
     }
     break;
   case HCI_EVENT_LE_META:
     if (hci_event_le_meta_get_subevent_code(packet) ==
         HCI_SUBEVENT_LE_CONNECTION_COMPLETE) {
-      uint8_t status =
-          hci_subevent_le_connection_complete_get_status(packet);
+      uint8_t status = hci_subevent_le_connection_complete_get_status(packet);
       if (status == ERROR_CODE_SUCCESS) {
         hci_con_handle_t handle =
             hci_subevent_le_connection_complete_get_connection_handle(packet);
@@ -266,6 +301,9 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
         break;
       }
     }
+    if (pairing_pending && pairing_handle == handle) {
+      pairing_pending = false;
+    }
     ble_profile_disconnected(handle);
     ble_host_update_advertising();
     printf("BLE: disconnected handle 0x%04X (%u/%u)\r\n", (unsigned)handle,
@@ -274,7 +312,25 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
     break;
   }
   case SM_EVENT_JUST_WORKS_REQUEST:
-    sm_just_works_confirm(sm_event_just_works_request_get_handle(packet));
+    if (secure) {
+      sm_bonding_decline(sm_event_just_works_request_get_handle(packet));
+    } else {
+      sm_just_works_confirm(sm_event_just_works_request_get_handle(packet));
+    }
+    break;
+  case SM_EVENT_NUMERIC_COMPARISON_REQUEST:
+    pairing_handle = sm_event_numeric_comparison_request_get_handle(packet);
+    pairing_code = sm_event_numeric_comparison_request_get_passkey(packet);
+    pairing_id++;
+    pairing_pending = true;
+    ble_host_debug_publish();
+    break;
+  case SM_EVENT_PAIRING_COMPLETE:
+    if (pairing_pending &&
+        pairing_handle == sm_event_pairing_complete_get_handle(packet)) {
+      pairing_pending = false;
+      ble_host_debug_publish();
+    }
     break;
   default:
     break;
@@ -314,6 +370,8 @@ void ble_host_task(void *argument) {
   sm_init();
   sm_set_io_capabilities(IO_CAPABILITY_NO_INPUT_NO_OUTPUT);
   sm_set_authentication_requirements(0);
+  sm_set_secure_connections_only_mode(false);
+  sm_set_accepted_stk_generation_methods(SM_STK_GENERATION_METHOD_JUST_WORKS);
   ble_profile_init();
 
   hci_event_registration.callback = &ble_host_event_handler;

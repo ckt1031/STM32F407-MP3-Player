@@ -74,6 +74,7 @@ add_library(btstack STATIC
     "${btstack_SOURCE_DIR}/platform/freertos/btstack_run_loop_freertos.c"
     "${btstack_SOURCE_DIR}/platform/freertos/btstack_uart_block_freertos.c"
     "${btstack_SOURCE_DIR}/3rd-party/rijndael/rijndael.c"
+    "${btstack_SOURCE_DIR}/3rd-party/micro-ecc/uECC.c"
 )
 target_link_libraries(btstack PUBLIC stm32cubemx)
 target_include_directories(btstack
@@ -82,6 +83,7 @@ target_include_directories(btstack
         "${btstack_SOURCE_DIR}/platform/embedded"
         "${btstack_SOURCE_DIR}/platform/freertos"
         "${btstack_SOURCE_DIR}/3rd-party/rijndael"
+        "${btstack_SOURCE_DIR}/3rd-party/micro-ecc"
     PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/Application/Inc"
 )
