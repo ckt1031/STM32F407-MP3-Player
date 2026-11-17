@@ -16,7 +16,7 @@ static const ui_rect_t back_rect = {
  * their content after calling this helper. */
 void ui_page_draw(const char *title) {
   ui_draw_fill(0U, 0U, ILI9341_WIDTH, ILI9341_HEIGHT, UI_THEME_BACKGROUND);
-  ui_draw_fill(0U, 0U, ILI9341_WIDTH, 56U, UI_THEME_HEADER);
+  ui_draw_fill(0U, 0U, ILI9341_WIDTH, UI_PAGE_HEADER_HEIGHT, UI_THEME_HEADER);
   ui_draw_fill(back_rect.x, back_rect.y, back_rect.width, back_rect.height,
                UI_THEME_PANEL);
   ui_draw_border(back_rect.x, back_rect.y, back_rect.width, back_rect.height,

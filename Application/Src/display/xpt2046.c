@@ -23,10 +23,10 @@
 #define TOUCH_CMD_X 0xd0U
 #define TOUCH_CMD_Y 0x90U
 #define TOUCH_SAMPLES 5U
-#define TOUCH_X_MIN 200U
-#define TOUCH_X_MAX 3900U
-#define TOUCH_Y_MIN 200U
-#define TOUCH_Y_MAX 3900U
+#define TOUCH_X_MIN 0U
+#define TOUCH_X_MAX 4095U
+#define TOUCH_Y_MIN 0U
+#define TOUCH_Y_MAX 4095U
 
 extern SPI_HandleTypeDef hspi1;
 
@@ -139,11 +139,14 @@ HAL_StatusTypeDef xpt2046_poll(xpt2046_sample_t *sample) {
 
   /* Match the display orientation: this wiring reverses the mapped X axis,
    * while Y increases in the same direction as the display coordinate. */
-  sample->x = (int16_t)(ILI9341_WIDTH - 1U -
-                        (uint16_t)scale_axis(sample->filtered_x, TOUCH_X_MIN,
-                                            TOUCH_X_MAX, ILI9341_WIDTH));
-  sample->y =
-      scale_axis(sample->filtered_y, TOUCH_Y_MIN, TOUCH_Y_MAX, ILI9341_HEIGHT);
+  //sample->x = (int16_t)(ILI9341_WIDTH - 1U - (uint16_t)scale_axis(sample->filtered_x, TOUCH_X_MIN,TOUCH_X_MAX, ILI9341_WIDTH));
+  //sample->y = scale_axis(sample->filtered_y, TOUCH_Y_MIN, TOUCH_Y_MAX, ILI9341_HEIGHT);
+  /*
+    The display is oriented such that the X axis is reversed and the Y axis is not.
+  */
+  sample->x = scale_axis(sample->filtered_x, TOUCH_X_MIN, TOUCH_X_MAX, ILI9341_WIDTH);
+  sample->y = (int16_t)(ILI9341_HEIGHT - 1U - (uint16_t)scale_axis(sample->filtered_y, TOUCH_Y_MIN, TOUCH_Y_MAX, ILI9341_HEIGHT));
+
   sample->sampled = true;
   sample->irq_active =
       HAL_GPIO_ReadPin(TOUCH_IRQ_GPIO_Port, TOUCH_IRQ_Pin) == GPIO_PIN_RESET;
