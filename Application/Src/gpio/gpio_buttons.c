@@ -1,6 +1,7 @@
 #include "gpio/gpio_buttons.h"
 
 #include "app_util.h"
+#include "display/xpt2046.h"
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -26,10 +27,13 @@ void gpio_buttons_set_task(osThreadId_t task) {
 }
 
 /*
- * EXTI only wakes the Input task
- * Debounce stays in task context.
+ * EXTI only signals tasks; button debounce and touch SPI work stay in task
+ * context.
  */
 void HAL_GPIO_EXTI_Callback(uint16_t pin) {
+  if ((pin & TOUCH_IRQ_Pin) != 0U) {
+    xpt2046_irq_handler();
+  }
   if ((pin & GPIO_BUTTONS_FLAGS) == 0U) {
     return;
   }

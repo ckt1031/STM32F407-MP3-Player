@@ -14,7 +14,7 @@
 #define UI_TOUCH_PERIOD_MS 20U
 #define UI_INPUT_FLAGS                                                        \
   (GPIO_BUTTONS_FLAGS | GPIO_BUTTON_SPEED_HOLD | GPIO_ROTATARY_ENC_FLAG |      \
-   STORAGE_READY_FLAG | STORAGE_INFO_READY_FLAG)
+   STORAGE_READY_FLAG | STORAGE_INFO_READY_FLAG | TOUCH_IRQ_FLAG)
 
 static const ui_screen_t *active_screen;
 static bool touch_down;
