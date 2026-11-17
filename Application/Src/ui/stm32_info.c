@@ -15,7 +15,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#define INFO_ROW_COUNT 10U
+#define INFO_ROW_COUNT 9U
 #define INFO_ROW_X 8U
 #define INFO_ROW_WIDTH 224U
 #define INFO_NAME_WIDTH 116U
@@ -25,7 +25,7 @@
 
 static const char *const info_names[INFO_ROW_COUNT] = {
     "CPU clock", "Device ID", "Revision ID", "STM32 HAL", "FreeRTOS",
-    "Native UI", "FPU",       "Uptime",    "RTOS heap",  "Draw buffer",
+    "FPU",       "Uptime",    "RTOS heap",  "Draw buffer",
 };
 static const ui_rect_t reboot_rect = {
     .x = 40U,
@@ -70,17 +70,16 @@ static void info_refresh(void) {
            (unsigned long)((hal_version >> 8) & 0xffU));
   info_value_update(3U, text);
   info_value_update(4U, tskKERNEL_VERSION_NUMBER);
-  info_value_update(5U, "Native");
-  info_value_update(6U, __FPU_USED ? "Enabled" : "Disabled");
+  info_value_update(5U, __FPU_USED ? "Enabled" : "Disabled");
   snprintf(text, sizeof(text), "%lu:%02lu:%02lu",
            (unsigned long)(seconds / 3600U),
            (unsigned long)((seconds / 60U) % 60U),
            (unsigned long)(seconds % 60U));
-  info_value_update(7U, text);
+  info_value_update(6U, text);
   snprintf(text, sizeof(text), "%lu/%lu KiB", (unsigned long)(rtos_used / 1024U),
            (unsigned long)(configTOTAL_HEAP_SIZE / 1024U));
-  info_value_update(8U, text);
-  info_value_update(9U, "3840 B");
+  info_value_update(7U, text);
+  info_value_update(8U, "3840 B");
   last_info_tick = osKernelGetTickCount();
 }
 
