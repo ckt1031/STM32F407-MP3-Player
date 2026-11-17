@@ -35,7 +35,7 @@ It provides a clear mapping of each pin's function and usage in the project.
 | PE1 | BTN_SPEED | Speed button |
 | PE2 | BTN_PREV | Previous button |
 | PE3 | BTN_NEXT | Next button |
-| PE6 | TOUCH_IRQ | Touch T_IRQ, pull-up, falling edge |
+| PE6 | TOUCH_IRQ | Touch T_IRQ, pull-up input, polled |
 
 ## SD card
 
@@ -94,9 +94,10 @@ UART: 115200 baud, 8-N-1. Power the board from USB or the 5V pin, not both.
 ## Wiring
 
 - LCD and touch share SPI1. Select one device at a time. The UI task waits for
-  LCD DMA completion, switches to `/64` (1.3125 MHz) for touch reads with both
-  devices deselected, then restores CubeMX's `/8` (10.5 MHz) LCD speed after
-  deselecting touch. Touch polling is 10 ms; LVGL refresh is 20 ms.
+  LCD DMA completion before switching buses. The standalone display driver uses
+  `/16` (5.25 MHz) for the LCD because the ILI9341 write-clock limit is 10 MHz,
+  and `/64` (1.3125 MHz) for touch. Both chip selects are high while the
+  prescaler changes. Touch is polled through PE6.
 - MAX98357A and PCM5102A share I2S2 and receive the same audio.
 - Carrier U4: 5 V on pad 21, GND on pads 22/23/24/44, GPIO44 to PA2, GPIO43 to
   PA3, 3V3 unconnected.

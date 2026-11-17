@@ -19,7 +19,7 @@ ELEC3300-Project/
 ├── cmake/                Build configuration and source lists
 ├── scripts/              Local utility scripts
 ├── CMakeLists.txt        Root firmware build definition
-├── CMakePresets.json     Debug and Release presets
+├── CMakePresets.json     Debug, Release, and SelfTest presets
 └── ELEC3300-Project.ioc  CubeMX Hardware configuration project
 ```
 
@@ -48,6 +48,23 @@ input of a 3.3 V USB-to-TTL adapter and connect grounds, then open its serial
 port. Logging uses a bounded queue and interrupt-driven transmission; output is
 discarded before initialization or when the queue fills. The existing carrier
 debug UART connector is wired to PA0/PA1, not USART1; use a PA9 connection.
+
+## Standalone display self-test
+
+The `SelfTest` preset builds a no-LVGL firmware that exercises the ILI9341 and
+XPT2046 directly:
+
+```sh
+cmake --preset SelfTest
+cmake --build --preset SelfTest
+```
+
+Flash `build/SelfTest/ELEC3300-Project.elf`. The display shows a title and
+eight colour bars, followed by live raw, median-filtered, and pixel touch
+coordinates. The LCD uses SPI1 at 5.25 MHz (`/16`); touch reads use 1.3125 MHz
+(`/64`). Touch is polled through PE6, which is configured as a pull-up input
+rather than an EXTI source. The normal `Debug` and `Release` presets continue
+to build the LVGL UI.
 
 ## Touchscreen coordinate test
 
