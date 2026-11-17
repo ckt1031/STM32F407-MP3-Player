@@ -104,19 +104,30 @@ For example, the title `Hello` has the value `0148656c6c6f`; `00` clears it.
 ## On-device diagnostics
 
 The **Bluetooth Test** page mirrors the BTstack HCI state, static local
-address, connected peer address and handle, Status and Track Changed CCCD
-subscriptions, and cumulative USART2 error and overrun counts. Its
-**Disconnect** action calls `gap_disconnect` for the active connection.
-**Advertise** enables legacy advertising again when the HCI is working and no
-client is connected. **Send test notify** queues both notifications even when
-the player state has not changed; a client still receives them only after
-subscribing to the relevant CCCD.
+address, cumulative USART2 error and overrun counts, and the active device
+list. Each device card shows the peer address, connection handle, and that
+client's Status and Track Changed CCCD subscriptions. Tapping a card sends a
+test notification to that device; **DISC** calls `gap_disconnect` for only that
+handle. **ADV** enables legacy advertising while a connection slot is free.
+The page shows `DEVICES n/4`; at four links advertising stops and the button
+reads **FULL**.
+
+Test notifications are queued even when the player state has not changed, but
+a client receives one only after enabling the relevant CCCD. Player commands
+from any connected client affect the same shared STM32 player state.
 
 ## BLE limits
 
-- One connection at a time, legacy advertising, static random address
-  `C0:33:20:00:00:01`.
-- Notifications are sent only after the client enables the CCCD.
+- Up to four simultaneous LE clients, legacy advertising, static random
+  address `C0:33:20:00:00:01`.
+- Advertising remains enabled while fewer than four clients are connected.
+  Each client has independent Status and Track Changed subscription state.
+- Notifications are sent only to connections that enabled the relevant CCCD.
+- BTstack is sized for four links: `MAX_NR_HCI_CONNECTIONS` and
+  `MAX_NR_SM_LOOKUP_ENTRIES` are 4, and `MAX_NR_L2CAP_CHANNELS` is 8.
+- The ESP32-S3 controller uses ESP-IDF's `CONFIG_BT_CTRL_BLE_MAX_ACT`, whose
+  default is 6 activity slots. Four links plus legacy advertising fit within
+  that limit. Do not lower it below 5.
 - The link is unencrypted by default. Pairing with Just Works is accepted if a
   client initiates it, but there is no bonding database and no persisted keys.
 - The default ATT MTU of 23 bytes is used; Current Track is read with the ATT

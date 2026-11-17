@@ -107,11 +107,13 @@ the speaker while the PCM5102A headphone output continues.
 
 ## Bluetooth test
 
-Open **Bluetooth Test** to see the HCI state, local and connected peer
-addresses, connection handle, GATT notification subscriptions, and cumulative
-UART error and overrun counts. **Disconnect** drops an active link,
-**Advertise** restarts advertising while idle, and **Send test notify** forces
-status and track-changed notifications for subscribed clients.
+Open **Bluetooth Test** to see the HCI state, local address, cumulative UART
+error and overrun counts, and up to four simultaneous BLE links. Each device
+card shows the peer address, connection handle, and that client's Status and
+Track Changed subscriptions. Tap a card to force notifications to that client;
+**DISC** drops only that device. **ADV** restarts legacy advertising while a
+connection slot is free and changes to **FULL** when all four are in use.
+Player commands from any connected client affect the shared player state.
 
 ## Control modes
 

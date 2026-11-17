@@ -1,6 +1,8 @@
 #ifndef BTSTACK_CONFIG_H
 #define BTSTACK_CONFIG_H
 
+#include "ble/ble_limits.h"
+
 /*
  * BTstack configuration for the ELEC3300 music player.
  *
@@ -21,12 +23,12 @@
 
 /* Largest ACL payload the controller may use for this profile. */
 #define HCI_ACL_PAYLOAD_SIZE (255 + 4)
-#define MAX_NR_HCI_CONNECTIONS 1
-#define MAX_NR_L2CAP_CHANNELS 2
+#define MAX_NR_HCI_CONNECTIONS BLE_MAX_CONNECTIONS
+#define MAX_NR_L2CAP_CHANNELS (2 * BLE_MAX_CONNECTIONS)
 #define MAX_NR_L2CAP_SERVICES 1
 #define MAX_NR_GATT_CLIENTS 1
 #define MAX_NR_LE_DEVICE_DB_ENTRIES 1
-#define MAX_NR_SM_LOOKUP_ENTRIES 1
+#define MAX_NR_SM_LOOKUP_ENTRIES BLE_MAX_CONNECTIONS
 #define MAX_NR_WHITELIST_ENTRIES 1
 
 /* Device Information plus the Player Control service. */
