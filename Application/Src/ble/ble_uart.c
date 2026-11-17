@@ -2,6 +2,8 @@
 
 #include "btstack_config.h"
 #include "hal_uart_dma.h"
+#include "FreeRTOS.h"
+#include "task.h"
 #include "stm32f4xx_hal.h"
 
 #include <stdbool.h>
@@ -18,7 +20,7 @@
  *
  * Reception uses the CubeMX circular DMA on DMA1 Stream 5. DMA events only
  * publish the new write position; a BTstack receive block is copied out of the
- * ring once all of its bytes have arrived. Transmission blocks the BLE task:
+ * ring as bytes arrive. Transmission blocks the BLE task:
  * this profile sends at most a few tens of bytes per packet, so a second DMA
  * stream would not pay for itself.
  */
@@ -50,10 +52,12 @@ static volatile uint32_t rx_overruns;
 static bool ble_uart_block_fill(void) {
   while (block_offset < block_length) {
     if ((uint32_t)(rx_written - rx_read) >= BLE_UART_RX_SIZE) {
-      /* The consumer fell behind the DMA ring. Drop what is buffered and let
-       * HCI resynchronize instead of handing over corrupted bytes. */
+      /* The consumer fell behind the DMA ring; buffered bytes are lost. */
       rx_read = rx_written;
       rx_overruns++;
+      return false;
+    }
+    if (rx_read == rx_written) {
       return false;
     }
     ((uint8_t *)block_buffer)[block_offset] =
@@ -99,8 +103,7 @@ void HAL_UART_ErrorCallback(UART_HandleTypeDef *uart) {
   uart_error = HAL_UART_GetError(uart);
   __HAL_UART_CLEAR_OREFLAG(uart);
 
-  /* Restart the receiver. Bytes lost to the fault stay lost; HCI discards the
-   * damaged packet and resynchronizes on the next packet type. */
+  /* Restart the receiver. An error may leave the H4 stream out of sync. */
   rx_position = 0U;
   rx_read = rx_written;
   rx_overruns++;
@@ -133,17 +136,8 @@ void hal_uart_dma_set_block_sent(void (*callback)(void)) {
 }
 
 int hal_uart_dma_set_baud(uint32_t baud) {
-  if (baud == huart2.Init.BaudRate) {
-    return 0;
-  }
-  /* The controller firmware is fixed at 115200 and BTstack only changes the
-   * link rate for chipsets that provide a baud change command. */
-  huart2.Init.BaudRate = baud;
-  if (HAL_UART_Init(&huart2) != HAL_OK) {
-    return -1;
-  }
-  hal_uart_dma_init();
-  return 0;
+  /* The controller and CubeMX USART configuration use a fixed baud rate. */
+  return baud == huart2.Init.BaudRate ? 0 : -1;
 }
 
 bool hal_uart_dma_send_block(const uint8_t *buffer, uint16_t length) {
@@ -160,14 +154,17 @@ bool hal_uart_dma_send_block(const uint8_t *buffer, uint16_t length) {
 }
 
 bool hal_uart_dma_receive_block(uint8_t *buffer, uint16_t length) {
+  /* DMA and UART interrupts share the pending block with the BLE task. */
+  taskENTER_CRITICAL();
   block_offset = 0U;
   block_length = length;
   block_buffer = buffer;
-  if (ble_uart_block_fill()) {
+  bool complete = ble_uart_block_fill();
+  if (complete) {
     block_buffer = NULL;
-    return true;
   }
-  return false;
+  taskEXIT_CRITICAL();
+  return complete;
 }
 
 void hal_uart_dma_set_csr_irq_handler(void (*csr_irq_handler)(void)) {
@@ -177,13 +174,17 @@ void hal_uart_dma_set_csr_irq_handler(void (*csr_irq_handler)(void)) {
 void hal_uart_dma_set_sleep(uint8_t sleep) { (void)sleep; }
 
 uint32_t ble_uart_error_take(void) {
+  taskENTER_CRITICAL();
   uint32_t error = uart_error;
   uart_error = 0U;
+  taskEXIT_CRITICAL();
   return error;
 }
 
 uint32_t ble_uart_overruns_take(void) {
+  taskENTER_CRITICAL();
   uint32_t overruns = rx_overruns;
   rx_overruns = 0U;
+  taskEXIT_CRITICAL();
   return overruns;
 }
