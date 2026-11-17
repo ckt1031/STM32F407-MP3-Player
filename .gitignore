@@ -3,4 +3,4 @@ mx.scratch
 !.settings
 .DS_Store
 cube32-script.txt
-controller_hci_uart
+esp-hci-s3
