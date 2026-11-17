@@ -68,7 +68,7 @@ static void hw_button_status_draw(size_t index) {
 }
 
 static void hw_touch_status_draw(void) {
-  ui_draw_text(0U, 186U, ILI9341_WIDTH, hw_touch_status, UI_THEME_MUTED,
+  ui_draw_text(0U, 192U, ILI9341_WIDTH, hw_touch_status, UI_THEME_MUTED,
                UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
 }
 
