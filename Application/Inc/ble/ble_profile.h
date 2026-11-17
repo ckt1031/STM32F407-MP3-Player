@@ -6,6 +6,8 @@
 
 /* Builds the Device Information and Player Control services. */
 void ble_profile_init(void);
+/* Change permissions only while no clients are connected. BLE task only. */
+void ble_profile_set_secure(bool secure);
 void ble_profile_connected(uint16_t connection);
 void ble_profile_disconnected(uint16_t connection);
 /* changes is the ble_player_process() result. BLE task only. */
