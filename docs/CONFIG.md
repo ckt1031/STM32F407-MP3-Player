@@ -18,7 +18,7 @@ regenerate peripheral settings through CubeMX. Wiring: [`PINS.md`](PINS.md).
 
 | Peripheral | CubeMX configuration | Purpose |
 | --- | --- | --- |
-| SPI1 | Master, two-line, 8-bit, mode 0 (CPOL low, first edge), MSB first, software NSS, prescaler `/8` initially; 10.5 Mbit/s at 84 MHz PCLK2. | Shared LCD and touch interface. The ILI9341 write clock is limited to 10 MHz, so the standalone driver switches to `/16` (5.25 MHz) for the LCD and `/64` (1.3125 MHz) for touch. |
+| SPI1 | Master, two-line, 8-bit, mode 0 (CPOL low, first edge), MSB first, software NSS, prescaler `/8`; 10.5 Mbit/s at 84 MHz PCLK2. | Shared LCD and touch interface. The LCD uses `/8` (10.5 MHz), slightly above the ILI9341 nominal 10 MHz limit; touch switches to `/64` (1.3125 MHz) and restores `/8`. |
 | SDIO / FatFs | Four data pins, rising clock edge, clock bypass and power-save off, hardware flow control off, `ClockDiv=118`. FatFs mutexes are enabled. | SD card and FAT filesystem. |
 | I2S2 (SPI2) | Master transmit, Philips standard, 16-bit data, 48 kHz requested, MCLK off, low polarity, PLLI2S clock, full duplex off. CubeMX reports 48.165 kHz. | MAX98357A and PCM5102A audio output. |
 | USART1 | Asynchronous TX/RX, 115200 baud, 8-N-1, no hardware flow control; global interrupt priority 5. | PA9 console output; RX is unused. |
