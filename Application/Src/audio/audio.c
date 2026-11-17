@@ -413,7 +413,6 @@ void audio_run(void) {
 
         audio_finish(AUDIO_ERROR);
       } else {
-        uint32_t fill_ticks = osKernelGetTickCount() - started;
         if (!audio_output_refill(half, staged, &refill_status)) {
           uint32_t refill_ticks = osKernelGetTickCount() - started;
           audio_finish(AUDIO_ERROR);
@@ -426,15 +425,7 @@ void audio_run(void) {
                  (unsigned long)refill_status.queued_halves,
                  (unsigned long)osThreadGetStackSpace(osThreadGetId()));
         } else {
-          uint32_t total_ticks = osKernelGetTickCount() - started;
           half_eof[half] = last;
-
-          // printf("Audio: half=%u fill=%lu total=%lu SD=%lu decode=%lu ticks DMA=%lu q=%lu eof=%u\r\n",
-          //        (unsigned)half, (unsigned long)fill_ticks,
-          //        (unsigned long)total_ticks, (unsigned long)sd_read_ticks,
-          //        (unsigned long)decode_ticks,
-          //        (unsigned long)refill_status.remaining_samples,
-          //        (unsigned long)refill_status.queued_halves, (unsigned)last);
         }
       }
     }
