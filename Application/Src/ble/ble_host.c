@@ -240,21 +240,44 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
       if (status == ERROR_CODE_SUCCESS) {
         hci_con_handle_t handle =
             hci_subevent_le_connection_complete_get_connection_handle(packet);
+        bd_addr_t peer_address;
+        hci_subevent_le_connection_complete_get_peer_address(packet,
+                                                             peer_address);
+        ble_host_link_t *link = ble_host_link_for_handle(handle);
+        if (link != NULL) {
+          if (memcmp(link->peer_address, peer_address,
+                     BLE_HOST_ADDRESS_SIZE) != 0) {
+            /* A dropped disconnect can let the controller reuse this handle
+             * for a new peer. Replace the stale profile state. */
+            memcpy(link->peer_address, peer_address, BLE_HOST_ADDRESS_SIZE);
+            ble_profile_disconnected(handle);
+            ble_profile_connected(handle);
+            printf("BLE: replaced handle 0x%04X %s (%u/%u)\r\n",
+                   (unsigned)handle, bd_addr_to_str(peer_address),
+                   (unsigned)link_count, (unsigned)BLE_MAX_CONNECTIONS);
+          } else {
+            printf("BLE: duplicate connection event for handle 0x%04X %s\r\n",
+                   (unsigned)handle, bd_addr_to_str(peer_address));
+          }
+          ble_host_update_advertising();
+          ble_host_debug_publish();
+          break;
+        }
         if (link_count >= BLE_MAX_CONNECTIONS) {
           printf("BLE: connection limit reached; dropping handle 0x%04X\r\n",
                  (unsigned)handle);
           (void)gap_disconnect(handle);
           break;
         }
-        ble_host_link_t *link = &links[link_count];
+        link = &links[link_count];
         link->handle = handle;
-        hci_subevent_le_connection_complete_get_peer_address(
-            packet, link->peer_address);
+        memcpy(link->peer_address, peer_address, BLE_HOST_ADDRESS_SIZE);
         link_count++;
         ble_profile_connected(handle);
         ble_host_update_advertising();
-        printf("BLE: connected handle 0x%04X (%u/%u)\r\n", (unsigned)handle,
-               (unsigned)link_count, (unsigned)BLE_MAX_CONNECTIONS);
+        printf("BLE: connected handle 0x%04X %s (%u/%u)\r\n", (unsigned)handle,
+               bd_addr_to_str(link->peer_address), (unsigned)link_count,
+               (unsigned)BLE_MAX_CONNECTIONS);
         ble_host_debug_publish();
       } else {
         printf("BLE: connection failed 0x%02X\r\n", status);
@@ -264,9 +287,12 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
   case HCI_EVENT_DISCONNECTION_COMPLETE: {
     hci_con_handle_t handle =
         hci_event_disconnection_complete_get_connection_handle(packet);
-    ble_host_link_t *link = ble_host_link_for_handle(handle);
-    if (link != NULL) {
-      size_t index = (size_t)(link - links);
+    size_t index = 0U;
+    while (index < link_count) {
+      if (links[index].handle != handle) {
+        index++;
+        continue;
+      }
       link_count--;
       if (index != link_count) {
         links[index] = links[link_count];
