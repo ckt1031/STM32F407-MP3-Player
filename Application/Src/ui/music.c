@@ -44,12 +44,6 @@ static const ui_rect_t library_next_rect = {
     .width = 64U,
     .height = 40U,
 };
-static const ui_rect_t player_stop_rect = {
-    .x = 192U,
-    .y = 8U,
-    .width = 40U,
-    .height = 44U,
-};
 static const ui_rect_t player_play_rect = {
     .x = 8U,
     .y = 132U,
@@ -129,6 +123,12 @@ static char player_filter_text[8];
 static char player_filter_value_text[24];
 static char library_message[32];
 static uint32_t last_player_tick;
+static audio_state_t displayed_status_state;
+static bool displayed_status_busy;
+static bool displayed_status_error;
+static bool displayed_status_valid;
+static audio_state_t displayed_play_state;
+static bool displayed_play_valid;
 
 static void music_library_draw(void);
 static void music_player_draw(void);
@@ -230,6 +230,11 @@ static void music_player_name_draw(void) {
 
 static void music_player_status_draw(void) {
   audio_state_t state = audio_get_state();
+  if (displayed_status_valid && state == displayed_status_state &&
+      command_busy == displayed_status_busy &&
+      navigation_error == displayed_status_error) {
+    return;
+  }
   const char *status = audio_status_text(state);
   if (command_busy) {
     status = "PLAYER BUSY";
@@ -241,11 +246,21 @@ static void music_player_status_draw(void) {
                music_view == MUSIC_VIEW_PLAYER ? UI_THEME_MUTED
                                                : UI_THEME_BACKGROUND,
                UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
+  displayed_status_state = state;
+  displayed_status_busy = command_busy;
+  displayed_status_error = navigation_error;
+  displayed_status_valid = true;
 }
 
 static void music_player_play_draw(void) {
-  const char *text = audio_get_state() == AUDIO_PLAYING ? "PAUSE" : "PLAY";
+  audio_state_t state = audio_get_state();
+  if (displayed_play_valid && state == displayed_play_state) {
+    return;
+  }
+  const char *text = state == AUDIO_PLAYING ? "PAUSE" : "PLAY";
   music_button_draw(player_play_rect, text);
+  displayed_play_state = state;
+  displayed_play_valid = true;
 }
 
 static void music_player_speed_draw(void) {
@@ -376,7 +391,8 @@ static void music_library_draw(void) {
 
 static void music_player_draw(void) {
   ui_page_draw("Now Playing");
-  music_button_draw(player_stop_rect, "STOP");
+  displayed_status_valid = false;
+  displayed_play_valid = false;
   music_player_name_draw();
   music_player_status_draw();
   music_player_play_draw();
@@ -538,16 +554,6 @@ static void music_cycle_filter(void) {
   music_player_filter_draw();
 }
 
-static void music_stop(void) {
-  command_busy = !audio_stop();
-  if (!command_busy) {
-    navigation_pending = false;
-    navigation_count = 0U;
-  }
-  music_player_status_draw();
-  music_player_play_draw();
-}
-
 static void music_navigate_start(bool previous) {
   navigation_error = false;
   if ((previous && selected_index > 0U) ||
@@ -630,10 +636,6 @@ static void music_player_handle_input(const ui_input_t *input) {
   }
   if (ui_page_back_pressed(input)) {
     music_library_open();
-    return;
-  }
-  if (ui_input_hit(input, player_stop_rect)) {
-    music_stop();
     return;
   }
   if (ui_input_hit(input, player_play_rect)) {
