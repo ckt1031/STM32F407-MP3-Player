@@ -5,7 +5,7 @@
 - Target STM32F407ZGTx (Cortex-M4), C11, STM32Cube HAL, and bare-metal or CMSIS-RTOS2 / FreeRTOS. Verify dependency versions in checked-in headers and pinned sources before using version-specific APIs.
 - Preserve the 240 × 320 ILI9341 display logic; limit trace/arc design planning to 90-degree geometry unless asked otherwise.
 - Implement only the requested behavior with the simplest cohesive code. Preserve unrelated changes; do not add speculative features, abstractions, protection, retries, fallbacks, or recovery machinery. Add robustness beyond what the requested behavior requires only when explicitly requested.
-- Check the source before assuming behavior: the UI task owns LVGL and the LCD, the Storage task scans the library, and the Audio task owns SD-file playback, MP3 decoding, and I2S DMA. See `docs/CONFIG.md` and `docs/PINS.md` for hardware configuration.
+- Check the source before assuming behavior: the UI task owns the native UI, LCD, touch polling, and SPI1 transactions; the Storage task scans the library; and the Audio task owns SD-file playback, MP3 decoding, and I2S DMA. See `docs/CONFIG.md` and `docs/PINS.md` for hardware configuration.
 
 ## Lean C and driver contracts
 
@@ -28,11 +28,11 @@
 ## Memory, DMA, and display
 
 - STM32F407ZG has 1 MiB flash, 128 KiB main SRAM, and 64 KiB CPU-only CCM. Check the linker script and map for placement and budgets. DMA buffers cannot reside in CCM; `.ccmram` is not initialized by startup and must be initialized explicitly.
-- Budget RTOS, LVGL, decoder state, stacks, and DMA buffers separately. Avoid per-transfer allocation. Set pending state before DMA, handle failed starts and completion/error/timeout/stop, and account for stale callbacks and tokens before restarting. Do not reuse a buffer until the transfer is quiescent.
+- Budget RTOS, UI draw buffers, decoder state, stacks, and DMA buffers separately. Avoid per-transfer allocation. Set pending state before DMA, handle failed starts and completion/error/timeout/stop, and account for stale callbacks and tokens before restarting. Do not reuse a buffer until the transfer is quiescent.
 - When changing FreeRTOS tasks or allocations, calculate the peak heap demand: dynamic task stacks and control blocks, RTOS objects, other heap users, allocator overhead, alignment, and headroom. Check it against `configTOTAL_HEAP_SIZE` and verify allocation results. Use measured stack high-water marks under representative load; do not treat them as proof of a worst-case bound.
 - Check the linker map against each memory region's limits, including `.data`, `.bss`, static buffers, the linker-reserved C heap and main/interrupt stack. Count the FreeRTOS heap once in SRAM: dynamically allocated task stacks and objects consume that heap, not additional static RAM. Keep adequate stack and heap headroom and report unverified runtime usage.
 - An RX-ready flag does not prevent DMA overwrite: hand off completed buffers explicitly. Check alignment and transfer-count units. USB CDC transfers likewise require initialized class state and a buffer valid through completion.
-- Keep LVGL creation, mutation, and `lv_timer_handler()` in the UI task. Send it commands/data from other tasks; limit display DMA callbacks to signaling and hardware cleanup. Follow the pinned LVGL display-flush contract.
+- Keep screen drawing, touch polling, and SPI1 device selection in the UI task. Send it commands/data from other tasks; limit display DMA callbacks to signaling and hardware cleanup.
 
 ## Build and validation
 

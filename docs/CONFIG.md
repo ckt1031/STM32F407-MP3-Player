@@ -33,7 +33,7 @@ regenerate peripheral settings through CubeMX. Wiring: [`PINS.md`](PINS.md).
 ## FreeRTOS and DMA
 
 - CMSIS-RTOS2 / FreeRTOS: 1 kHz SysTick and a 64 KiB heap.
-- Task stacks: `UserInterface` 8 KiB, `Storage` 4 KiB, `Audio` 24 KiB,
+- Task stacks: `UserInterface` 4 KiB, `Storage` 4 KiB, `Audio` 24 KiB,
   `ESP32` 4 KiB, `Input` 1 KiB; all dynamically allocated.
 - SPI1 TX: DMA2 Stream 5 / Channel 3, memory-to-peripheral, normal mode,
   byte alignment, memory increment on, peripheral increment off, FIFO off,

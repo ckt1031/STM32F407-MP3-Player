@@ -140,7 +140,7 @@ bool audio_output_refill(uint8_t half, const int16_t *samples,
 }
 
 /* DMA1 Stream4 has NVIC priority 5, permitting CMSIS queue calls in an ISR.
- * No decoding, SD access, logging or LVGL calls belong in these callbacks. */
+ * No decoding, SD access, logging, or UI calls belong in these callbacks. */
 static void audio_output_completed(uint8_t half) {
   if (atomic_load(&callbacks_enabled) &&
       osMessageQueuePut(completed_halves, &half, 0U, 0U) != osOK) {

@@ -1,8 +1,9 @@
 # ELEC3300 Project (Group 32)
 
 STM32F407ZG MP3-player firmware with an ESP32-S3 BLE/UART companion module.
-The STM32 firmware uses FreeRTOS, HAL, FatFs, LVGL, and minimp3. The ESP32
-firmware lives in [`ESP32-S3/`](ESP32-S3/README.md).
+The STM32 firmware uses FreeRTOS, HAL, FatFs, minimp3, and a native
+immediate-mode ILI9341 UI. The ESP32 firmware lives in
+[`ESP32-S3/`](ESP32-S3/README.md).
 
 ## Repository layout
 
@@ -15,7 +16,7 @@ ELEC3300-Project/
 ├── KiCAD/                Carrier PCB design files
 ├── docs/                 Hardware, wiring, BLE, and PCB documentation
 ├── Drivers/              STM32 HAL and CMSIS
-├── Middlewares/          FreeRTOS, FatFs, LVGL, and minimp3
+├── Middlewares/          FreeRTOS, FatFs, and minimp3
 ├── cmake/                Build configuration and source lists
 ├── scripts/              Local utility scripts
 ├── CMakeLists.txt        Root firmware build definition
@@ -49,10 +50,17 @@ port. Logging uses a bounded queue and interrupt-driven transmission; output is
 discarded before initialization or when the queue fills. The existing carrier
 debug UART connector is wired to PA0/PA1, not USART1; use a PA9 connection.
 
+Host checks for audio DSP and native music navigation:
+
+```sh
+./tests/audio/run.sh
+./tests/native_ui/run.sh
+```
+
 ## Standalone display self-test
 
-The `SelfTest` preset builds a no-LVGL firmware that exercises the ILI9341 and
-XPT2046 directly:
+The `SelfTest` preset builds a diagnostic firmware that exercises the ILI9341
+and XPT2046 directly:
 
 ```sh
 cmake --preset SelfTest
@@ -64,7 +72,18 @@ eight colour bars, followed by live raw, median-filtered, and pixel touch
 coordinates. The LCD uses SPI1 at 5.25 MHz (`/16`); touch reads use 1.3125 MHz
 (`/64`). Touch is polled through PE6, which is configured as a pull-up input
 rather than an EXTI source. The normal `Debug` and `Release` presets continue
-to build the LVGL UI.
+to build the native UI.
+
+## Native UI
+
+The `Debug` and `Release` presets build the native UI directly against the
+ILI9341 and XPT2046 drivers, with no GUI framework or LVGL dependency. The
+Home screen routes to Music Player, SD Info, STM32 Info, ESP32 Test, Hardware
+Test, and Touch Test. Tap a tile to open it and tap **Back** to return.
+
+Hold **Speed** on Home to toggle encoder navigation mode. Turn the encoder to
+move the Home focus outline and press **Play** to open the selected tile.
+Touch remains active in both modes.
 
 ## Touchscreen coordinate test
 
@@ -91,12 +110,10 @@ Hold the physical **Speed** button for two seconds on the home screen to switch
 between Music controls and UI navigation. A message confirms the new mode;
 the device starts in Music controls mode. Touch remains available in both.
 
-In Music controls mode, the encoder adjusts volume and the physical **Play**
-button controls playback on the player screen. In UI navigation mode, turn the
-encoder to move focus and press **Play** to activate a control. For a slider,
-press **Play** to enter adjustment mode, turn the encoder, then press **Play**
-again to leave it. The outline changes colour while editing. Speed, Previous,
-and Next keep their normal player functions in both modes.
+On the player screen, the encoder adjusts volume and the physical **Play**,
+**Previous**, **Next**, and **Speed** buttons keep their player functions.
+The on-screen controls provide the same playback, speed, filter, EQ, and
+navigation actions through touch.
 
 ## Music playback
 
@@ -120,10 +137,10 @@ compresses it.
 Changes apply to newly prepared DMA halves.
 
 The player screen's **Filter** button cycles bypass, 4 kHz low-pass, and 200 Hz
-high-pass modes. **EQ** opens bass, mid, and treble sliders from -12 to +12 dB,
-with **Reset flat** clearing all three bands. Filter and EQ settings remain
-active between tracks and also apply to newly prepared DMA halves. Large boosts
-can clip the 16-bit PCM output.
+high-pass modes. **EQ** opens touch-adjustable bass, mid, and treble bars from
+-12 to +12 dB, with **Reset flat** clearing all three bands. Filter and EQ
+settings remain active between tracks and also apply to newly prepared DMA
+halves. Large boosts can clip the 16-bit PCM output.
 
 The player accepts 44.1 and 48 kHz mono and stereo. Mono samples are
 duplicated into both 16-bit I2S channels; stereo preserves the original
