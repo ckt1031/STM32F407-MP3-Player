@@ -44,6 +44,48 @@ target_include_directories(minimp3
         "${minimp3_SOURCE_DIR}"
 )
 
+# BlueKitchen BTstack runs on the STM32 as the BLE host. The ESP32-S3 is
+# flashed with Espressif's HCI UART controller firmware and owns the radio.
+FetchContent_Declare(
+    btstack
+    GIT_REPOSITORY https://github.com/bluekitchen/btstack.git
+    GIT_TAG v1.8.3
+    GIT_SHALLOW TRUE
+)
+FetchContent_GetProperties(btstack)
+if(NOT btstack_POPULATED)
+    # BTstack has no CMake project at its repository root.
+    FetchContent_Populate(btstack)
+endif()
+
+file(GLOB BTSTACK_SOURCES "${btstack_SOURCE_DIR}/src/*.c")
+file(GLOB BTSTACK_BLE_SOURCES "${btstack_SOURCE_DIR}/src/ble/*.c")
+# Codec and TLV variants need optional sources this firmware does not use.
+list(REMOVE_ITEM BTSTACK_SOURCES
+    "${btstack_SOURCE_DIR}/src/btstack_audio_generator.c"
+    "${btstack_SOURCE_DIR}/src/btstack_lc3_google.c"
+    "${btstack_SOURCE_DIR}/src/btstack_lc3plus_fraunhofer.c"
+)
+list(REMOVE_ITEM BTSTACK_BLE_SOURCES
+    "${btstack_SOURCE_DIR}/src/ble/le_device_db_tlv.c")
+add_library(btstack STATIC
+    ${BTSTACK_SOURCES}
+    ${BTSTACK_BLE_SOURCES}
+    "${btstack_SOURCE_DIR}/platform/freertos/btstack_run_loop_freertos.c"
+    "${btstack_SOURCE_DIR}/platform/freertos/btstack_uart_block_freertos.c"
+    "${btstack_SOURCE_DIR}/3rd-party/rijndael/rijndael.c"
+)
+target_link_libraries(btstack PUBLIC stm32cubemx)
+target_include_directories(btstack
+    PUBLIC
+        "${btstack_SOURCE_DIR}/src"
+        "${btstack_SOURCE_DIR}/platform/embedded"
+        "${btstack_SOURCE_DIR}/platform/freertos"
+        "${btstack_SOURCE_DIR}/3rd-party/rijndael"
+    PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/Application/Inc"
+)
+
 # Pick up application sources added to these directories on the next CMake build.
 file(GLOB APPLICATION_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/Application/Src/*.c"
@@ -76,6 +118,7 @@ list(REMOVE_ITEM CMAKE_C_IMPLICIT_LINK_LIBRARIES ob)
 target_link_libraries(${CMAKE_PROJECT_NAME}
     stm32cubemx
     minimp3::minimp3
+    btstack
 )
 target_link_options(${CMAKE_PROJECT_NAME} PRIVATE
     -flto=1

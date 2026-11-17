@@ -49,53 +49,70 @@ audio_state_t audio_get_state(void) { return AUDIO_PLAYING; }
 uint8_t audio_get_volume(void) { return 50; }
 audio_filter_t audio_get_filter(void) { return AUDIO_FILTER_LOW_PASS; }
 audio_eq_t audio_get_eq(void) { return (audio_eq_t){-3, 0, 3}; }
-static char sent[5][224];
-static unsigned sent_count;
-static bool send_command(const char *command, const char *reply) {
-  (void)reply;
-  assert(sent_count < 5);
-  strcpy(sent[sent_count++], command);
-  return true;
+
+static void write_command(uint8_t opcode, uint8_t a, uint8_t b, uint8_t c,
+                          size_t length) {
+  const uint8_t value[] = {opcode, a, b, c};
+  ble_player_write(value, length);
 }
+
 int main(void) {
   assert(ble_player_init());
-  const char *bad[] = {"",         "0",          "00",       "0100",
-                       "1065",     "1103",       "120D0000", "12F30000",
-                       "12GG0000", "01 trailing"};
-  for (unsigned i = 0; i < sizeof(bad) / sizeof(bad[0]); ++i)
-    ble_player_write(bad[i]);
+  ble_player_write(NULL, 0);
+  write_command(0, 0, 0, 0, 1);
+  write_command(5, 0, 0, 0, 1);
+  write_command(1, 0, 0, 0, 2);
+  write_command(0x10, 101, 0, 0, 2);
+  write_command(0x11, 3, 0, 0, 2);
+  write_command(0x12, 13, 0, 0, 4);
+  write_command(0x12, 0, 0, 0, 3);
+
   ble_player_command_t request;
   assert(!ble_player_take_command(&request));
-  ble_player_write("01");
-  ble_player_write("1064");
-  ble_player_write("12F4000c");
+  write_command(1, 0, 0, 0, 1);
+  write_command(0x10, 100, 0, 0, 2);
+  write_command(0x12, 0xF4, 0, 12, 4);
   assert(ble_player_take_command(&request) && request.opcode == 1);
   assert(ble_player_take_command(&request) && request.opcode == 0x10 &&
          request.value[0] == 100);
   assert(ble_player_take_command(&request) && request.opcode == 0x12 &&
-         request.value[0] == 244 && request.value[2] == 12);
+         request.value[0] == 0xF4 && request.value[2] == 12);
+
+  /* The queue holds eight commands; the ninth is dropped. */
   for (int i = 0; i < 9; ++i)
-    ble_player_write("04");
+    write_command(4, 0, 0, 0, 1);
   for (int i = 0; i < 8; ++i)
     assert(ble_player_take_command(&request));
   assert(!ble_player_take_command(&request));
+
+  assert(ble_player_process() & BLE_PLAYER_STATUS_CHANGED);
+  uint8_t status[6];
+  ble_player_status(status);
+  const uint8_t expected[] = {1, 50, 1, 0xFD, 0, 3};
+  assert(memcmp(status, expected, sizeof(status)) == 0);
+  assert(ble_player_process() == 0);
+
   ble_player_set_title("Old");
   ble_player_set_title("New");
-  assert(ble_player_process(send_command, true));
-  assert(sent_count == 4);
-  assert(strstr(sent[0], "013201FD0003"));
-  assert(strstr(sent[2], "014E6577"));
-  sent_count = 0;
-  assert(ble_player_process(send_command, true) && sent_count == 0);
+  assert(ble_player_process() == BLE_PLAYER_TRACK_CHANGED);
+  uint8_t track[BLE_PLAYER_TITLE_SIZE + 1];
+  uint16_t length = ble_player_track(track);
+  assert(length == 4 && track[0] == 1 && memcmp(&track[1], "New", 3) == 0);
+
+  /* A UTF-8 sequence that does not fit is dropped as a whole. */
   char title[70];
   memset(title, 'a', sizeof(title));
-  title[62] = (char)0xe2;
+  title[62] = (char)0xE2;
   title[63] = (char)0x82;
-  title[64] = (char)0xac;
-  title[65] = 0;
+  title[64] = (char)0xAC;
+  title[65] = '\0';
   ble_player_set_title(title);
-  assert(ble_player_process(send_command, false));
-  assert(sent_count == 1 && strlen(sent[0]) == strlen("BLE_CHAR_SET ") + 36 +
-                                                   1 + 36 + 1 + 2 + 62 * 2);
+  assert(ble_player_process() == BLE_PLAYER_TRACK_CHANGED);
+  length = ble_player_track(track);
+  assert(length == 63 && track[0] == 1);
+  assert(memcmp(&track[1], title, 62) == 0);
+
+  ble_player_reset();
+  assert(ble_player_process() & BLE_PLAYER_STATUS_CHANGED);
   puts("BLE player tests passed");
 }

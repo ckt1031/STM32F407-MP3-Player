@@ -1,148 +1,189 @@
 #include "ble/ble_uart.h"
 
-#include "cmsis_os2.h"
+#include "btstack_config.h"
+#include "hal_uart_dma.h"
 #include "stm32f4xx_hal.h"
 
+#include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 
 /*
- * USART2 transport for the ESP32-S3.
+ * USART2 HCI H4 transport for the ESP32-S3 controller.
  *
- * The BLE link task owns every blocking operation in this file. The UART
- * interrupts only queue received bytes and record errors; they do not parse
- * commands or decide when a transmission is allowed.
+ * The carrier PCB is already fabricated and routes only PA2/PA3 to the ESP32,
+ * with no RTS/CTS nets, and there is no time to rework the board, so hardware
+ * flow control stays disabled. HCI runs at 115200 8N1 to match the controller
+ * firmware.
+ *
+ * Reception uses the CubeMX circular DMA on DMA1 Stream 5. DMA events only
+ * publish the new write position; a BTstack receive block is copied out of the
+ * ring once all of its bytes have arrived. Transmission blocks the BLE task:
+ * this profile sends at most a few tens of bytes per packet, so a second DMA
+ * stream would not pay for itself.
  */
 
-/* Time limit for one blocking transmit. Command reply timeouts live in
- * ble_link.c because they cover both transmission and the peer's response. */
-#define BLE_UART_TIMEOUT_MS 1000U
-/* Bit 0 flags a UART failure; remaining bits carry the HAL error code. */
-#define BLE_UART_ERROR_FLAG 1U
-#define BLE_UART_HAL_ERROR_SHIFT 8U
-/* The FIFO holds one full DMA ring regardless of event boundaries. */
-#define BLE_UART_DMA_SIZE 1536U
+#define BLE_UART_RX_SIZE 1536U
+#define BLE_UART_TX_TIMEOUT_MS 100U
 
 extern UART_HandleTypeDef huart2;
 
-static osMessageQueueId_t rx_queue;
-static osThreadId_t link_thread;
-/* DMA1 writes here continuously; keep the buffer in main SRAM. */
-static uint8_t rx_dma[BLE_UART_DMA_SIZE];
-/* Producer position copied from the circular DMA ring. UART/DMA ISRs only. */
-static uint16_t dma_position;
+static uint8_t rx_dma[BLE_UART_RX_SIZE];
+/* Monotonic byte counts. The producer runs in the DMA interrupt, the consumer
+ * in the BLE task. Their difference is the number of buffered bytes. */
+static volatile uint32_t rx_written;
+static volatile uint32_t rx_read;
+/* Last DMA position already accounted for. DMA interrupt only. */
+static volatile uint16_t rx_position;
 
-/* Publish a UART failure without blocking the HAL callback. */
-static void ble_uart_error(uint32_t error) {
-  (void)osThreadFlagsSet(
-      link_thread, BLE_UART_ERROR_FLAG | (error << BLE_UART_HAL_ERROR_SHIFT));
+static volatile uint8_t *block_buffer;
+static volatile uint16_t block_length;
+static volatile uint16_t block_offset;
+
+static void (*block_received)(void);
+
+static volatile uint32_t uart_error;
+static volatile uint32_t rx_overruns;
+
+/* Copy buffered bytes into the pending BTstack block. Returns true once the
+ * whole block is available. */
+static bool ble_uart_block_fill(void) {
+  while (block_offset < block_length) {
+    if ((uint32_t)(rx_written - rx_read) >= BLE_UART_RX_SIZE) {
+      /* The consumer fell behind the DMA ring. Drop what is buffered and let
+       * HCI resynchronize instead of handing over corrupted bytes. */
+      rx_read = rx_written;
+      rx_overruns++;
+      return false;
+    }
+    ((uint8_t *)block_buffer)[block_offset] =
+        rx_dma[rx_read % BLE_UART_RX_SIZE];
+    block_offset++;
+    rx_read++;
+  }
+  return true;
 }
 
-/* UART IDLE and DMA half/full interrupts report receive progress. Both IRQs
- * have the same priority, so only one callback updates dma_position at a time.
- * Read the current DMA position to avoid copying the same bytes twice. */
 void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *uart, uint16_t size) {
   (void)size;
   if (uart != &huart2) {
     return;
   }
 
-  uint32_t error = HAL_UART_GetError(uart);
-  if (error != HAL_UART_ERROR_NONE) {
-    ble_uart_error(error);
-    return;
-  }
-
   uint16_t remaining = (uint16_t)__HAL_DMA_GET_COUNTER(uart->hdmarx);
-  uint16_t position = (uint16_t)(BLE_UART_DMA_SIZE - remaining);
-  if (position == BLE_UART_DMA_SIZE) {
+  uint16_t position = (uint16_t)(BLE_UART_RX_SIZE - remaining);
+  if (position == BLE_UART_RX_SIZE) {
     position = 0U;
   }
 
-  /* Copy each new byte into the queue before DMA can overwrite it. */
-  while (dma_position != position) {
-    if (osMessageQueuePut(rx_queue, &rx_dma[dma_position], 0U, 0U) != osOK) {
-      ble_uart_error(HAL_UART_ERROR_NONE);
-      return;
-    }
-    dma_position++;
-    if (dma_position == BLE_UART_DMA_SIZE) {
-      dma_position = 0U;
+  uint16_t delta = (uint16_t)(
+      (position + BLE_UART_RX_SIZE - rx_position) % BLE_UART_RX_SIZE);
+  if (delta == 0U) {
+    return;
+  }
+  rx_position = position;
+  rx_written += delta;
+
+  if (block_buffer != NULL && ble_uart_block_fill()) {
+    block_buffer = NULL;
+    if (block_received != NULL) {
+      block_received();
     }
   }
 }
 
-/* HAL reports overrun, framing, noise, parity, and DMA failures here. */
 void HAL_UART_ErrorCallback(UART_HandleTypeDef *uart) {
-  if (uart == &huart2) {
-    ble_uart_error(HAL_UART_GetError(uart));
+  if (uart != &huart2) {
+    return;
   }
+  uart_error = HAL_UART_GetError(uart);
+  __HAL_UART_CLEAR_OREFLAG(uart);
+
+  /* Restart the receiver. Bytes lost to the fault stay lost; HCI discards the
+   * damaged packet and resynchronizes on the next packet type. */
+  rx_position = 0U;
+  rx_read = rx_written;
+  rx_overruns++;
+  (void)HAL_UARTEx_ReceiveToIdle_DMA(uart, rx_dma, BLE_UART_RX_SIZE);
 }
 
-/* Create the receive FIFO and arm circular DMA with IDLE detection.
- *
- * The FIFO holds received bytes, not commands. Its capacity matches the DMA
- * ring so the link task can drain one maximum-size BLE_WRITE burst. */
-bool ble_uart_start(void) {
-  link_thread = osThreadGetId();
-  rx_queue = osMessageQueueNew(BLE_UART_DMA_SIZE, sizeof(uint8_t), NULL);
-  if (rx_queue == NULL) {
-    printf("BLE: cannot allocate UART receive buffer\r\n");
-    return false;
-  }
-  dma_position = 0U;
+void hal_uart_dma_init(void) {
+  block_buffer = NULL;
+  block_length = 0U;
+  block_offset = 0U;
+  rx_written = 0U;
+  rx_read = 0U;
+  rx_position = 0U;
+  uart_error = 0U;
+  rx_overruns = 0U;
 
-  /* Discard bytes and UART errors received before the task started. */
   __HAL_UART_CLEAR_OREFLAG(&huart2);
-  if (HAL_UARTEx_ReceiveToIdle_DMA(&huart2, rx_dma,
-                                   (uint16_t)sizeof(rx_dma)) != HAL_OK) {
-    printf("BLE: cannot start UART receiver\r\n");
-    (void)osMessageQueueDelete(rx_queue);
-    rx_queue = NULL;
-    return false;
+  if (HAL_UARTEx_ReceiveToIdle_DMA(&huart2, rx_dma, BLE_UART_RX_SIZE) !=
+      HAL_OK) {
+    printf("BLE: cannot start UART receive\r\n");
   }
+}
+
+void hal_uart_dma_set_block_received(void (*callback)(void)) {
+  block_received = callback;
+}
+
+void hal_uart_dma_set_block_sent(void (*callback)(void)) {
+  (void)callback;
+}
+
+int hal_uart_dma_set_baud(uint32_t baud) {
+  if (baud == huart2.Init.BaudRate) {
+    return 0;
+  }
+  /* The controller firmware is fixed at 115200 and BTstack only changes the
+   * link rate for chipsets that provide a baud change command. */
+  huart2.Init.BaudRate = baud;
+  if (HAL_UART_Init(&huart2) != HAL_OK) {
+    return -1;
+  }
+  hal_uart_dma_init();
+  return 0;
+}
+
+bool hal_uart_dma_send_block(const uint8_t *buffer, uint16_t length) {
+  if (length == 0U) {
+    return true;
+  }
+  if (HAL_UART_Transmit(&huart2, (uint8_t *)buffer, length,
+                        BLE_UART_TX_TIMEOUT_MS) != HAL_OK) {
+    uart_error = HAL_UART_GetError(&huart2);
+  }
+  /* The write attempt is over either way. Reporting "not sent yet" would make
+   * the H4 transport wait for a completion callback that never comes. */
   return true;
 }
 
-/* Abort reception before the link task exits. The caller must not transmit or
- * read through this module after this returns. */
-void ble_uart_stop(void) {
-  (void)HAL_UART_AbortReceive(&huart2);
-  (void)osMessageQueueDelete(rx_queue);
-  rx_queue = NULL;
-  dma_position = 0U;
+bool hal_uart_dma_receive_block(uint8_t *buffer, uint16_t length) {
+  block_offset = 0U;
+  block_length = length;
+  block_buffer = buffer;
+  if (ble_uart_block_fill()) {
+    block_buffer = NULL;
+    return true;
+  }
+  return false;
 }
 
-/* timeout_ticks is an RTOS tick count. */
-bool ble_uart_read_byte(uint8_t *byte, uint32_t timeout_ticks) {
-  return osMessageQueueGet(rx_queue, byte, NULL, timeout_ticks) == osOK;
+void hal_uart_dma_set_csr_irq_handler(void (*csr_irq_handler)(void)) {
+  (void)csr_irq_handler;
 }
 
-/* Blocking, link-task-only line transmit.
- *
- * Format into a local buffer so HAL owns the storage only for this call, and
- * append the newline that frames one UART command. The ESP32 replies with
- * CRLF-terminated lines. Reject an oversized command instead of truncating
- * it. */
-bool ble_uart_write_line(const char *text) {
-  char tx[224];
-  int length = snprintf(tx, sizeof(tx), "%s\n", text);
-  if (length < 0 || (size_t)length >= sizeof(tx))
-    return false;
+void hal_uart_dma_set_sleep(uint8_t sleep) { (void)sleep; }
 
-  return HAL_UART_Transmit(&huart2, (uint8_t *)tx, (uint16_t)length,
-                           BLE_UART_TIMEOUT_MS) == HAL_OK;
+uint32_t ble_uart_error_take(void) {
+  uint32_t error = uart_error;
+  uart_error = 0U;
+  return error;
 }
 
-/* True while the interrupt path has not reported a UART failure. */
-bool ble_uart_receive_ok(void) {
-  return (osThreadFlagsGet() & BLE_UART_ERROR_FLAG) == 0U;
-}
-
-/* Return the HAL error code recorded by the interrupt path, if any. */
-bool ble_uart_error_get(uint32_t *error) {
-  uint32_t flags = osThreadFlagsGet();
-  if ((flags & BLE_UART_ERROR_FLAG) == 0U)
-    return false;
-  *error = flags >> BLE_UART_HAL_ERROR_SHIFT;
-  return true;
+uint32_t ble_uart_overruns_take(void) {
+  uint32_t overruns = rx_overruns;
+  rx_overruns = 0U;
+  return overruns;
 }

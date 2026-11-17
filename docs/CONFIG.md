@@ -16,7 +16,7 @@ The STM32F407ZGTx project uses STM32CubeMX 6.18.1 and STM32CubeF4 1.28.3. [`ELEC
 | SDIO / FatFs | Rising edge, `ClockDiv=118`, clock bypass, power save and hardware flow control disabled. The card driver initializes in one-bit mode, then selects four-bit mode. FatFs mutexes are enabled. |
 | I2S2 | Master transmit, Philips standard, 16-bit, 48 kHz requested, MCLK off, low clock polarity and full duplex off. CubeMX reports 48.165 kHz. |
 | USART1 | 115200 baud, 8-N-1, TX/RX, no flow control. PA9 supplies console output; RX is unused. |
-| USART2 | 115200 baud, 8-N-1, TX/RX, no flow control. RX uses circular DMA. |
+| USART2 | 115200 baud, 8-N-1, TX/RX, no flow control. RX uses circular DMA for the ESP32-S3 HCI H4 link. |
 | TIM4 | Quadrature encoder on PB6/PB7, with pull-ups and input filters set to 15. |
 | TIM1 | HAL 1 ms time base, separate from the FreeRTOS SysTick. |
 
@@ -24,7 +24,7 @@ LCD CS and DC are push-pull outputs; CS starts low and DC starts high. LCD reset
 
 ## FreeRTOS, DMA and interrupts
 
-FreeRTOS uses a 1 kHz tick and a 64 KiB heap. Application task stacks are dynamically allocated: UI 4 KiB, Storage 4 KiB, Audio 24 KiB, ESP32 4 KiB and Input 1 KiB.
+FreeRTOS uses a 1 kHz tick and a 64 KiB heap. Application task stacks are dynamically allocated: UI 4 KiB, Storage 4 KiB, Audio 24 KiB, BLE 6 KiB and Input 1 KiB.
 
 | Transfer | DMA | Mode and alignment |
 | --- | --- | --- |

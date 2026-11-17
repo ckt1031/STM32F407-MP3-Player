@@ -2,7 +2,6 @@
 
 #include "display/xpt2046.h"
 #include "ui/draw.h"
-#include "ui/esp32_test.h"
 #include "ui/hardware_test.h"
 #include "ui/music.h"
 #include "ui/sd_info.h"
@@ -11,13 +10,13 @@
 #include "ui/touch_test.h"
 #include <stddef.h>
 
-#define HOME_COUNT 6U
+#define HOME_COUNT 5U
 #define HOME_MARGIN 8U
 #define HOME_GAP 8U
 #define HOME_TITLE_Y 8U
 #define HOME_MENU_TOP 40U
 #define HOME_MENU_BOTTOM 296U
-#define HOME_MENU_ROWS 4U
+#define HOME_MENU_ROWS 3U
 #define HOME_FOOTER_Y 304U
 
 typedef struct {
@@ -33,9 +32,8 @@ static const home_entry_t entries[HOME_COUNT] = {
     {"Music", "Player", 0U, 0U, 1U, 2U},
     {"SD Info", NULL, 1U, 0U, 1U, 1U},
     {"STM32 Info", NULL, 1U, 1U, 1U, 1U},
-    {"ESP32 Test", NULL, 0U, 2U, 2U, 1U},
-    {"Hardware", "Test", 0U, 3U, 1U, 1U},
-    {"Touch", "Test", 1U, 3U, 1U, 1U},
+    {"Hardware", "Test", 0U, 2U, 1U, 1U},
+    {"Touch", "Test", 1U, 2U, 1U, 1U},
 };
 
 static bool displayed_reversed;
@@ -122,9 +120,6 @@ static void open_entry(size_t index) {
     ui_open_stm32_info();
     break;
   case 3U:
-    ui_open_esp32_test();
-    break;
-  case 4U:
     ui_open_hardware_test();
     break;
   default:

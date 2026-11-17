@@ -1,32 +1,41 @@
-# ESP32 UART and BLE
+# ESP32-S3 HCI and BLE profile
 
-The ESP32-S3 exposes a BLE GATT profile to the phone and bridges phone writes
-to the STM32 over UART. The STM32 owns playback, audio settings, and command
-validation; audio is not streamed over BLE.
+The STM32 runs BlueKitchen BTstack as the BLE host. The ESP32-S3 runs
+Espressif's HCI UART controller firmware and owns the radio, so the STM32 talks
+to it with binary HCI H4 packets instead of text commands. Player commands,
+audio settings, and the GATT values live on the STM32; audio is not streamed
+over BLE.
 
-## UART link
+## HCI link
 
-The UART runs at 115200 baud, 8-N-1: ESP32 RX GPIO44, TX GPIO43. Commands end in
-`\n`; replies and events end in `\r\n`. At boot, the STM32 sends
-`BLE_INIT ELEC3300 Music 32`, creates the services below with their initial
-values, and sends `BLE_START` to advertise. Phone writes and connection changes
-arrive as `BLE_WRITE`, `BLE_CONNECTED`, and `BLE_DISCONNECTED`.
+| Item | Setting |
+| --- | --- |
+| Baud rate | 115200 |
+| Format | 8 data bits, no parity, one stop bit |
+| Flow control | None |
+| ESP32-S3 TX GPIO43 | STM32 PA3 (USART2 RX) |
+| ESP32-S3 RX GPIO44 | STM32 PA2 (USART2 TX) |
 
-The [ESP32-S3 firmware guide](../ESP32-S3/README.md) documents UART syntax,
-replies, reset handling, security, and limits. UUIDs are fixed per boot;
-multi-byte values are little-endian, and hex examples are in transmission
-order.
+The carrier PCB is already fabricated and has no RTS/CTS nets, so hardware flow
+control is disabled. The ESP32-S3 ROM emits boot text on GPIO43 during reset;
+the H4 transport discards bytes that are not a valid HCI packet type and
+resynchronizes.
+
+Flash the controller with the procedure in the [top-level
+README](../README.md#esp32-s3-hci-uart-controller). The older Arduino
+[ESP32-S3 application](../ESP32-S3/README.md) is not used with this firmware.
 
 ## Device Information service
 
-Service UUID: `180A`. Values are fixed, read-only UTF-8 strings set by the STM32.
+Service UUID: `180A`. Values are fixed, read-only UTF-8 strings served by
+BTstack.
 
 | Characteristic | UUID | Value |
 | --- | --- | --- |
 | Manufacturer Name | `2A29` | `ELEC3300` |
 | Model Number | `2A24` | `Music 32` |
 | Hardware Revision | `2A27` | `STM32F407ZGT6 + ESP32-S3` |
-| Firmware Revision | `2A26` | `CubeMX + Arduino ESP32` |
+| Firmware Revision | `2A26` | `CubeMX + BTstack` |
 | Software Revision | `2A28` | `v0.0.1` |
 
 ## Player Control service
@@ -41,8 +50,8 @@ Service UUID: `4bbaba4d-45cf-4cfc-bbd0-c41d84b0216f`.
 | Track Changed | `969a195c-e8a0-4f29-9c39-217f466b8d08` | Read, Notify | Change signal, one byte |
 
 The client subscribes to Status and reads the initial state. The STM32 updates
-Status after setup and after changes, including local controls. The ESP32
-caches values, so reads and notifications can be stale if the UART link fails.
+Status after setup and after changes, including local controls, and refreshes
+it every 100 ms. Reads return the current STM32 state rather than a cache.
 
 ### Command value
 
@@ -77,8 +86,8 @@ scan, after which further skips are rejected as busy.
 
 For example, `013201FD0003` means playing, 50% volume, low-pass, and −3/0/+3 dB
 EQ. Status is the applied state. A BLE write confirms only GATT delivery, not
-UART delivery or application. There are no per-command acknowledgements or
-errors, and unchanged state may not notify.
+application; there are no per-command acknowledgements or errors, and
+unchanged state does not notify.
 
 ### Current track
 
@@ -88,34 +97,16 @@ Truncate on UTF-8 character boundaries. The title is not advertised.
 
 Track Changed is always `01`; its notification tells the client to read Current
 Track. Clients subscribe before the initial read and read again on each signal.
-Only the latest value is guaranteed, and the separate read avoids the ESP32's
-20-byte notification limit. The STM32 sets Current Track before notifying,
-including clearing it.
+Only the latest value is guaranteed. The separate read avoids the default
+20-byte notification payload.
 
 For example, the title `Hello` has the value `0148656c6c6f`; `00` clears it.
 
-## Debug LED service
-
-This service tests the phone-to-ESP32-to-STM32 round trip.
-
-| Item | Definition |
-| --- | --- |
-| Service UUID | `8f330010-6bc0-4c2d-9f38-135d81c01a00` |
-| LED State UUID | `8f330011-6bc0-4c2d-9f38-135d81c01a00` |
-| Properties | Read, Write, Notify |
-| Access | Unencrypted unless security is enabled over UART |
-| Value | Exactly one byte: `00` off, `01` on; initially `00` |
-
-The STM32 sets `00` before `BLE_START`. A client write arrives as `BLE_WRITE`;
-the STM32 sends `LED_ON` or `LED_OFF`, verifies the reply, then stores and
-notifies the confirmed value. Invalid, failed, or timed-out requests restore the
-previous value without notification. A pending value may be visible while the
-request is processed, and requests arriving during another command coalesce to
-the latest.
-
 ## BLE limits
 
-Phone access is unencrypted by default. The ESP32 supports four services and
-eight characteristics per service; service UUIDs are advertised as space
-permits, but omitted services remain discoverable after connection. Optional
-security is documented in the UART guide.
+- One connection at a time, legacy advertising, public address.
+- Notifications are sent only after the client enables the CCCD.
+- The link is unencrypted by default. Pairing with Just Works is accepted if a
+  client initiates it, but there is no bonding database and no persisted keys.
+- The default ATT MTU of 23 bytes is used; Current Track is read with the ATT
+  long-read procedure.

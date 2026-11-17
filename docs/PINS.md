@@ -87,7 +87,7 @@ and [PCM510xA datasheet](datasheets/PCM5102A.pdf).
 - G: common ground
 - GPIO44: UART RX to STM32 PA2
 - GPIO43: UART TX to STM32 PA3
-- GPIO48: RGB LED used by the current ESP32 firmware
+- GPIO48: RGB LED, not used by the HCI controller firmware
 
 UART: 115200 baud, 8-N-1. Power the board from USB or the 5V pin, not both.
 

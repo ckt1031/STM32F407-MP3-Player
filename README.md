@@ -1,9 +1,9 @@
 # ELEC3300 Project (Group 32)
 
-STM32F407ZG MP3-player firmware with an ESP32-S3 BLE/UART companion module.
-The STM32 firmware uses FreeRTOS, HAL, FatFs, minimp3, and a native
-immediate-mode ILI9341 UI. The ESP32 firmware lives in
-[`ESP32-S3/`](ESP32-S3/README.md).
+STM32F407ZG MP3-player firmware with an ESP32-S3 BLE controller. The STM32
+firmware uses FreeRTOS, HAL, FatFs, minimp3, BlueKitchen BTstack, and a native
+immediate-mode ILI9341 UI. The ESP32-S3 runs controller-only HCI firmware; the
+older Arduino bridge application remains in [`ESP32-S3/`](ESP32-S3/README.md).
 
 ## Repository layout
 
@@ -11,7 +11,7 @@ immediate-mode ILI9341 UI. The ESP32 firmware lives in
 ELEC3300-Project/
 ├── Application/          STM32 application code and public headers
 ├── Core/                 STM32 startup and peripheral initialization
-├── ESP32-S3/             ESP32 BLE and UART firmware
+├── ESP32-S3/             Legacy ESP32 BLE bridge firmware
 ├── FATFS/                SD-card filesystem integration
 ├── KiCAD/                Carrier PCB design files
 ├── docs/                 Hardware, wiring, BLE, and PCB documentation
@@ -24,20 +24,24 @@ ELEC3300-Project/
 └── ELEC3300-Project.ioc  CubeMX Hardware configuration project
 ```
 
-- Start in `Application/` for STM32 behavior, `ESP32-S3/` for the wireless
-module, and `docs/` for hardware and interface references.
+- Start in `Application/` for STM32 behavior, `docs/` for the wireless
+interface, and `ESP32-S3/` for the superseded bridge firmware.
 - CMake writes build outputs to `build/<preset>/`.
 
 ## STM32 build and flash
 
 Requirements: CMake 3.22+, Ninja, the ARM GNU toolchain, and
 [STM32CubeProgrammer](https://www.st.com/en/development-tools/stm32cubeprog.html).
-Build from the repository root:
+The first configure downloads the pinned minimp3 and BlueKitchen BTstack
+sources. Build from the repository root:
 
 ```sh
 cmake --preset Debug
 cmake --build --preset Debug
 ```
+
+BlueKitchen BTstack is licensed for personal, non-commercial use; commercial
+products require a BlueKitchen license.
 
 Connect ST-LINK to PA13 (SWDIO), PA14 (SWCLK), GND, and the 3.3 V target
 reference. Use STM32CubeProgrammer in SWD mode to flash
@@ -57,12 +61,27 @@ Host checks for audio DSP and native music navigation:
 ./tests/native_ui/run.sh
 ```
 
+## ESP32-S3 HCI UART controller
+
+Connect the ESP32-S3's native USB port and run with ESP-IDF 6.1.1:
+
+```sh
+cd controller_hci_uart
+eim shell
+idf.py set-target esp32s3
+idf.py build
+idf.py -p /dev/cu.usbmodemXXXX flash
+```
+
+Replace `/dev/cu.usbmodemXXXX` with the device's port. The local
+`controller_hci_uart/` directory is ignored by Git.
+
 ## Native UI
 
 The `Debug` and `Release` presets build the native UI directly against the
 ILI9341 and XPT2046 drivers, with no GUI framework or LVGL dependency. The
-Home screen routes to Music Player, SD Info, STM32 Info, ESP32 Test, Hardware
-Test, and Touch Test. Tap a tile to open it and tap **Back** to return.
+Home screen routes to Music Player, SD Info, STM32 Info, Hardware Test, and
+Touch Test. Tap a tile to open it and tap **Back** to return.
 
 Hold **Speed** on Home to toggle encoder navigation mode. Turn the encoder to
 move the Home focus outline and press **Play** to open the selected tile.
