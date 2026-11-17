@@ -117,8 +117,8 @@ void ble_profile_init(void) {
 
   att_db_util_add_service_uuid128(player_service_uuid);
   command_handle = att_db_util_add_characteristic_uuid128(
-      command_uuid, ATT_PROPERTY_WRITE, ATT_SECURITY_NONE, ATT_SECURITY_NONE,
-      NULL, 0U);
+      command_uuid, ATT_PROPERTY_WRITE | ATT_PROPERTY_DYNAMIC,
+      ATT_SECURITY_NONE, ATT_SECURITY_NONE, NULL, 0U);
   status_handle = att_db_util_add_characteristic_uuid128(
       status_uuid,
       ATT_PROPERTY_READ | ATT_PROPERTY_NOTIFY | ATT_PROPERTY_DYNAMIC,
