@@ -21,6 +21,9 @@ const btstack_uart_block_t *btstack_uart_block_freertos_instance(void);
 #define BLE_DEVICE_NAME "ELEC3300 Music 32"
 #define BLE_STATUS_PERIOD_MS 100U
 
+static const bd_addr_t ble_random_address = {
+    0xC0, 0x33, 0x20, 0x00, 0x00, 0x01}; /* C0:33:20:00:00:01 */
+
 /*
  * HCI UART to the ESP32-S3 controller.
  *
@@ -72,7 +75,12 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
   switch (hci_event_packet_get_type(packet)) {
   case BTSTACK_EVENT_STATE:
     if (btstack_event_state_get_state(packet) == HCI_STATE_WORKING) {
-      printf("BLE: advertising as %s\r\n", BLE_DEVICE_NAME);
+      /* CoreBluetooth caches GATT by address. A static random address gives
+       * the current database a fresh identity without changing the profile. */
+      gap_random_address_set(ble_random_address);
+      ble_host_advertise();
+      printf("BLE: advertising as %s at %s\r\n", BLE_DEVICE_NAME,
+             bd_addr_to_str(ble_random_address));
     }
     break;
   case HCI_EVENT_LE_META:
@@ -134,8 +142,6 @@ void ble_host_task(void *argument) {
   sm_event_registration.callback = &ble_host_event_handler;
   sm_add_event_handler(&sm_event_registration);
   att_server_register_packet_handler(&ble_host_event_handler);
-
-  ble_host_advertise();
 
   btstack_run_loop_set_timer_handler(&status_timer, ble_host_status_timer);
   btstack_run_loop_set_timer(&status_timer, BLE_STATUS_PERIOD_MS);

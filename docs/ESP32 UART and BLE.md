@@ -104,7 +104,8 @@ For example, the title `Hello` has the value `0148656c6c6f`; `00` clears it.
 
 ## BLE limits
 
-- One connection at a time, legacy advertising, public address.
+- One connection at a time, legacy advertising, static random address
+  `C0:33:20:00:00:01`.
 - Notifications are sent only after the client enables the CCCD.
 - The link is unencrypted by default. Pairing with Just Works is accepted if a
   client initiates it, but there is no bonding database and no persisted keys.
