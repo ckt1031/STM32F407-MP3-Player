@@ -2,6 +2,7 @@
 
 #include "display/ili9341.h"
 #include "ui/draw.h"
+#include "ui/font8x16.h"
 #include "ui/home.h"
 #include "ui/page.h"
 #include "ui/screen.h"
@@ -11,6 +12,7 @@
 #include <stdio.h>
 
 #define TOUCH_MARKER_SIZE 9U
+#define TOUCH_FOOTER_Y 280U
 
 static char touch_state_text[32];
 static char touch_xy_text[32];
@@ -45,6 +47,14 @@ static void touch_line(uint16_t y, const char *text) {
                UI_ALIGN_LEFT);
 }
 
+static void touch_footer_draw(void) {
+  ui_draw_text(0U, TOUCH_FOOTER_Y, ILI9341_WIDTH, "TOUCH AND DRAG ANYWHERE",
+               UI_THEME_MUTED, UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
+  ui_draw_text(0U, TOUCH_FOOTER_Y + UI_FONT8X16_HEIGHT, ILI9341_WIDTH,
+               "X: 0-239   Y: 0-319", UI_THEME_MUTED, UI_THEME_BACKGROUND,
+               UI_ALIGN_CENTER);
+}
+
 static void touch_marker_clear(void) {
   if (!marker_visible) {
     return;
@@ -53,15 +63,25 @@ static void touch_marker_clear(void) {
   uint16_t top = touch_marker_origin(marker_y, ILI9341_HEIGHT);
   ui_draw_fill(left, top, TOUCH_MARKER_SIZE, TOUCH_MARKER_SIZE,
                UI_THEME_BACKGROUND);
+  /* Restore footer text if the old marker covered it. */
+  if (top < TOUCH_FOOTER_Y + 2U * UI_FONT8X16_HEIGHT &&
+      top + TOUCH_MARKER_SIZE > TOUCH_FOOTER_Y) {
+    touch_footer_draw();
+  }
+  marker_visible = false;
 }
 
 static void touch_marker_draw(int16_t x, int16_t y) {
-  touch_marker_clear();
+  uint16_t top = touch_marker_origin(y, ILI9341_HEIGHT);
+  /* Coordinates still update over the header. Keep the marker off it so
+   * dragging near the title does not repaint the header on each sample. */
+  if (top < UI_PAGE_HEADER_HEIGHT) {
+    return;
+  }
   marker_x = x;
   marker_y = y;
   marker_visible = true;
   uint16_t left = touch_marker_origin(x, ILI9341_WIDTH);
-  uint16_t top = touch_marker_origin(y, ILI9341_HEIGHT);
   ui_draw_fill(left, top, TOUCH_MARKER_SIZE, TOUCH_MARKER_SIZE,
                ILI9341_RGB565(255, 48, 48));
 }
@@ -124,10 +144,7 @@ static void touch_test_draw(void) {
                UI_THEME_BACKGROUND, UI_ALIGN_LEFT);
   ui_draw_text(8U, 136U, 224U, "FILTER: --, --", UI_THEME_TEXT,
                UI_THEME_BACKGROUND, UI_ALIGN_LEFT);
-  ui_draw_text(0U, 280U, ILI9341_WIDTH, "TOUCH AND DRAG ANYWHERE",
-               UI_THEME_MUTED, UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
-  ui_draw_text(0U, 296U, ILI9341_WIDTH, "X: 0-239   Y: 0-319",
-               UI_THEME_MUTED, UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
+  touch_footer_draw();
 }
 
 static void touch_test_handle_input(const ui_input_t *input) {
