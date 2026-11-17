@@ -102,6 +102,7 @@ static music_view_t music_view;
 static uint32_t page;
 static uint32_t scan_page;
 static bool scan_pending;
+static bool scan_start_failed;
 static char selected_filename[STORAGE_NAME_SIZE];
 static char selected_names[STORAGE_PAGE_SIZE][STORAGE_NAME_SIZE];
 static int32_t encoder_partial_counts;
@@ -116,12 +117,7 @@ static size_t selected_index;
 static size_t selected_count;
 static bool selected_has_next;
 static int32_t displayed_volume = -1;
-static char player_status_text[32];
 static char player_name_text[32];
-static char player_speed_text[8];
-static char player_filter_text[8];
-static char player_filter_value_text[24];
-static char library_message[32];
 static uint32_t last_player_tick;
 static audio_state_t displayed_status_state;
 static bool displayed_status_busy;
@@ -247,8 +243,7 @@ static void music_player_status_draw(void) {
   } else if (navigation_error) {
     status = "LIBRARY READ ERROR";
   }
-  snprintf(player_status_text, sizeof(player_status_text), "%s", status);
-  ui_draw_text(8U, 92U, 224U, player_status_text,
+  ui_draw_text(8U, 92U, 224U, status,
                UI_THEME_MUTED,
                UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
   displayed_status_state = state;
@@ -272,18 +267,19 @@ static void music_player_play_draw(void) {
 }
 
 static void music_player_speed_draw(void) {
+  const char *text;
   switch (audio_get_speed()) {
   case AUDIO_SPEED_0_75X:
-    snprintf(player_speed_text, sizeof(player_speed_text), "0.75X");
+    text = "0.75X";
     break;
   case AUDIO_SPEED_1_25X:
-    snprintf(player_speed_text, sizeof(player_speed_text), "1.25X");
+    text = "1.25X";
     break;
   default:
-    snprintf(player_speed_text, sizeof(player_speed_text), "1.0X");
+    text = "1.0X";
     break;
   }
-  music_button_draw(player_speed_rect, player_speed_text);
+  music_button_draw(player_speed_rect, text);
 }
 
 static void music_player_filter_draw(void) {
@@ -303,11 +299,8 @@ static void music_player_filter_draw(void) {
     value = "FILTER: OFF";
     break;
   }
-  snprintf(player_filter_text, sizeof(player_filter_text), "%s", label);
-  snprintf(player_filter_value_text, sizeof(player_filter_value_text), "%s",
-           value);
-  music_button_draw(player_filter_rect, player_filter_text);
-  ui_draw_text(0U, 180U, ILI9341_WIDTH, player_filter_value_text,
+  music_button_draw(player_filter_rect, label);
+  ui_draw_text(0U, 180U, ILI9341_WIDTH, value,
                UI_THEME_MUTED, UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
 }
 
@@ -344,36 +337,34 @@ static void music_eq_draw(void) {
 
 static bool music_library_result_valid(void) {
   const storage_result_t *result = storage_result();
-  return !scan_pending && result->page == page && !result->error &&
-         !result->folder_missing && result->count > 0U;
+  return !scan_pending && !scan_start_failed && result->page == page &&
+         !result->error && !result->folder_missing && result->count > 0U;
 }
 
 static void music_library_draw(void) {
   ui_page_draw("Music Player");
   const storage_result_t *result = storage_result();
+  const char *message = NULL;
   if (scan_pending) {
-    snprintf(library_message, sizeof(library_message), "%s", "LOADING MUSIC...");
+    message = "LOADING MUSIC...";
+  } else if (scan_start_failed) {
+    message = "UNABLE TO START SD SCAN";
   } else if (result->folder_missing) {
-    snprintf(library_message, sizeof(library_message), "%s",
-             "MUSIC FOLDER NOT FOUND");
+    message = "MUSIC FOLDER NOT FOUND";
   } else if (result->error) {
-    snprintf(library_message, sizeof(library_message), "%s",
-             result->restart_required ? "SD READ ERROR - RESTART"
-                                      : "UNABLE TO READ SD CARD");
+    message = result->restart_required ? "SD READ ERROR - RESTART"
+                                       : "UNABLE TO READ SD CARD";
   } else if (result->count == 0U) {
-    snprintf(library_message, sizeof(library_message), "%s",
-             "NO MP3 FILES IN MUSIC");
-  } else {
-    library_message[0] = '\0';
+    message = "NO MP3 FILES IN MUSIC";
   }
 
-  if (library_message[0] != '\0') {
+  if (message != NULL) {
     ui_draw_fill(MUSIC_ROW_X, MUSIC_ROW_TOP, MUSIC_ROW_WIDTH, MUSIC_ROW_HEIGHT,
                  UI_THEME_PANEL);
     ui_draw_border(MUSIC_ROW_X, MUSIC_ROW_TOP, MUSIC_ROW_WIDTH, MUSIC_ROW_HEIGHT,
                    2U, UI_THEME_BORDER);
     ui_draw_text(MUSIC_ROW_X, MUSIC_ROW_TOP + 14U, MUSIC_ROW_WIDTH,
-                 library_message, UI_THEME_TEXT, UI_THEME_PANEL,
+                 message, UI_THEME_TEXT, UI_THEME_PANEL,
                  UI_ALIGN_CENTER);
   } else {
     for (size_t i = 0U; i < result->count; ++i) {
@@ -457,12 +448,12 @@ static void music_library_open(void) {
   navigation_pending = false;
   navigation_count = 0U;
   scan_pending = true;
+  scan_start_failed = false;
   scan_page = page;
   ui_set_screen(&library_screen);
   if (!storage_request(page)) {
     scan_pending = false;
-    snprintf(library_message, sizeof(library_message), "%s",
-             "UNABLE TO START SD SCAN");
+    scan_start_failed = true;
     music_library_draw();
   }
 }
@@ -500,6 +491,7 @@ static void music_library_handle_input(const ui_input_t *input) {
     return;
   }
   if (ui_input_hit(input, library_next_rect) && !scan_pending &&
+      !scan_start_failed &&
       storage_result()->has_next && page < UINT32_MAX - 1U) {
     music_request_page(page + 1U);
     music_library_open();

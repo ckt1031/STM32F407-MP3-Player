@@ -12,6 +12,8 @@ static size_t remote_next;
 static unsigned pauses;
 static char played[STORAGE_NAME_SIZE];
 static bool reject_play;
+static bool reject_scan;
+static bool saw_scan_error;
 static storage_result_t result;
 static audio_speed_t speed;
 static audio_filter_t filter;
@@ -51,6 +53,9 @@ void ui_draw_text(uint16_t x, uint16_t y, uint16_t width, const char *text,
                   uint16_t foreground, uint16_t background,
                   ui_align_t alignment) {
   ++draw_calls;
+  if (strcmp(text, "UNABLE TO START SD SCAN") == 0) {
+    saw_scan_error = true;
+  }
   (void)x;
   (void)y;
   (void)width;
@@ -156,7 +161,7 @@ void ble_player_set_title(const char *title) { (void)title; }
 
 bool storage_request(uint32_t page) {
   requested[requests++] = page;
-  return true;
+  return !reject_scan;
 }
 
 bool storage_request_last(void) {
@@ -321,6 +326,15 @@ int main(void) {
   assert(remote_next == 1U && pauses == prior_pauses + 1U);
   music_player_open_screen();
   assert(strcmp(player_name_text, "1-1") == 0);
+
+  set_result(0U, 4U, true);
+  page = 0U;
+  reject_scan = true;
+  music_library_open();
+  assert(saw_scan_error && scan_start_failed && !music_library_result_valid());
+  reject_scan = false;
+  music_library_open();
+  assert(scan_pending && !scan_start_failed);
 
   puts("Native music navigation tests passed");
   return 0;

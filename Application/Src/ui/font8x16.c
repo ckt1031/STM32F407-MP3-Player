@@ -198,8 +198,7 @@ static const uint8_t font8x16_glyphs[95][16] = {
 
 const uint8_t *ui_font8x16_glyph(char character) {
   unsigned code = (unsigned char)character;
-  /* Unsupported bytes use the question-mark glyph; newline is handled by
-   * gfx_text before it asks for a glyph. */
+  /* Unsupported bytes use the question-mark glyph. */
   if (code < 0x20U || code > 0x7eU) {
     code = '?';
   }

@@ -7,3 +7,7 @@ cc -std=c11 -Wall -Wextra -Werror \
   -I"$root/tests/native_ui/stubs" -I"$root/Application/Inc" \
   "$root/tests/native_ui/test_music.c" -o "$binary"
 "$binary"
+cc -std=c11 -Wall -Wextra -Werror -I"$root/Application/Inc" \
+  "$root/tests/native_ui/test_gfx.c" "$root/Application/Src/ui/gfx.c" \
+  "$root/Application/Src/ui/font8x16.c" -o "$binary"
+"$binary"
