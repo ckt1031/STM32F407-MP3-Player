@@ -21,7 +21,6 @@ typedef struct {
   bool previous;
   bool next;
   bool speed;
-  bool speed_hold;
   bool storage_ready;
   bool storage_info_ready;
   int32_t encoder_delta;
@@ -35,7 +34,6 @@ typedef struct {
   bool touch_irq_active;
   bool touch_pressed;
   bool touch_active;
-  bool navigation_mode;
 } ui_input_t;
 
 /* A screen draws itself when selected and handles snapshots in the UI task.
@@ -47,7 +45,5 @@ typedef struct {
 
 void ui_set_screen(const ui_screen_t *screen);
 bool ui_input_hit(const ui_input_t *input, ui_rect_t rect);
-bool ui_navigation_mode(void);
-void ui_navigation_toggle(void);
 
 #endif

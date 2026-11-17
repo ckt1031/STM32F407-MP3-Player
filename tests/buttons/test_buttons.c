@@ -15,6 +15,7 @@ static osThreadId_t notified_task;
 static uint32_t notified_flags;
 
 void HAL_GPIO_EXTI_Callback(uint16_t pin);
+void xpt2046_irq_handler(void) {}
 static jmp_buf done;
 
 static bool speed_down(uint32_t tick) {
@@ -47,8 +48,9 @@ uint32_t osThreadFlagsWait(uint32_t flags, uint32_t options, uint32_t timeout) {
 uint32_t osThreadFlagsSet(osThreadId_t thread, uint32_t flags) {
   notified_task = thread;
   notified_flags = flags;
+  assert((flags & ~(GPIO_BUTTONS_FLAGS | GPIO_BUTTON_NEXT_HOLD)) == 0U);
   if ((flags & test_pin) != 0U) ++presses;
-  if ((flags & GPIO_BUTTON_SPEED_HOLD) != 0U) ++holds;
+  if ((flags & GPIO_BUTTON_NEXT_HOLD) != 0U) ++holds;
   return flags;
 }
 static void run(const interval_t *events, size_t count, uint32_t until,
@@ -66,7 +68,7 @@ int main(void) {
   HAL_GPIO_EXTI_Callback(GPIO_BUTTON_PLAY);
   assert(notified_task == NULL);
   gpio_buttons_set_task(task);
-  HAL_GPIO_EXTI_Callback((uint16_t)(1U << 6));
+  HAL_GPIO_EXTI_Callback((uint16_t)(1U << 5));
   assert(notified_task == NULL);
   HAL_GPIO_EXTI_Callback(GPIO_BUTTON_PREV);
   assert(notified_task == task && notified_flags == GPIO_BUTTON_PREV);
@@ -78,10 +80,12 @@ int main(void) {
   const interval_t startup[] = {{0, 2500}, {2700, 5000}};
   run(short_press, 1, 1200, 1, 0);
   run(before_threshold, 1, 2300, 1, 0);
-  run(after_threshold, 1, 2300, 1, 1);
+  run(after_threshold, 1, 2300, 1, 0);
+  run(long_press, 1, 4200, 1, 0);
+  run(repeated, 2, 5200, 2, 0);
+  run(startup, 2, 5200, 1, 0);
+  test_pin = GPIO_BUTTON_NEXT;
   run(long_press, 1, 4200, 1, 1);
-  run(repeated, 2, 5200, 2, 2);
-  run(startup, 2, 5200, 1, 1);
   const interval_t bounce[] = {{100, 110}, {115, 125}, {130, 500}};
   const interval_t brief[] = {{100, 120}};
   const uint16_t pins[] = {GPIO_BUTTON_PLAY, GPIO_BUTTON_SPEED,

@@ -13,13 +13,11 @@
 
 #define UI_TOUCH_PERIOD_MS 20U
 #define UI_INPUT_FLAGS                                                        \
-  (GPIO_BUTTONS_FLAGS | GPIO_BUTTON_SPEED_HOLD | GPIO_BUTTON_NEXT_HOLD |      \
-   GPIO_ROTATARY_ENC_FLAG |                                                   \
+  (GPIO_BUTTONS_FLAGS | GPIO_BUTTON_NEXT_HOLD | GPIO_ROTATARY_ENC_FLAG |       \
    STORAGE_READY_FLAG | STORAGE_INFO_READY_FLAG | TOUCH_IRQ_FLAG)
 
 static const ui_screen_t *active_screen;
 static bool touch_down;
-static bool navigation_mode;
 
 /* Use a press edge so a held finger does not repeatedly activate a button.
  * Half-open bounds let adjacent rectangles share an edge without overlap. */
@@ -33,13 +31,6 @@ bool ui_input_hit(const ui_input_t *input, ui_rect_t rect) {
 
 void ui_set_screen(const ui_screen_t *screen) {
   active_screen = screen;
-  active_screen->draw();
-}
-
-bool ui_navigation_mode(void) { return navigation_mode; }
-
-void ui_navigation_toggle(void) {
-  navigation_mode = !navigation_mode;
   active_screen->draw();
 }
 
@@ -73,7 +64,6 @@ _Noreturn void native_ui_run(void) {
         .previous = (flags & GPIO_BUTTON_PREV) != 0U,
         .next = (flags & GPIO_BUTTON_NEXT) != 0U,
         .speed = (flags & GPIO_BUTTON_SPEED) != 0U,
-        .speed_hold = (flags & GPIO_BUTTON_SPEED_HOLD) != 0U,
         .storage_ready = (flags & STORAGE_READY_FLAG) != 0U,
         .storage_info_ready = (flags & STORAGE_INFO_READY_FLAG) != 0U,
         .encoder_delta = (flags & GPIO_ROTATARY_ENC_FLAG) != 0U
@@ -89,7 +79,6 @@ _Noreturn void native_ui_run(void) {
         .touch_irq_active = sample.irq_active,
         .touch_pressed = pressed && !touch_down,
         .touch_active = pressed,
-        .navigation_mode = navigation_mode,
     };
     touch_down = pressed;
     music_service();
