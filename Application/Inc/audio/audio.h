@@ -68,5 +68,9 @@ audio_filter_t audio_get_filter(void);
 bool audio_set_eq(audio_eq_t equalizer);
 audio_eq_t audio_get_eq(void);
 audio_state_t audio_get_state(void);
+/* Position in original-track seconds. Duration is estimated until playback
+ * finishes. A zero duration means no estimate is available. */
+uint32_t audio_get_position_seconds(void);
+uint32_t audio_get_duration_seconds(void);
 
 #endif

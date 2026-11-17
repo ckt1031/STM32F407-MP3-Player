@@ -35,6 +35,9 @@ static size_t input_size;
 static size_t decoded_frames;
 static uint8_t decoded_channels;
 static uint32_t sample_rate;
+static uint64_t track_bytes;
+static uint64_t decoded_source_frames;
+static uint32_t half_position_seconds[2];
 static bool input_eof;
 static bool half_eof[2];
 static bool output_available = true;
@@ -43,6 +46,8 @@ static uint32_t sd_read_ticks;
 static uint32_t decode_ticks;
 
 static atomic_int state = AUDIO_STOPPED;
+static atomic_uint position_seconds;
+static atomic_uint duration_seconds;
 static atomic_uint volume = AUDIO_DEFAULT_VOLUME;
 static atomic_bool speaker_enabled = true;
 static atomic_int speed = AUDIO_SPEED_1_0X;
@@ -74,6 +79,14 @@ bool audio_init(void) {
 
 audio_state_t audio_get_state(void) {
   return (audio_state_t)atomic_load(&state);
+}
+
+uint32_t audio_get_position_seconds(void) {
+  return atomic_load(&position_seconds);
+}
+
+uint32_t audio_get_duration_seconds(void) {
+  return atomic_load(&duration_seconds);
 }
 
 uint8_t audio_get_volume(void) { return (uint8_t)atomic_load(&volume); }
@@ -235,8 +248,14 @@ static int audio_decode_frame(void) {
         printf("Audio: sample rate changed within the track\r\n");
         return -1;
       }
+      if (sample_rate == 0U && info.bitrate_kbps > 0) {
+        uint32_t bytes_per_second = (uint32_t)info.bitrate_kbps * 125U;
+        atomic_store(&duration_seconds,
+                     (track_bytes + bytes_per_second - 1U) / bytes_per_second);
+      }
       sample_rate = (uint32_t)info.hz;
       decoded_frames = (size_t)frames;
+      decoded_source_frames += decoded_frames;
       decoded_channels = (uint8_t)info.channels;
       return 1;
     }
@@ -281,6 +300,24 @@ static bool audio_fill_half(int16_t *samples, bool *last) {
   }
 }
 
+/* The pipeline cursor is relative to its current decoded PCM frame.
+ * Snapshot the end position for each half before reusing the staging area. */
+static uint32_t audio_prepared_seconds(bool last) {
+  if (sample_rate == 0U) {
+    return 0U;
+  }
+  if (last) {
+    return decoded_source_frames / sample_rate;
+  }
+  int64_t position_q4 =
+      (int64_t)(decoded_source_frames - postprocess.frame_frames) * 4 +
+      postprocess.position_q4;
+  if ((uint64_t)position_q4 > decoded_source_frames * 4U) {
+    return decoded_source_frames / sample_rate;
+  }
+  return (uint64_t)position_q4 / (4U * sample_rate);
+}
+
 static void audio_finish(audio_state_t final_state) {
   if (!audio_output_stop()) {
     /* DMA ownership is uncertain. Keep all buffers alive and never reuse them.
@@ -291,6 +328,10 @@ static void audio_finish(audio_state_t final_state) {
   }
   if (!storage_music_close()) {
     final_state = AUDIO_ERROR;
+  }
+  if (final_state == AUDIO_STOPPED) {
+    atomic_store(&position_seconds, 0U);
+    atomic_store(&duration_seconds, 0U);
   }
   atomic_store(&state, final_state);
 }
@@ -304,6 +345,8 @@ static bool audio_start_song(const char *filename) {
   if (!storage_music_open(filename)) {
     return false;
   }
+  track_bytes = storage_music_size();
+  decoded_source_frames = 0U;
   memset(&decoder, 0, sizeof(decoder));
   mp3dec_init(&decoder);
   audio_pcm_pipeline_reset(&postprocess);
@@ -329,6 +372,7 @@ static bool audio_start_song(const char *filename) {
 
       return false;
     }
+    half_position_seconds[half] = audio_prepared_seconds(half_eof[half]);
   }
   if (decoded_frames == 0U) {
     printf("Audio: could not decode MP3 data\r\n");
@@ -400,7 +444,11 @@ void audio_run(void) {
     if (result != osOK || half == AUDIO_OUTPUT_ERROR) {
       printf("Audio: I2S DMA event error\r\n");
       audio_finish(AUDIO_ERROR);
-    } else if (half_eof[half]) {
+      continue;
+    }
+    atomic_store(&position_seconds, half_position_seconds[half]);
+    if (half_eof[half]) {
+      atomic_store(&duration_seconds, half_position_seconds[half]);
       audio_finish(AUDIO_FINISHED);
     } else {
       bool last;
@@ -426,6 +474,7 @@ void audio_run(void) {
                  (unsigned long)osThreadGetStackSpace(osThreadGetId()));
         } else {
           half_eof[half] = last;
+          half_position_seconds[half] = audio_prepared_seconds(last);
         }
       }
     }
