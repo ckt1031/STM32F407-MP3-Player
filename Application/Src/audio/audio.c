@@ -429,12 +429,12 @@ void audio_run(void) {
           uint32_t total_ticks = osKernelGetTickCount() - started;
           half_eof[half] = last;
 
-          printf("Audio: half=%u fill=%lu total=%lu SD=%lu decode=%lu ticks DMA=%lu q=%lu eof=%u\r\n",
-                 (unsigned)half, (unsigned long)fill_ticks,
-                 (unsigned long)total_ticks, (unsigned long)sd_read_ticks,
-                 (unsigned long)decode_ticks,
-                 (unsigned long)refill_status.remaining_samples,
-                 (unsigned long)refill_status.queued_halves, (unsigned)last);
+          // printf("Audio: half=%u fill=%lu total=%lu SD=%lu decode=%lu ticks DMA=%lu q=%lu eof=%u\r\n",
+          //        (unsigned)half, (unsigned long)fill_ticks,
+          //        (unsigned long)total_ticks, (unsigned long)sd_read_ticks,
+          //        (unsigned long)decode_ticks,
+          //        (unsigned long)refill_status.remaining_samples,
+          //        (unsigned long)refill_status.queued_halves, (unsigned)last);
         }
       }
     }

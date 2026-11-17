@@ -31,10 +31,15 @@ static const osMutexAttr_t debug_mutex_attributes = {
 static osMessageQueueId_t debug_commands;
 static osMutexId_t debug_mutex;
 static ble_host_status_t debug_status;
+
+typedef struct {
+  hci_con_handle_t handle;
+  bd_addr_t peer_address;
+} ble_host_link_t;
+
+static ble_host_link_t links[BLE_MAX_CONNECTIONS];
+static uint8_t link_count;
 static bool advertising;
-static bool connected;
-static hci_con_handle_t connection = HCI_CON_HANDLE_INVALID;
-static bd_addr_t peer_address;
 static uint32_t uart_errors_total;
 static uint32_t uart_overruns_total;
 
@@ -91,8 +96,10 @@ bool ble_host_debug_init(void) {
 
   memset(&debug_status, 0, sizeof(debug_status));
   debug_status.hci_state = BLE_HOST_HCI_OFF;
-  debug_status.connection_handle = HCI_CON_HANDLE_INVALID;
   memcpy(debug_status.local_address, ble_random_address, BLE_HOST_ADDRESS_SIZE);
+  for (size_t i = 0U; i < BLE_MAX_CONNECTIONS; ++i) {
+    links[i].handle = HCI_CON_HANDLE_INVALID;
+  }
   return true;
 }
 
@@ -114,14 +121,21 @@ static void ble_host_debug_publish(void) {
     return;
   }
   debug_status.hci_state = ble_host_hci_state();
-  debug_status.advertising = advertising;
-  debug_status.connected = connected;
-  debug_status.status_subscribed = ble_profile_status_subscribed();
-  debug_status.track_subscribed = ble_profile_track_subscribed();
-  debug_status.connection_handle =
-      connected ? connection : HCI_CON_HANDLE_INVALID;
+  debug_status.advertising =
+      advertising && debug_status.hci_state == BLE_HOST_HCI_WORKING;
+  debug_status.connection_count = link_count;
+  memset(debug_status.connections, 0, sizeof(debug_status.connections));
+  for (size_t i = 0U; i < link_count; ++i) {
+    ble_host_connection_t *connection = &debug_status.connections[i];
+    connection->connection_handle = links[i].handle;
+    memcpy(connection->peer_address, links[i].peer_address,
+           BLE_HOST_ADDRESS_SIZE);
+    connection->status_subscribed =
+        ble_profile_status_subscribed(links[i].handle);
+    connection->track_subscribed =
+        ble_profile_track_subscribed(links[i].handle);
+  }
   memcpy(debug_status.local_address, ble_random_address, BLE_HOST_ADDRESS_SIZE);
-  memcpy(debug_status.peer_address, peer_address, BLE_HOST_ADDRESS_SIZE);
   debug_status.uart_errors = uart_errors_total;
   debug_status.uart_overruns = uart_overruns_total;
   (void)osMutexRelease(debug_mutex);
@@ -145,27 +159,51 @@ static void ble_host_advertise(void) {
   advertising = true;
 }
 
+static ble_host_link_t *ble_host_link_for_handle(hci_con_handle_t handle) {
+  for (size_t i = 0U; i < BLE_MAX_CONNECTIONS; ++i) {
+    if (links[i].handle == handle) {
+      return &links[i];
+    }
+  }
+  return NULL;
+}
+
+static void ble_host_update_advertising(void) {
+  if (hci_get_state() != HCI_STATE_WORKING) {
+    advertising = false;
+    return;
+  }
+  if (link_count < BLE_MAX_CONNECTIONS) {
+    gap_advertisements_enable(1);
+    advertising = true;
+  } else {
+    gap_advertisements_enable(0);
+    advertising = false;
+  }
+}
+
 static void ble_host_debug_handle_commands(void) {
   ble_host_command_t command;
   while (osMessageQueueGet(debug_commands, &command, NULL, 0U) == osOK) {
-    switch (command) {
+    switch (command.type) {
     case BLE_HOST_COMMAND_DISCONNECT:
-      if (connected) {
-        uint8_t status = gap_disconnect(connection);
+      if (ble_host_link_for_handle(command.connection_handle) != NULL) {
+        uint8_t status = gap_disconnect(command.connection_handle);
         printf("BLE: disconnect request status 0x%02X\r\n", status);
       }
       break;
     case BLE_HOST_COMMAND_ADVERTISE:
-      if (!connected && hci_get_state() == HCI_STATE_WORKING) {
-        gap_advertisements_enable(1);
-        advertising = true;
+      if (link_count < BLE_MAX_CONNECTIONS &&
+          hci_get_state() == HCI_STATE_WORKING) {
+        ble_host_update_advertising();
         printf("BLE: advertising re-enabled\r\n");
       }
       break;
     case BLE_HOST_COMMAND_TEST_NOTIFY:
-      if (connected) {
-        ble_profile_test_notify();
-        printf("BLE: test notification requested\r\n");
+      if (ble_host_link_for_handle(command.connection_handle) != NULL) {
+        ble_profile_test_notify(command.connection_handle);
+        printf("BLE: test notification requested for handle 0x%04X\r\n",
+               (unsigned)command.connection_handle);
       }
       break;
     default:
@@ -200,34 +238,51 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
       uint8_t status =
           hci_subevent_le_connection_complete_get_status(packet);
       if (status == ERROR_CODE_SUCCESS) {
-        connection =
+        hci_con_handle_t handle =
             hci_subevent_le_connection_complete_get_connection_handle(packet);
-        hci_subevent_le_connection_complete_get_peer_address(packet,
-                                                             peer_address);
-        connected = true;
-        advertising = false;
-        ble_profile_connected(connection);
-        printf("BLE: connected\r\n");
+        if (link_count >= BLE_MAX_CONNECTIONS) {
+          printf("BLE: connection limit reached; dropping handle 0x%04X\r\n",
+                 (unsigned)handle);
+          (void)gap_disconnect(handle);
+          break;
+        }
+        ble_host_link_t *link = &links[link_count];
+        link->handle = handle;
+        hci_subevent_le_connection_complete_get_peer_address(
+            packet, link->peer_address);
+        link_count++;
+        ble_profile_connected(handle);
+        ble_host_update_advertising();
+        printf("BLE: connected handle 0x%04X (%u/%u)\r\n", (unsigned)handle,
+               (unsigned)link_count, (unsigned)BLE_MAX_CONNECTIONS);
         ble_host_debug_publish();
       } else {
         printf("BLE: connection failed 0x%02X\r\n", status);
       }
     }
     break;
-  case HCI_EVENT_DISCONNECTION_COMPLETE:
-    connected = false;
-    connection = HCI_CON_HANDLE_INVALID;
-    ble_profile_disconnected();
-    printf("BLE: disconnected\r\n");
-    gap_advertisements_enable(1);
-    advertising = true;
+  case HCI_EVENT_DISCONNECTION_COMPLETE: {
+    hci_con_handle_t handle =
+        hci_event_disconnection_complete_get_connection_handle(packet);
+    ble_host_link_t *link = ble_host_link_for_handle(handle);
+    if (link != NULL) {
+      size_t index = (size_t)(link - links);
+      link_count--;
+      if (index != link_count) {
+        links[index] = links[link_count];
+      }
+      memset(&links[link_count], 0, sizeof(links[link_count]));
+      links[link_count].handle = HCI_CON_HANDLE_INVALID;
+    }
+    ble_profile_disconnected(handle);
+    ble_host_update_advertising();
+    printf("BLE: disconnected handle 0x%04X (%u/%u)\r\n", (unsigned)handle,
+           (unsigned)link_count, (unsigned)BLE_MAX_CONNECTIONS);
     ble_host_debug_publish();
     break;
+  }
   case SM_EVENT_JUST_WORKS_REQUEST:
     sm_just_works_confirm(sm_event_just_works_request_get_handle(packet));
-    break;
-  case ATT_EVENT_CAN_SEND_NOW:
-    ble_profile_notify_now();
     break;
   default:
     break;
@@ -261,6 +316,7 @@ void ble_host_task(void *argument) {
   btstack_run_loop_init(btstack_run_loop_freertos_get_instance());
   hci_init(hci_transport_h4_instance(btstack_uart_block_freertos_instance()),
            &transport_config);
+  gap_set_max_number_peripheral_connections(BLE_MAX_CONNECTIONS);
 
   l2cap_init();
   sm_init();
