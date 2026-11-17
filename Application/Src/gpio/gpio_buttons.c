@@ -12,9 +12,10 @@
 #define BUTTON_DEBOUNCE_MS 30U
 #define BUTTON_SAMPLE_MS 5U
 #define BUTTON_SPEED_HOLD_MS 2000U
+#define BUTTON_NEXT_HOLD_MS 2000U
 #define BUTTON_COUNT APP_ARRAY_COUNT(button_pins)
 
-enum { BUTTON_SPEED_INDEX = 1 };
+enum { BUTTON_SPEED_INDEX = 1, BUTTON_NEXT_INDEX = 3 };
 
 static const uint16_t button_pins[] = {GPIO_BUTTON_PLAY, GPIO_BUTTON_SPEED,
                                        GPIO_BUTTON_PREV, GPIO_BUTTON_NEXT};
@@ -53,9 +54,12 @@ void gpio_buttons_run(void *argument) {
   uint32_t active = GPIO_BUTTONS_FLAGS;
   uint32_t speed_pressed_at = 0U;
   bool speed_hold_armed = false;
+  uint32_t next_pressed_at = 0U;
+  bool next_hold_armed = false;
   const uint32_t debounce_ticks = APP_MS_TO_TICKS(BUTTON_DEBOUNCE_MS);
   const uint32_t sample_ticks = APP_MS_TO_TICKS(BUTTON_SAMPLE_MS);
   const uint32_t hold_ticks = APP_MS_TO_TICKS(BUTTON_SPEED_HOLD_MS);
+  const uint32_t next_hold_ticks = APP_MS_TO_TICKS(BUTTON_NEXT_HOLD_MS);
   uint32_t now = osKernelGetTickCount();
 
   /* A button held at startup must be released before its first press event. */
@@ -100,6 +104,9 @@ void gpio_buttons_run(void *argument) {
         if (pin == GPIO_BUTTON_SPEED) {
           speed_pressed_at = now;
           speed_hold_armed = true;
+        } else if (pin == GPIO_BUTTON_NEXT) {
+          next_pressed_at = now;
+          next_hold_armed = true;
         }
       } else if (!down) {
         /* A stable release rearms the button and ends sampling. */
@@ -107,6 +114,8 @@ void gpio_buttons_run(void *argument) {
         active &= ~(uint32_t)pin;
         if (pin == GPIO_BUTTON_SPEED) {
           speed_hold_armed = false;
+        } else if (pin == GPIO_BUTTON_NEXT) {
+          next_hold_armed = false;
         }
       }
     }
@@ -116,6 +125,11 @@ void gpio_buttons_run(void *argument) {
         now - speed_pressed_at >= hold_ticks) {
       presses |= GPIO_BUTTON_SPEED_HOLD;
       speed_hold_armed = false;
+    }
+    if (next_hold_armed && buttons[BUTTON_NEXT_INDEX].sampled_down &&
+        now - next_pressed_at >= next_hold_ticks) {
+      presses |= GPIO_BUTTON_NEXT_HOLD;
+      next_hold_armed = false;
     }
     if (presses != 0U) {
       (void)osThreadFlagsSet(target, presses);

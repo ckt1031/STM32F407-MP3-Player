@@ -25,6 +25,8 @@ typedef struct {
 } xpt2046_sample_t;
 
 void xpt2046_init(void);
+/* UI task only. Switch between the normal and reversed panel orientations. */
+void xpt2046_toggle_orientation(void);
 /* Publish the UI task handle so the touch EXTI can wake it. */
 void xpt2046_set_task(osThreadId_t task);
 /* Called from the HAL EXTI callback; only signals the UI task. */
