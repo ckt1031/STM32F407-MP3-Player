@@ -705,8 +705,7 @@ static void music_equalizer_handle_input(const ui_input_t *input) {
     music_player_open_screen();
     return;
   }
-  if (ui_input_hit(input, equalizer_reset_rect) ||
-      (input->navigation_mode && input->play)) {
+  if (ui_input_hit(input, equalizer_reset_rect)) {
     const audio_eq_t flat = {0};
     if (audio_set_eq(flat)) {
       music_eq_draw();

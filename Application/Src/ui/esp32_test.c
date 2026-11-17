@@ -41,8 +41,7 @@ static void esp32_test_handle_input(const ui_input_t *input) {
     ui_set_screen(&home_screen);
     return;
   }
-  if (ui_input_hit(input, led_switch_rect) ||
-      (input->play && input->navigation_mode)) {
+  if (ui_input_hit(input, led_switch_rect)) {
     led_on = !led_on;
     ble_event_request_led(led_on);
     led_switch_draw();

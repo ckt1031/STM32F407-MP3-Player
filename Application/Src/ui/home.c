@@ -1,6 +1,5 @@
 #include "ui/home.h"
 
-#include "gpio/gpio_rotatary_enc.h"
 #include "ui/draw.h"
 #include "ui/esp32_test.h"
 #include "ui/hardware_test.h"
@@ -38,9 +37,6 @@ static const home_entry_t entries[HOME_COUNT] = {
     {"Touch", "Test", 1U, 3U, 1U, 1U},
 };
 
-static int32_t focus_index;
-static int32_t encoder_partial_counts;
-
 static ui_rect_t entry_rect(size_t index) {
   const uint16_t menu_width = ILI9341_WIDTH - 2U * HOME_MARGIN;
   const uint16_t menu_height = HOME_MENU_BOTTOM - HOME_MENU_TOP;
@@ -59,21 +55,8 @@ static ui_rect_t entry_rect(size_t index) {
 }
 
 static void draw_footer(void) {
-  const char *text = ui_navigation_mode()
-                         ? "ENC: NAV   PLAY: OPEN"
-                         : "TOUCH MENU   HOLD SPEED: NAV";
-  ui_draw_text(0U, HOME_FOOTER_Y, ILI9341_WIDTH, text, UI_THEME_MUTED,
+  ui_draw_text(0U, HOME_FOOTER_Y, ILI9341_WIDTH, "TOUCH MENU", UI_THEME_MUTED,
                UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
-}
-
-static void draw_tile_border(size_t index, bool focused) {
-  ui_rect_t rect = entry_rect(index);
-  ui_draw_border(rect.x, rect.y, rect.width, rect.height, 3U,
-                 focused ? UI_THEME_FOCUS : UI_THEME_PANEL);
-  if (!focused) {
-    ui_draw_border(rect.x, rect.y, rect.width, rect.height, 2U,
-                   UI_THEME_BORDER);
-  }
 }
 
 static void draw_tile(size_t index) {
@@ -81,8 +64,7 @@ static void draw_tile(size_t index) {
   const home_entry_t *entry = &entries[index];
 
   ui_draw_fill(rect.x, rect.y, rect.width, rect.height, UI_THEME_PANEL);
-  draw_tile_border(index,
-                   ui_navigation_mode() && index == (size_t)focus_index);
+  ui_draw_border(rect.x, rect.y, rect.width, rect.height, 2U, UI_THEME_BORDER);
 
   uint16_t text_y;
   if (entry->line2 == NULL) {
@@ -123,21 +105,6 @@ static int32_t hit_test(int16_t x, int16_t y) {
   return -1;
 }
 
-static void move_focus(int32_t new_focus) {
-  if (new_focus == focus_index) {
-    return;
-  }
-  size_t old_focus = (size_t)focus_index;
-  focus_index = new_focus;
-  draw_tile_border(old_focus, false);
-  draw_tile_border((size_t)focus_index, true);
-}
-
-static void toggle_navigation_mode(void) {
-  encoder_partial_counts = 0;
-  ui_navigation_toggle();
-}
-
 static void open_entry(size_t index) {
   switch (index) {
   case 0U:
@@ -168,25 +135,6 @@ static void home_handle_input(const ui_input_t *input) {
       open_entry((size_t)index);
       return;
     }
-  }
-
-  if (input->speed_hold) {
-    toggle_navigation_mode();
-    return;
-  }
-
-  if (!input->navigation_mode) {
-    return;
-  }
-
-  if (input->encoder_delta != 0) {
-    int32_t next = gpio_rotatary_enc_adjust(
-        focus_index, input->encoder_delta, &encoder_partial_counts, 0,
-        HOME_COUNT - 1U);
-    move_focus(next);
-  }
-  if (input->play) {
-    open_entry((size_t)focus_index);
   }
 }
 
