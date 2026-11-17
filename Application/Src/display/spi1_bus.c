@@ -4,6 +4,8 @@
 
 extern SPI_HandleTypeDef hspi1;
 
+/* LCD and touch share SPI1 but use different clock rates. The UI task
+ * serializes their transactions and changes the rate only while SPI is ready. */
 static HAL_StatusTypeDef set_prescaler(uint32_t prescaler) {
   if (hspi1.Init.BaudRatePrescaler == prescaler) {
     return HAL_OK;
