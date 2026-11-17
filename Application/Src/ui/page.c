@@ -11,6 +11,9 @@ static const ui_rect_t back_rect = {
     .height = UI_PAGE_BACK_HEIGHT,
 };
 
+/* Shared page chrome: clear the display, draw a header and BACK button,
+ * then put the title in the remaining header area. Individual screens draw
+ * their content after calling this helper. */
 void ui_page_draw(const char *title) {
   ui_draw_fill(0U, 0U, ILI9341_WIDTH, ILI9341_HEIGHT, UI_THEME_BACKGROUND);
   ui_draw_fill(0U, 0U, ILI9341_WIDTH, 56U, UI_THEME_HEADER);

@@ -7,6 +7,8 @@
 #include <stddef.h>
 #include <string.h>
 
+/* Text is rendered in strips to bound RAM use. A full 240 x 320 RGB565
+ * framebuffer alone would need 153,600 bytes, more than main SRAM. */
 #define UI_TEXT_CHUNK_WIDTH 120U
 
 static uint8_t text_pixels[UI_TEXT_CHUNK_WIDTH * UI_FONT8X16_HEIGHT * 2U];
@@ -24,6 +26,8 @@ void ui_draw_fill(uint16_t x, uint16_t y, uint16_t width, uint16_t height,
 
 void ui_draw_border(uint16_t x, uint16_t y, uint16_t width, uint16_t height,
                     uint16_t thickness, uint16_t color) {
+  /* Top and bottom span the width; the side strips cover only the space
+   * between them. A border with no interior becomes a solid rectangle. */
   if (thickness * 2U >= width || thickness * 2U >= height) {
     ui_draw_fill(x, y, width, height, color);
     return;
@@ -46,6 +50,8 @@ void ui_draw_text(uint16_t x, uint16_t y, uint16_t width, const char *text,
     return;
   }
 
+  /* Alignment uses the full text width. Overlong text starts at the left
+   * edge and is clipped by the strip surfaces rather than wrapped. */
   int32_t text_width = (int32_t)strlen(text) * (int32_t)UI_FONT8X16_WIDTH;
   int32_t text_x = 0;
   if (alignment == UI_ALIGN_CENTER) {
@@ -57,6 +63,9 @@ void ui_draw_text(uint16_t x, uint16_t y, uint16_t width, const char *text,
     text_x = 0;
   }
 
+  /* Render and send one strip at a time. Shift the text origin by offset so
+   * each strip shows its part of the same line. The blocking driver call
+   * finishes reading text_pixels before the next strip overwrites it. */
   for (uint16_t offset = 0U; offset < width; offset += UI_TEXT_CHUNK_WIDTH) {
     uint16_t chunk_width = width - offset;
     if (chunk_width > UI_TEXT_CHUNK_WIDTH) {

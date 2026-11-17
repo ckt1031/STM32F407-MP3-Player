@@ -4,6 +4,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+/* Rectangles use top-left coordinates and a width and height in pixels.
+ * Hit tests include the left/top edges and exclude the right/bottom edges. */
 typedef struct {
   uint16_t x;
   uint16_t y;
@@ -11,6 +13,9 @@ typedef struct {
   uint16_t height;
 } ui_rect_t;
 
+/* One UI-loop snapshot. touch_pressed is the transition into a press;
+ * touch_active remains true while held. Raw and filtered values are touch
+ * controller readings, while touch_x/y are mapped display coordinates. */
 typedef struct {
   bool play;
   bool previous;
@@ -33,6 +38,8 @@ typedef struct {
   bool navigation_mode;
 } ui_input_t;
 
+/* A screen draws itself when selected and handles snapshots in the UI task.
+ * Screen objects must remain valid while selected. */
 typedef struct {
   void (*draw)(void);
   void (*handle_input)(const ui_input_t *input);

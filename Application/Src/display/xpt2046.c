@@ -6,6 +6,20 @@
 #include "main.h"
 #include <stdatomic.h>
 
+/* The touch controller is separate from the LCD: it measures touch positions
+ * and shares the serial clock/data wires, but has its own chip select. */
+/* XPT2046 datasheet, control byte and differential input tables:
+ *
+ *   bit:   7    6 5 4     3       2       1 0
+ *   field: S    A2:A0     MODE    SER/DFR  PD1:PD0
+ *   X:     1     101       0         0       00     = 0xd0
+ *   Y:     1     001       0         0       00     = 0x90
+ *
+ * S starts a conversion, A2:A0 selects the position channel, MODE=0
+ * selects 12-bit conversion, and SER/DFR=0 selects the differential
+ * reference. PD1:PD0=00 powers down between conversions and enables
+ * PENIRQ after the conversion. During position conversion PENIRQ is
+ * disabled, so the final pin read happens after the transfer completes. */
 #define TOUCH_CMD_X 0xd0U
 #define TOUCH_CMD_Y 0x90U
 #define TOUCH_SAMPLES 5U
@@ -19,6 +33,8 @@ extern SPI_HandleTypeDef hspi1;
 /* Published by startup and read by EXTI; the ISR only wakes the UI task. */
 static _Atomic(osThreadId_t) ui_task;
 
+/* Sorting five readings and taking the middle rejects isolated outliers
+ * without requiring a floating-point average. */
 static uint16_t median(uint16_t values[TOUCH_SAMPLES]) {
   for (size_t i = 1; i < TOUCH_SAMPLES; ++i) {
     uint16_t value = values[i];
@@ -33,6 +49,8 @@ static uint16_t median(uint16_t values[TOUCH_SAMPLES]) {
 }
 
 static HAL_StatusTypeDef read_axis(uint8_t command, uint16_t *raw) {
+  /* Clock out an axis command and two dummy bytes while reading the result.
+   * The 12-bit conversion is aligned by dropping the three trailing bits. */
   uint8_t tx[] = {command, 0U, 0U};
   uint8_t rx[sizeof(tx)];
   HAL_StatusTypeDef status =
@@ -45,6 +63,8 @@ static HAL_StatusTypeDef read_axis(uint8_t command, uint16_t *raw) {
 
 static HAL_StatusTypeDef read_filtered_axis(uint8_t command, uint16_t *raw,
                                             uint16_t *filtered) {
+  /* Discard the first conversion after selecting an axis, then retain the
+   * last raw reading and the median of the five subsequent readings. */
   uint16_t discarded;
   HAL_StatusTypeDef status = read_axis(command, &discarded);
   uint16_t samples[TOUCH_SAMPLES];
@@ -60,6 +80,8 @@ static HAL_StatusTypeDef read_filtered_axis(uint8_t command, uint16_t *raw,
 
 static int16_t scale_axis(uint16_t raw, uint16_t minimum, uint16_t maximum,
                           int16_t pixels) {
+  /* Clamp to the configured calibration endpoints, then map them to
+   * pixel coordinates 0 through pixels - 1 using integer arithmetic. */
   if (raw < minimum) {
     raw = minimum;
   } else if (raw > maximum) {
@@ -90,6 +112,8 @@ HAL_StatusTypeDef xpt2046_poll(xpt2046_sample_t *sample) {
     return HAL_OK;
   }
 
+  /* The UI task has finished any LCD transfer before switching SPI speed.
+   * Select only touch while reading, then deselect it and restore LCD speed. */
   HAL_StatusTypeDef status = spi1_bus_set_prescaler(SPI_BAUDRATEPRESCALER_64);
   if (status != HAL_OK) {
     return status;
@@ -113,6 +137,8 @@ HAL_StatusTypeDef xpt2046_poll(xpt2046_sample_t *sample) {
     return status;
   }
 
+  /* Match the display orientation: this wiring reverses the mapped X axis,
+   * while Y increases in the same direction as the display coordinate. */
   sample->x = (int16_t)(ILI9341_WIDTH - 1U -
                         (uint16_t)scale_axis(sample->filtered_x, TOUCH_X_MIN,
                                             TOUCH_X_MAX, ILI9341_WIDTH));

@@ -9,6 +9,9 @@
 /* UI thread flag set by either edge of the active-low touch IRQ. */
 #define TOUCH_IRQ_FLAG (1U << 8)
 
+/* raw is the last conversion and filtered is the median of five readings.
+ * x/y are calibrated display coordinates. sampled stays set after the first
+ * successful sample; pressed and irq_active describe the current poll. */
 typedef struct {
   uint16_t raw_x;
   uint16_t raw_y;
@@ -26,6 +29,8 @@ void xpt2046_init(void);
 void xpt2046_set_task(osThreadId_t task);
 /* Called from the HAL EXTI callback; only signals the UI task. */
 void xpt2046_irq_handler(void);
+/* Call from the UI task. If touch IRQ is inactive, no SPI conversion occurs
+ * and earlier coordinate/sample fields are retained. */
 HAL_StatusTypeDef xpt2046_poll(xpt2046_sample_t *sample);
 
 #endif

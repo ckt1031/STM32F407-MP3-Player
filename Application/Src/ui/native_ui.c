@@ -20,6 +20,8 @@ static const ui_screen_t *active_screen;
 static bool touch_down;
 static bool navigation_mode;
 
+/* Use a press edge so a held finger does not repeatedly activate a button.
+ * Half-open bounds let adjacent rectangles share an edge without overlap. */
 bool ui_input_hit(const ui_input_t *input, ui_rect_t rect) {
   int16_t x = input->touch_x;
   int16_t y = input->touch_y;
@@ -46,6 +48,8 @@ _Noreturn void native_ui_run(void) {
   gpio_rotatary_enc_snapshot();
   ui_set_screen(&home_screen);
 
+  /* Flags wake the UI for other inputs; the timeout also gives touch a
+   * regular poll. All screen drawing and touch SPI activity stay here. */
   for (;;) {
     uint32_t flags =
         osThreadFlagsWait(UI_INPUT_FLAGS, osFlagsWaitAny,
@@ -57,6 +61,8 @@ _Noreturn void native_ui_run(void) {
     if (xpt2046_poll(&sample) != HAL_OK) {
       Error_Handler();
     }
+    /* Convert the sampled level into both a one-loop press edge and a held
+     * state. Screens can choose between activation and continuous input. */
     bool pressed = sample.pressed;
     ui_input_t input = {
         .play = (flags & GPIO_BUTTON_PLAY) != 0U,
