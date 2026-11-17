@@ -1,0 +1,288 @@
+#include "../../Application/Src/ui/music.c"
+
+#include <assert.h>
+#include <stdio.h>
+
+static uint32_t requested[32];
+static int requests;
+static ble_player_command_t remote_commands[2];
+static size_t remote_count;
+static size_t remote_next;
+static unsigned pauses;
+static char played[STORAGE_NAME_SIZE];
+static bool reject_play;
+static storage_result_t result;
+static audio_speed_t speed;
+static audio_filter_t filter;
+static audio_eq_t equalizer;
+static audio_state_t audio_state;
+static uint8_t volume = 50U;
+static const ui_screen_t *active_test_screen;
+
+uint32_t osKernelGetTickCount(void) { return 0U; }
+uint32_t osKernelGetTickFreq(void) { return 1000U; }
+
+void ui_draw_fill(uint16_t x, uint16_t y, uint16_t width, uint16_t height,
+                  uint16_t color) {
+  (void)x;
+  (void)y;
+  (void)width;
+  (void)height;
+  (void)color;
+}
+
+void ui_draw_border(uint16_t x, uint16_t y, uint16_t width, uint16_t height,
+                    uint16_t thickness, uint16_t color) {
+  (void)x;
+  (void)y;
+  (void)width;
+  (void)height;
+  (void)thickness;
+  (void)color;
+}
+
+void ui_draw_text(uint16_t x, uint16_t y, uint16_t width, const char *text,
+                  uint16_t foreground, uint16_t background,
+                  ui_align_t alignment) {
+  (void)x;
+  (void)y;
+  (void)width;
+  (void)text;
+  (void)foreground;
+  (void)background;
+  (void)alignment;
+}
+
+void ui_set_screen(const ui_screen_t *screen) {
+  active_test_screen = screen;
+  screen->draw();
+}
+
+bool ui_input_hit(const ui_input_t *input, ui_rect_t rect) {
+  (void)input;
+  (void)rect;
+  return false;
+}
+
+bool ui_page_back_pressed(const ui_input_t *input) {
+  (void)input;
+  return false;
+}
+
+void ui_page_draw(const char *title) { (void)title; }
+
+const ui_screen_t home_screen = {0};
+
+void gpio_rotatary_enc_snapshot(void) {}
+
+int32_t gpio_rotatary_enc_adjust(int32_t value, int32_t delta,
+                                 int32_t *partial_counts, int32_t min,
+                                 int32_t max) {
+  *partial_counts += delta;
+  value += *partial_counts / 4;
+  *partial_counts %= 4;
+  if (value < min) {
+    value = min;
+  } else if (value > max) {
+    value = max;
+  }
+  return value;
+}
+
+bool audio_play(const char *filename) {
+  if (reject_play) {
+    return false;
+  }
+  snprintf(played, sizeof(played), "%s", filename);
+  audio_state = AUDIO_PLAYING;
+  return true;
+}
+
+bool audio_toggle_pause(void) {
+  audio_state = audio_state == AUDIO_PLAYING ? AUDIO_PAUSED : AUDIO_PLAYING;
+  return true;
+}
+
+bool audio_set_playing(bool playing, const char *filename) {
+  (void)filename;
+  if (!playing) {
+    ++pauses;
+    audio_state = AUDIO_PAUSED;
+  } else {
+    audio_state = AUDIO_PLAYING;
+  }
+  return true;
+}
+
+bool audio_stop(void) {
+  audio_state = AUDIO_STOPPED;
+  return true;
+}
+
+audio_state_t audio_get_state(void) { return audio_state; }
+
+void audio_set_volume(uint8_t value) { volume = value; }
+uint8_t audio_get_volume(void) { return volume; }
+
+void audio_set_speed(audio_speed_t value) { speed = value; }
+audio_speed_t audio_get_speed(void) { return speed; }
+
+void audio_set_filter(audio_filter_t value) { filter = value; }
+audio_filter_t audio_get_filter(void) { return filter; }
+
+bool audio_set_eq(audio_eq_t value) {
+  equalizer = value;
+  return true;
+}
+
+audio_eq_t audio_get_eq(void) { return equalizer; }
+
+bool ble_player_take_command(ble_player_command_t *command) {
+  if (remote_next == remote_count) {
+    return false;
+  }
+  *command = remote_commands[remote_next++];
+  return true;
+}
+
+void ble_player_set_title(const char *title) { (void)title; }
+
+bool storage_request(uint32_t page) {
+  requested[requests++] = page;
+  return true;
+}
+
+bool storage_request_last(void) {
+  requested[requests++] = UINT32_MAX;
+  return true;
+}
+
+const storage_result_t *storage_result(void) { return &result; }
+
+static void set_result(uint32_t result_page, size_t count, bool has_next) {
+  memset(&result, 0, sizeof(result));
+  result.page = result_page;
+  result.count = count;
+  result.has_next = has_next;
+  for (size_t i = 0U; i < count; ++i) {
+    snprintf(result.names[i], sizeof(result.names[i]), "%lu-%zu",
+             (unsigned long)result_page, i);
+  }
+}
+
+int main(void) {
+  set_result(1U, 4U, true);
+  page = 1U;
+  selected_index = 1U;
+  selected_count = 4U;
+  selected_has_next = true;
+  music_view = MUSIC_VIEW_PLAYER;
+  memcpy(selected_names, result.names, sizeof(selected_names));
+
+  music_navigate(true);
+  assert(requests == 0 && selected_index == 0U);
+  assert(strcmp(played, "1-0") == 0);
+  assert(strcmp(player_name_text, "1-0") == 0);
+
+  music_navigate(false);
+  assert(requests == 0 && selected_index == 1U);
+  assert(strcmp(played, "1-1") == 0);
+
+  reject_play = true;
+  music_navigate(false);
+  assert(command_busy && selected_index == 1U);
+  assert(strcmp(player_name_text, "1-1") == 0);
+  reject_play = false;
+
+  selected_index = 0U;
+  music_navigate(true);
+  assert(scan_pending && requests == 1 && requested[0] == 0U);
+  music_navigate(true);
+  music_navigate(false);
+  assert(navigation_count == 2U);
+  set_result(0U, 4U, true);
+  music_handle_storage_ready();
+  assert(!scan_pending && page == 0U && selected_index == 3U);
+  assert(navigation_count == 0U && strcmp(played, "0-3") == 0);
+  assert(requests == 1);
+
+  music_navigate(false);
+  assert(scan_pending && requested[1] == 1U);
+  for (size_t i = 0U; i < MUSIC_NAVIGATION_CAPACITY; ++i) {
+    music_navigate(false);
+  }
+  music_navigate(false);
+  assert(navigation_count == MUSIC_NAVIGATION_CAPACITY && command_busy);
+  set_result(1U, 4U, true);
+  result.error = true;
+  music_handle_storage_ready();
+  assert(!scan_pending && navigation_count == 0U && navigation_error);
+
+  page = 0U;
+  selected_index = 0U;
+  selected_count = 4U;
+  selected_has_next = true;
+  music_navigate(true);
+  assert(requested[requests - 1] == UINT32_MAX);
+  set_result(2U, 2U, false);
+  music_handle_storage_ready();
+  assert(page == 2U && selected_index == 1U);
+  assert(strcmp(played, "2-1") == 0);
+
+  music_navigate(false);
+  assert(requested[requests - 1] == 0U);
+  set_result(0U, 4U, true);
+  music_handle_storage_ready();
+  assert(page == 0U && selected_index == 0U);
+  assert(strcmp(played, "0-0") == 0);
+
+  selected_index = 3U;
+  music_navigate(false);
+  set_result(1U, 4U, true);
+  reject_play = true;
+  music_handle_storage_ready();
+  assert(command_busy && page == 0U && selected_index == 3U);
+  assert(strcmp(selected_names[3], "0-3") == 0);
+  reject_play = false;
+
+  selected_index = 3U;
+  remote_commands[0].opcode = 4U;
+  remote_commands[1].opcode = 2U;
+  remote_count = 2U;
+  remote_next = 0U;
+  music_service();
+  assert(navigation_pending && remote_next == 1U && pauses == 0U);
+  set_result(1U, 4U, true);
+  music_handle_storage_ready();
+  music_service();
+  assert(remote_next == 2U && pauses == 1U);
+
+  page = 0U;
+  selected_index = 0U;
+  selected_count = 2U;
+  selected_has_next = false;
+  snprintf(selected_names[0], sizeof(selected_names[0]), "%s", "first");
+  snprintf(selected_names[1], sizeof(selected_names[1]), "%s", "last");
+  int prior_requests = requests;
+  music_navigate(true);
+  assert(requests == prior_requests && selected_index == 1U);
+  assert(strcmp(played, "last") == 0);
+  music_navigate(false);
+  assert(requests == prior_requests && selected_index == 0U);
+  assert(strcmp(played, "first") == 0);
+
+  selected_count = 4U;
+  selected_has_next = true;
+  music_navigate(true);
+  assert(requested[requests - 1] == UINT32_MAX);
+  music_library_open();
+  assert(!navigation_pending && scan_pending);
+  assert(requested[requests - 1] == 0U);
+  assert(active_test_screen == &library_screen);
+  set_result(0U, 4U, true);
+  music_handle_storage_ready();
+  assert(!scan_pending);
+
+  puts("Native music navigation tests passed");
+  return 0;
+}
