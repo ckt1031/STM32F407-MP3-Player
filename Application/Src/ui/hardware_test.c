@@ -1,7 +1,6 @@
 #include "ui/hardware_test.h"
 
 #include "app_util.h"
-#include "audio/audio.h"
 #include "cmsis_os2.h"
 #include "display/ili9341.h"
 #include "gpio/gpio_buttons.h"
@@ -18,57 +17,74 @@
 #define HW_ENCODER_MAX 100
 #define HW_STATUS_MS 1000U
 #define HW_BUTTON_COUNT 4U
+#define HW_BUTTON_WIDTH 58U
+#define HW_BUTTON_Y 128U
+#define HW_BUTTON_STATUS_Y 148U
+#define HW_COLOR_BAR_Y 56U
+#define HW_COLOR_BAR_WIDTH 30U
+#define HW_COLOR_BAR_HEIGHT 64U
+#define HW_PRESSED_COLOR ILI9341_RGB565(0, 255, 0)
 
 static const char *const hw_button_names[HW_BUTTON_COUNT] = {
-    "PLAY (PE0)", "SPEED (PE1)", "PREV (PE2)", "NEXT (PE3)"};
+    "PE0", "PE1", "PE2", "PE3"};
 static const char *const hw_button_console[HW_BUTTON_COUNT] = {
     "Play", "Speed", "Previous", "Next"};
-static const char *const hw_button_status_text[HW_BUTTON_COUNT] = {
-    "WAITING", "WAITING", "WAITING", "WAITING"};
+static const uint16_t hw_button_x[HW_BUTTON_COUNT] = {
+    1U, 61U, 121U, 181U};
+static const uint16_t hw_color_bars[] = {
+    ILI9341_RGB565(255, 0, 0),     ILI9341_RGB565(0, 255, 0),
+    ILI9341_RGB565(0, 0, 255),     ILI9341_RGB565(255, 255, 0),
+    ILI9341_RGB565(0, 255, 255),   ILI9341_RGB565(255, 0, 255),
+    ILI9341_RGB565(255, 255, 255), ILI9341_RGB565(96, 96, 96),
+};
 static const ui_rect_t hw_left_rect = {
-    .x = 16U,
-    .y = 210U,
+    .x = 28U,
+    .y = 212U,
     .width = 80U,
     .height = 44U,
 };
 static const ui_rect_t hw_right_rect = {
-    .x = 144U,
-    .y = 210U,
+    .x = 132U,
+    .y = 212U,
     .width = 80U,
     .height = 44U,
 };
-static const ui_rect_t hw_speaker_rect = {
-    .x = 150U,
-    .y = 276U,
-    .width = 68U,
-    .height = 32U,
-};
-static const char *hw_button_status[HW_BUTTON_COUNT];
+static bool hw_button_active[HW_BUTTON_COUNT];
 static uint32_t hw_button_until[HW_BUTTON_COUNT];
 static uint32_t hw_touch_status_until;
 static int32_t hw_encoder_partial;
 static int32_t hw_encoder_value;
 static char hw_encoder_text[20];
 static char hw_touch_status[32];
-static bool hw_speaker_on;
 
 static void hw_encoder_draw(void) {
   snprintf(hw_encoder_text, sizeof(hw_encoder_text), "%ld / %d",
            (long)hw_encoder_value, HW_ENCODER_MAX);
-  ui_draw_text(152U, 176U, 80U, hw_encoder_text, UI_THEME_TEXT,
+  ui_draw_text(152U, 180U, 80U, hw_encoder_text, UI_THEME_TEXT,
                UI_THEME_BACKGROUND, UI_ALIGN_RIGHT);
 }
 
-static void hw_button_status_draw(size_t index) {
-  ui_draw_text(152U, (uint16_t)(64U + index * 24U), 80U,
-               hw_button_status[index],
-               hw_button_status[index][0] == 'P' ? UI_THEME_ACCENT
-                                                 : UI_THEME_MUTED,
-               UI_THEME_BACKGROUND, UI_ALIGN_RIGHT);
+static void hw_button_column_draw(size_t index) {
+  bool pressed = hw_button_active[index];
+  ui_draw_text(hw_button_x[index], HW_BUTTON_Y, HW_BUTTON_WIDTH,
+               hw_button_names[index], UI_THEME_TEXT, UI_THEME_BACKGROUND,
+               UI_ALIGN_CENTER);
+  ui_draw_text(hw_button_x[index], HW_BUTTON_STATUS_Y, HW_BUTTON_WIDTH,
+               pressed ? "PRESSED" : "WAITING",
+               pressed ? HW_PRESSED_COLOR : UI_THEME_MUTED,
+               UI_THEME_BACKGROUND,
+               UI_ALIGN_CENTER);
+}
+
+static void hw_color_bars_draw(void) {
+  for (size_t i = 0U; i < APP_ARRAY_COUNT(hw_color_bars); ++i) {
+    ui_draw_fill((uint16_t)(i * HW_COLOR_BAR_WIDTH), HW_COLOR_BAR_Y,
+                 HW_COLOR_BAR_WIDTH, HW_COLOR_BAR_HEIGHT, hw_color_bars[i]);
+  }
 }
 
 static void hw_touch_status_draw(void) {
-  ui_draw_text(0U, 192U, ILI9341_WIDTH, hw_touch_status, UI_THEME_MUTED,
+  ui_draw_text(0U, 280U, ILI9341_WIDTH, hw_touch_status, UI_THEME_MUTED,
                UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
 }
 
@@ -80,37 +96,19 @@ static void hw_button_draw(ui_rect_t rect, const char *text) {
                UI_THEME_TEXT, UI_THEME_PANEL, UI_ALIGN_CENTER);
 }
 
-static void hw_speaker_draw(void) {
-  ui_draw_fill(hw_speaker_rect.x, hw_speaker_rect.y, hw_speaker_rect.width,
-               hw_speaker_rect.height,
-               hw_speaker_on ? UI_THEME_FOCUS : UI_THEME_PANEL);
-  ui_draw_border(hw_speaker_rect.x, hw_speaker_rect.y, hw_speaker_rect.width,
-                 hw_speaker_rect.height, 2U, UI_THEME_BORDER);
-  ui_draw_text(hw_speaker_rect.x,
-               (uint16_t)(hw_speaker_rect.y + 8U), hw_speaker_rect.width,
-               hw_speaker_on ? "ON" : "OFF", UI_THEME_TEXT,
-               hw_speaker_on ? UI_THEME_FOCUS : UI_THEME_PANEL,
-               UI_ALIGN_CENTER);
-}
-
 static void hardware_test_draw(void) {
   ui_page_draw("Hardware Test");
+  hw_color_bars_draw();
   for (size_t i = 0U; i < HW_BUTTON_COUNT; ++i) {
-    hw_button_status[i] = hw_button_status_text[i];
-    ui_draw_text(12U, (uint16_t)(64U + i * 24U), 136U, hw_button_names[i],
-                 UI_THEME_TEXT, UI_THEME_BACKGROUND, UI_ALIGN_LEFT);
-    hw_button_status_draw(i);
+    hw_button_active[i] = false;
+    hw_button_column_draw(i);
   }
-  ui_draw_text(12U, 176U, 128U, "E11 ENCODER", UI_THEME_TEXT,
+  ui_draw_text(12U, 180U, 128U, "E11 ENCODER", UI_THEME_TEXT,
                UI_THEME_BACKGROUND, UI_ALIGN_LEFT);
   hw_encoder_draw();
   hw_touch_status_draw();
   hw_button_draw(hw_left_rect, "LEFT");
   hw_button_draw(hw_right_rect, "RIGHT");
-  ui_draw_text(12U, 286U, 136U, "MAX SPEAKER", UI_THEME_TEXT,
-               UI_THEME_BACKGROUND, UI_ALIGN_LEFT);
-  hw_speaker_on = audio_get_speaker_enabled();
-  hw_speaker_draw();
   gpio_rotatary_enc_snapshot();
 }
 
@@ -146,16 +144,16 @@ static void hardware_test_handle_input(const ui_input_t *input) {
     pressed_index = 3U;
   }
   if (pressed_index < HW_BUTTON_COUNT) {
-    hw_button_status[pressed_index] = "PRESSED";
+    hw_button_active[pressed_index] = true;
     hw_button_until[pressed_index] = now + APP_MS_TO_TICKS(HW_STATUS_MS);
-    hw_button_status_draw(pressed_index);
+    hw_button_column_draw(pressed_index);
     printf("Hardware test button pressed: %s\r\n",
            hw_button_console[pressed_index]);
   }
   for (size_t i = 0U; i < HW_BUTTON_COUNT; ++i) {
-    if (hw_button_status[i][0] == 'P' && now >= hw_button_until[i]) {
-      hw_button_status[i] = hw_button_status_text[i];
-      hw_button_status_draw(i);
+    if (hw_button_active[i] && now >= hw_button_until[i]) {
+      hw_button_active[i] = false;
+      hw_button_column_draw(i);
     }
   }
 
@@ -177,14 +175,6 @@ static void hardware_test_handle_input(const ui_input_t *input) {
   if (hw_touch_status_until != 0U && now >= hw_touch_status_until) {
     hw_touch_status_reset();
   }
-
-  if (ui_input_hit(input, hw_speaker_rect)) {
-    bool enabled = !audio_get_speaker_enabled();
-    if (audio_set_speaker_enabled(enabled)) {
-      hw_speaker_on = enabled;
-      hw_speaker_draw();
-    }
-  }
 }
 
 static const ui_screen_t hardware_test_screen = {
@@ -199,7 +189,7 @@ void ui_open_hardware_test(void) {
   snprintf(hw_touch_status, sizeof(hw_touch_status), "%s",
            "CHOOSE A TOUCH BUTTON");
   for (size_t i = 0U; i < HW_BUTTON_COUNT; ++i) {
-    hw_button_status[i] = hw_button_status_text[i];
+    hw_button_active[i] = false;
     hw_button_until[i] = 0U;
   }
   ui_set_screen(&hardware_test_screen);
