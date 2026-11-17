@@ -198,3 +198,17 @@ void ble_profile_notify_now(void) {
   }
   ble_profile_request_notify();
 }
+
+bool ble_profile_status_subscribed(void) { return status_subscribed; }
+
+bool ble_profile_track_subscribed(void) { return track_subscribed; }
+
+void ble_profile_test_notify(void) {
+  if (connection == HCI_CON_HANDLE_INVALID) {
+    return;
+  }
+  ble_player_status(status_value);
+  status_pending = true;
+  track_pending = true;
+  ble_profile_request_notify();
+}
