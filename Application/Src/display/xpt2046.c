@@ -30,9 +30,13 @@
 
 extern SPI_HandleTypeDef hspi1;
 
+#ifndef XPT2046_REVERSED_DEFAULT
+#define XPT2046_REVERSED_DEFAULT 0
+#endif
+
 /* Published by startup and read by EXTI; the ISR only wakes the UI task. */
 static _Atomic(osThreadId_t) ui_task;
-static bool reversed_orientation;
+static bool reversed_orientation = XPT2046_REVERSED_DEFAULT;
 
 /* Sorting five readings and taking the middle rejects isolated outliers
  * without requiring a floating-point average. */

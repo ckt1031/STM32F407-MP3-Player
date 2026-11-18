@@ -13,6 +13,11 @@ endif()
 # Set the project name
 set(CMAKE_PROJECT_NAME ELEC3300-Project)
 
+# Some panels using the same controller expose the XPT2046 axes in the opposite
+# order. Keep the current orientation unless a board-specific build selects it.
+option(XPT2046_REVERSED_DEFAULT
+    "Start with the reversed XPT2046 touch orientation" OFF)
+
 # Enable compile command to ease indexing with e.g. clangd
 set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE)
 
@@ -105,7 +110,10 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE ${APPLICATION_SOURCES})
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/Application/Inc
 )
-target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE ARM_MATH_CM4)
+target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
+    ARM_MATH_CM4
+    XPT2046_REVERSED_DEFAULT=$<BOOL:${XPT2046_REVERSED_DEFAULT}>
+)
 
 # Remove the unavailable object library from the ARM C linker defaults.
 list(REMOVE_ITEM CMAKE_C_IMPLICIT_LINK_LIBRARIES ob)
