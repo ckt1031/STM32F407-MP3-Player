@@ -5,10 +5,8 @@
 #include "ui/bluetooth_test.h"
 #include "ui/draw.h"
 #include "ui/font8x16.h"
-#include "ui/hardware_test.h"
 #include "ui/music.h"
 #include "ui/theme.h"
-#include "ui/touch_test.h"
 #include <stddef.h>
 
 #define HOME_TITLE_Y 8U
@@ -33,18 +31,6 @@ static const home_entry_t entries[] = {
         .line1 = "Bluetooth",
         .rect = {.x = 8U, .y = 172U, .width = 224U, .height = 58U},
         .open = ui_open_bluetooth_test,
-    },
-    {
-        .line1 = "Hardware",
-        .line2 = "Test",
-        .rect = {.x = 8U, .y = 238U, .width = 108U, .height = 58U},
-        .open = ui_open_hardware_test,
-    },
-    {
-        .line1 = "Touch",
-        .line2 = "Test",
-        .rect = {.x = 124U, .y = 238U, .width = 108U, .height = 58U},
-        .open = ui_open_touch_test,
     },
 };
 

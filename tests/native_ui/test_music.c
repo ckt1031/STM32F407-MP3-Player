@@ -1,5 +1,4 @@
 #include "../../Application/Src/ui/music.c"
-#include "../../Application/Src/ui/touch_test.c"
 
 #include <assert.h>
 #include <stdio.h>
@@ -22,7 +21,6 @@ static audio_state_t audio_state;
 static uint8_t volume = 50U;
 static const ui_screen_t *active_test_screen;
 static unsigned draw_calls;
-static unsigned touch_footer_draws;
 
 uint32_t osKernelGetTickCount(void) { return 0U; }
 uint32_t osKernelGetTickFreq(void) { return 1000U; }
@@ -56,9 +54,6 @@ void ui_draw_text(uint16_t x, uint16_t y, uint16_t width, const char *text,
   ++draw_calls;
   if (strcmp(text, "UNABLE TO START SD SCAN") == 0) {
     saw_scan_error = true;
-  }
-  if (strcmp(text, "TOUCH AND DRAG ANYWHERE") == 0) {
-    ++touch_footer_draws;
   }
   (void)x;
   (void)y;
@@ -307,18 +302,6 @@ int main(void) {
   set_result(0U, 4U, true);
   music_handle_storage_ready();
   assert(!scan_pending);
-
-  marker_visible = false;
-  touch_marker_draw(239, 319);
-  touch_marker_clear();
-  assert(touch_footer_draws == 1U);
-  unsigned before_header_touch = draw_calls;
-  touch_marker_draw(0, 0);
-  assert(!marker_visible && draw_calls == before_header_touch);
-  touch_marker_draw(120, 280);
-  touch_marker_clear();
-  assert(touch_footer_draws == 2U);
-  assert(!marker_visible);
 
   page = 0U;
   selected_index = 3U;
