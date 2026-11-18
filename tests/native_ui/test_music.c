@@ -136,6 +136,8 @@ bool audio_stop(void) {
 }
 
 audio_state_t audio_get_state(void) { return audio_state; }
+uint32_t audio_get_position_seconds(void) { return 42U; }
+uint32_t audio_get_duration_seconds(void) { return 198U; }
 
 void audio_set_volume(uint8_t value) { volume = value; }
 uint8_t audio_get_volume(void) { return volume; }

@@ -90,6 +90,8 @@ bool storage_music_open(const char *filename) {
   return music_file_open;
 }
 
+uint64_t storage_music_size(void) { return f_size(&music_file); }
+
 bool storage_music_read(uint8_t *data, size_t capacity, size_t *read_size,
                         bool *eof) {
   *read_size = 0U;

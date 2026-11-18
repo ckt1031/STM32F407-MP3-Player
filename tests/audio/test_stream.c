@@ -25,7 +25,15 @@ static uint32_t output_sample_rate;
 FRESULT f_open(FIL *file, const char *path, BYTE mode) {
   assert(filesystem_locked && mode == FA_READ);
   file->handle = fopen(path, "rb");
-  return file->handle != NULL ? FR_OK : FR_NOT_READY;
+  if (file->handle == NULL) {
+    return FR_NOT_READY;
+  }
+  assert(fseek(file->handle, 0, SEEK_END) == 0);
+  long size = ftell(file->handle);
+  assert(size >= 0);
+  file->size = (uint32_t)size;
+  rewind(file->handle);
+  return FR_OK;
 }
 FRESULT f_read(FIL *file, void *buffer, UINT size, UINT *read_size) {
   assert(filesystem_locked);
@@ -289,7 +297,22 @@ static void check_stream(const char *path, uint8_t gain) {
   check_stream_at(path, gain, AUDIO_SPEED_1_0X);
 }
 
+static void check_prepared_position(void) {
+  sample_rate = 48000U;
+  decoded_source_frames = 48600U;
+  postprocess.frame_frames = 1152U;
+  postprocess.position_q4 = 552 * 4 - 1;
+  assert(audio_prepared_seconds(false) == 0U);
+  ++postprocess.position_q4;
+  assert(audio_prepared_seconds(false) == 1U);
+  assert(audio_prepared_seconds(true) == 1U);
+  sample_rate = 0U;
+  decoded_source_frames = 0U;
+  audio_pcm_pipeline_reset(&postprocess);
+}
+
 int main(void) {
+  check_prepared_position();
   assert(storage_init());
   /* Keep the final complete or partial page, including exact page boundaries. */
   for (size_t total = 1U; total <= 9U; ++total) {
@@ -404,6 +427,8 @@ int main(void) {
   assert(audio_start_song("stereo.mp3"));
   assert(audio_get_state() == AUDIO_PLAYING && decoded_channels == 2U);
   assert(output_sample_rate == 48000U);
+  assert(audio_get_position_seconds() == 0U);
+  assert(audio_get_duration_seconds() == 1U);
   assert(audio_start_song("44100-stereo.mp3"));
   assert(audio_get_state() == AUDIO_PLAYING && decoded_channels == 2U);
   assert(output_sample_rate == 44100U);

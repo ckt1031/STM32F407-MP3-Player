@@ -7,6 +7,7 @@ typedef uint8_t BYTE;
 typedef uint32_t DWORD;
 typedef struct {
   FILE *handle;
+  uint32_t size;
 } FIL;
 typedef struct {
   BYTE fs_type;
@@ -38,6 +39,7 @@ typedef enum {
 #define FS_FAT16 2U
 #define FS_FAT32 3U
 #define FS_EXFAT 4U
+#define f_size(file) ((file)->size)
 extern char SDPath[4];
 extern BYTE retSD;
 extern FATFS SDFatFS;

@@ -34,6 +34,8 @@ bool storage_init(void);
  * file and SD DMA buffer. Pass a base filename from the library, close before
  * opening another, and retain no file handles outside storage.c. */
 bool storage_music_open(const char *filename);
+/* Size in bytes of the stream just opened by the Audio task. */
+uint64_t storage_music_size(void);
 /* Fill available capacity in whole 512-byte sectors, using requests of up to
  * four sectors. The final read may be shorter at EOF. The destination is
  * borrowed only during this call and may be in CCM or unaligned. A capacity
