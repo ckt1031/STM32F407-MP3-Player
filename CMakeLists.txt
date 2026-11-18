@@ -52,11 +52,7 @@ FetchContent_Declare(
     GIT_TAG v1.8.3
     GIT_SHALLOW TRUE
 )
-FetchContent_GetProperties(btstack)
-if(NOT btstack_POPULATED)
-    # BTstack has no CMake project at its repository root.
-    FetchContent_Populate(btstack)
-endif()
+FetchContent_MakeAvailable(btstack)
 
 file(GLOB BTSTACK_SOURCES "${btstack_SOURCE_DIR}/src/*.c")
 file(GLOB BTSTACK_BLE_SOURCES "${btstack_SOURCE_DIR}/src/ble/*.c")
