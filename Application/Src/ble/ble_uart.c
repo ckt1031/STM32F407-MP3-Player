@@ -104,7 +104,8 @@ void HAL_UART_ErrorCallback(UART_HandleTypeDef *uart) {
 
   /* Restart the receiver. An error may leave the H4 stream out of sync. */
   rx_position = 0U;
-  rx_read = rx_written;
+  rx_written = 0U;
+  rx_read = 0U;
   rx_overruns++;
   (void)HAL_UARTEx_ReceiveToIdle_DMA(uart, rx_dma, BLE_UART_RX_SIZE);
 }
