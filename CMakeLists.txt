@@ -13,8 +13,6 @@ endif()
 # Set the project name
 set(CMAKE_PROJECT_NAME ELEC3300-Project)
 
-string(TIMESTAMP FIRMWARE_BUILD_DATETIME "%Y-%m-%d %H:%M")
-
 # Some panels using the same controller expose the XPT2046 axes in the opposite
 # order. Keep the current orientation unless a board-specific build selects it.
 option(XPT2046_REVERSED_DEFAULT
@@ -114,7 +112,6 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
 )
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     ARM_MATH_CM4
-    FIRMWARE_BUILD_DATETIME="${FIRMWARE_BUILD_DATETIME}"
     XPT2046_REVERSED_DEFAULT=$<BOOL:${XPT2046_REVERSED_DEFAULT}>
 )
 

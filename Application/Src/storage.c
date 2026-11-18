@@ -6,7 +6,6 @@
 #include <string.h>
 
 #define STORAGE_SCAN_FLAG (1U << 0)
-#define STORAGE_INFO_FLAG (1U << 1)
 #define STORAGE_SECTOR_BYTES 512U
 #define STORAGE_READ_BYTES (4U * STORAGE_SECTOR_BYTES)
 
@@ -22,12 +21,7 @@ typedef enum {
 extern SD_HandleTypeDef hsd;
 
 static storage_result_t result;
-static storage_card_info_t card_info_result = {
-    .failed = true,
-    .filesystem_name = "Unknown",
-};
 static storage_state_t storage_state = STORAGE_STATE_UNPROBED;
-static bool card_info_loaded;
 static osMutexId_t filesystem_mutex;
 static uint32_t requested_page;
 static bool requested_last;
@@ -145,52 +139,6 @@ bool storage_music_close(void) {
   return result == FR_OK;
 }
 
-static const char *storage_filesystem_name(BYTE type) {
-  switch (type) {
-  case FS_FAT12:
-    return "FAT12";
-  case FS_FAT16:
-    return "FAT16";
-  case FS_FAT32:
-    return "FAT32";
-  case FS_EXFAT:
-    return "exFAT";
-  default:
-    return "Unknown";
-  }
-}
-
-static void storage_read_card_info(void) {
-  if (card_info_loaded || storage_state == STORAGE_STATE_UNAVAILABLE) {
-    return;
-  }
-
-  storage_card_info_t info = {0, true, "Unknown"};
-
-  DIR dir;
-  FRESULT res = f_opendir(&dir, SDPath);
-  if (res == FR_OK) {
-    res = f_closedir(&dir);
-  }
-
-  if (res != FR_OK) {
-    printf("Failed to read SD card information: %d\r\n", (int)res);
-    storage_check_result(res);
-    card_info_result = info;
-    storage_state = STORAGE_STATE_UNAVAILABLE;
-    return;
-  }
-
-  /* Total space in KB (assuming 512-byte sectors). */
-  info.total_kb = ((SDFatFS.n_fatent - 2) * SDFatFS.csize) / 2;
-  info.failed = false;
-  info.filesystem_name = storage_filesystem_name(SDFatFS.fs_type);
-
-  card_info_result = info;
-  card_info_loaded = true;
-  storage_state = STORAGE_STATE_AVAILABLE;
-}
-
 bool storage_request(uint32_t page) {
   requested_page = page;
   requested_last = false;
@@ -205,15 +153,6 @@ bool storage_request_last(void) {
 }
 
 const storage_result_t *storage_result(void) { return &result; }
-
-bool storage_request_info(void) {
-  return (osThreadFlagsSet(StorageHandle, STORAGE_INFO_FLAG) & osFlagsError) ==
-         0U;
-}
-
-const storage_card_info_t *storage_info_result(void) {
-  return &card_info_result;
-}
 
 typedef void (*storage_file_cb_t)(const char *filename, void *context);
 
@@ -326,17 +265,13 @@ static void storage_scan_page(void) {
 
 void storage_run(void) {
   for (;;) {
-    uint32_t flags = osThreadFlagsWait(STORAGE_SCAN_FLAG | STORAGE_INFO_FLAG,
-                                       osFlagsWaitAny, osWaitForever);
+    uint32_t flags =
+        osThreadFlagsWait(STORAGE_SCAN_FLAG, osFlagsWaitAny, osWaitForever);
     if ((flags & osFlagsError) == 0U &&
         osMutexAcquire(filesystem_mutex, osWaitForever) == osOK) {
       if ((flags & STORAGE_SCAN_FLAG) != 0U) {
         storage_scan_page();
         (void)osThreadFlagsSet(UserInterfaceHandle, STORAGE_READY_FLAG);
-      }
-      if ((flags & STORAGE_INFO_FLAG) != 0U) {
-        storage_read_card_info();
-        (void)osThreadFlagsSet(UserInterfaceHandle, STORAGE_INFO_READY_FLAG);
       }
       (void)osMutexRelease(filesystem_mutex);
     }

@@ -22,7 +22,6 @@ typedef struct {
   bool next;
   bool speed;
   bool storage_ready;
-  bool storage_info_ready;
   int32_t encoder_delta;
   int16_t touch_x;
   int16_t touch_y;

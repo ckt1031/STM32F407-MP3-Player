@@ -8,7 +8,6 @@
 #define STORAGE_PAGE_SIZE 4U
 #define STORAGE_NAME_SIZE 256U
 #define STORAGE_READY_FLAG (1U << 5)
-#define STORAGE_INFO_READY_FLAG (1U << 6)
 
 typedef struct {
   char names[STORAGE_PAGE_SIZE][STORAGE_NAME_SIZE];
@@ -19,12 +18,6 @@ typedef struct {
   bool folder_missing;
   bool restart_required;
 } storage_result_t;
-
-typedef struct {
-  uint32_t total_kb;
-  bool failed;
-  const char *filesystem_name; /* Static label owned by storage. */
-} storage_card_info_t;
 
 /* Register the filesystem before the UI requests its first scan. */
 bool storage_init(void);
@@ -44,13 +37,6 @@ bool storage_music_read(uint8_t *data, size_t capacity, size_t *read_size,
                         bool *eof);
 /* Succeeds when no music file is open. */
 bool storage_music_close(void);
-
-/* The first request determines card availability. Later information requests
- * are ignored after a successful read; all storage requests are ignored after
- * an SD failure. The UI task reads the result only after
- * STORAGE_INFO_READY_FLAG. */
-bool storage_request_info(void);
-const storage_card_info_t *storage_info_result(void);
 
 /* UI task starts one scan at a time and reads the result only after the ready
  * flag. The result remains valid until the UI task requests the next scan.

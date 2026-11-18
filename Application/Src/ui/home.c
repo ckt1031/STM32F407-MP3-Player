@@ -7,8 +7,6 @@
 #include "ui/font8x16.h"
 #include "ui/hardware_test.h"
 #include "ui/music.h"
-#include "ui/sd_info.h"
-#include "ui/stm32_info.h"
 #include "ui/theme.h"
 #include "ui/touch_test.h"
 #include <stddef.h>
@@ -28,18 +26,8 @@ static const home_entry_t entries[] = {
     {
         .line1 = "Music",
         .line2 = "Player",
-        .rect = {.x = 8U, .y = 40U, .width = 108U, .height = 124U},
+        .rect = {.x = 8U, .y = 40U, .width = 224U, .height = 124U},
         .open = ui_open_music,
-    },
-    {
-        .line1 = "SD Info",
-        .rect = {.x = 124U, .y = 40U, .width = 108U, .height = 58U},
-        .open = ui_open_sd_info,
-    },
-    {
-        .line1 = "STM32 Info",
-        .rect = {.x = 124U, .y = 106U, .width = 108U, .height = 58U},
-        .open = ui_open_stm32_info,
     },
     {
         .line1 = "Bluetooth",
