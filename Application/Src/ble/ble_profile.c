@@ -6,6 +6,7 @@
 
 #include <stdbool.h>
 #include <string.h>
+#include <stdio.h>
 
 #define BLE_STATUS_LENGTH 6U
 #define BLE_TRACK_CHANGED_VALUE 1U
@@ -50,6 +51,21 @@ static uint16_t track_changed_cccd_handle;
 static uint8_t status_value[BLE_STATUS_LENGTH];
 static uint8_t track_value[BLE_PLAYER_TITLE_SIZE + 1U];
 static const uint8_t track_changed_value = BLE_TRACK_CHANGED_VALUE;
+
+static void ble_profile_notify_log(const char *name, uint8_t result,
+                                   const uint8_t *value, size_t length) {
+  if (length == 1U) {
+    printf("BLE: notify remote %s payload 0x%02X result 0x%02X\r\n", name,
+           (unsigned)value[0], (unsigned)result);
+    return;
+  }
+
+  printf("BLE: notify remote %s payload 0x%02X 0x%02X 0x%02X 0x%02X 0x%02X "
+         "0x%02X result 0x%02X\r\n",
+         name, (unsigned)value[0], (unsigned)value[1], (unsigned)value[2],
+         (unsigned)value[3], (unsigned)value[4], (unsigned)value[5],
+         (unsigned)result);
+}
 
 static ble_profile_connection_t *ble_profile_connection_for_handle(
     hci_con_handle_t handle) {
@@ -206,12 +222,15 @@ static void ble_profile_notify_ready(void *context) {
     return;
   }
   if (connection->status_pending && connection->status_subscribed) {
-    (void)att_server_notify(connection->connection, status_handle, status_value,
-                            BLE_STATUS_LENGTH);
+    uint8_t result = att_server_notify(connection->connection, status_handle,
+                                       status_value, BLE_STATUS_LENGTH);
+    ble_profile_notify_log("status", result, status_value, BLE_STATUS_LENGTH);
     connection->status_pending = false;
   } else if (connection->track_pending && connection->track_subscribed) {
-    (void)att_server_notify(connection->connection, track_changed_handle,
-                            &track_changed_value, 1U);
+    uint8_t result = att_server_notify(connection->connection,
+                                       track_changed_handle,
+                                       &track_changed_value, 1U);
+    ble_profile_notify_log("track changed", result, &track_changed_value, 1U);
     connection->track_pending = false;
   }
   ble_profile_request_notify(connection);
