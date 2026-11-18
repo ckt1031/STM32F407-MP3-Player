@@ -36,12 +36,14 @@ static void console_task(void *argument) {
   console_chunk_t chunk;
 
   for (;;) {
+    // Wait forever until we get printf message to send.
     if (osMessageQueueGet(queue, &chunk, NULL, osWaitForever) != osOK) {
       continue;
     }
 
     /* Discard a completion that raced with the preceding timeout. */
     (void)osSemaphoreAcquire(completion, 0U);
+
     if (HAL_UART_Transmit_IT(&huart1, chunk.data, chunk.size) == HAL_OK &&
         osSemaphoreAcquire(completion,
                            APP_MS_TO_TICKS(CONSOLE_TX_TIMEOUT_MS)) != osOK) {
@@ -82,6 +84,7 @@ bool console_init(void) {
 
 void HAL_UART_TxCpltCallback(UART_HandleTypeDef *uart) {
   if (uart == &huart1) {
+    // Release the semaphore to signal that the transmission is completeZ
     (void)osSemaphoreRelease(completion);
   }
 }
