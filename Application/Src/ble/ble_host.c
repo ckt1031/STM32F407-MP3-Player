@@ -162,7 +162,7 @@ static void ble_host_handle_commands(void) {
 }
 
 static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
-                                   uint8_t *packet, uint16_t size) {
+                                   const uint8_t *packet, uint16_t size) {
   (void)channel;
   (void)size;
   if (packet_type != HCI_EVENT_PACKET) {
@@ -251,9 +251,11 @@ void ble_host_task(void *argument) {
   sm_set_authentication_requirements(0);
   ble_profile_init();
 
-  hci_event_registration.callback = &ble_host_event_handler;
+  hci_event_registration.callback =
+      (btstack_packet_handler_t)&ble_host_event_handler;
   hci_add_event_handler(&hci_event_registration);
-  sm_event_registration.callback = &ble_host_event_handler;
+  sm_event_registration.callback =
+      (btstack_packet_handler_t)&ble_host_event_handler;
   sm_add_event_handler(&sm_event_registration);
 
   btstack_run_loop_set_timer_handler(&status_timer, ble_host_status_timer);

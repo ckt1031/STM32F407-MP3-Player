@@ -106,7 +106,7 @@ static uint16_t ble_profile_read(hci_con_handle_t con_handle,
 
 static int ble_profile_write(hci_con_handle_t con_handle, uint16_t att_handle,
                              uint16_t transaction_mode, uint16_t offset,
-                             uint8_t *buffer, uint16_t buffer_size) {
+                             const uint8_t *buffer, uint16_t buffer_size) {
   (void)transaction_mode;
 
   if (att_handle == command_handle && offset == 0U) {
@@ -162,7 +162,7 @@ void ble_profile_init(void) {
   (void)ble_player_process();
   ble_player_status(status_value);
   att_server_init(att_db_util_get_address(), ble_profile_read,
-                  ble_profile_write);
+                  (att_write_callback_t)ble_profile_write);
 }
 
 void ble_profile_connected(uint16_t handle) {

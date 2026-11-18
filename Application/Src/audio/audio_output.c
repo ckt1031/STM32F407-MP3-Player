@@ -149,19 +149,19 @@ static void audio_output_completed(uint8_t half) {
   }
 }
 
-void HAL_I2S_TxHalfCpltCallback(I2S_HandleTypeDef *hi2s) {
+void HAL_I2S_TxHalfCpltCallback(I2S_HandleTypeDef *const hi2s) {
   if (hi2s == &hi2s2) {
     audio_output_completed(0U);
   }
 }
 
-void HAL_I2S_TxCpltCallback(I2S_HandleTypeDef *hi2s) {
+void HAL_I2S_TxCpltCallback(I2S_HandleTypeDef *const hi2s) {
   if (hi2s == &hi2s2) {
     audio_output_completed(1U);
   }
 }
 
-void HAL_I2S_ErrorCallback(I2S_HandleTypeDef *hi2s) {
+void HAL_I2S_ErrorCallback(I2S_HandleTypeDef *const hi2s) {
   if (hi2s == &hi2s2 && atomic_load(&callbacks_enabled)) {
     atomic_store(&dma_error, true);
     HAL_GPIO_WritePin(AMP_SD_MODE_GPIO_Port, AMP_SD_MODE_Pin, GPIO_PIN_RESET);

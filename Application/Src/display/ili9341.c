@@ -255,7 +255,7 @@ void HAL_SPI_TxCpltCallback(SPI_HandleTypeDef *spi) {
   }
 }
 
-void HAL_SPI_ErrorCallback(SPI_HandleTypeDef *spi) {
+void HAL_SPI_ErrorCallback(SPI_HandleTypeDef *const spi) {
   if (spi == &hspi1) {
     dma_status = HAL_ERROR;
     (void)osSemaphoreRelease(dma_done);

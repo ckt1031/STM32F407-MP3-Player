@@ -393,8 +393,8 @@ static void music_player_progress_draw(void) {
 
 static void music_eq_band_draw(size_t band) {
   const char *name = band == 0U ? "BASS" : (band == 1U ? "MID" : "TREBLE");
-  audio_eq_t equalizer = audio_get_eq();
-  int32_t gains[3] = {equalizer.bass, equalizer.mid, equalizer.treble};
+  const audio_eq_t equalizer = audio_get_eq();
+  const int32_t gains[3] = {equalizer.bass, equalizer.mid, equalizer.treble};
   char text[24];
   snprintf(text, sizeof(text), "%s: %+ld DB", name, (long)gains[band]);
   ui_draw_text(0U, (uint16_t)(equalizer_bars[band].y - 24U),

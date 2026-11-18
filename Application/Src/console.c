@@ -89,7 +89,7 @@ void HAL_UART_TxCpltCallback(UART_HandleTypeDef *uart) {
   }
 }
 
-int _write(int file, char *ptr, int len) {
+int _write(int file, const char *ptr, int len) {
   (void)file;
   if (queue == NULL) {
     return len;
