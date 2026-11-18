@@ -23,7 +23,7 @@ const btstack_uart_block_t *btstack_uart_block_freertos_instance(void);
 #define BLE_STATUS_PERIOD_MS 100U
 #define BLE_DEBUG_COMMAND_DEPTH 4U
 
-static const bd_addr_t ble_random_address = {
+const uint8_t ble_host_address[BLE_HOST_ADDRESS_SIZE] = {
     0xC0, 0x33, 0x20, 0x00, 0x00, 0x01}; /* C0:33:20:00:00:01 */
 static const osMutexAttr_t debug_mutex_attributes = {
     .name = "BleDebug",
@@ -40,8 +40,6 @@ typedef struct {
 static ble_host_link_t link;
 static bool connected;
 static bool advertising;
-static uint32_t uart_errors_total;
-static uint32_t uart_overruns_total;
 
 /*
  * HCI UART to the ESP32-S3 controller.
@@ -66,25 +64,6 @@ static uint8_t adv_data[31];
 
 uint32_t hal_time_ms(void) { return HAL_GetTick(); }
 
-static ble_host_hci_state_t ble_host_hci_state(void) {
-  switch (hci_get_state()) {
-  case HCI_STATE_OFF:
-    return BLE_HOST_HCI_OFF;
-  case HCI_STATE_INITIALIZING:
-    return BLE_HOST_HCI_INITIALIZING;
-  case HCI_STATE_WORKING:
-    return BLE_HOST_HCI_WORKING;
-  case HCI_STATE_HALTING:
-    return BLE_HOST_HCI_HALTING;
-  case HCI_STATE_SLEEPING:
-    return BLE_HOST_HCI_SLEEPING;
-  case HCI_STATE_FALLING_ASLEEP:
-    return BLE_HOST_HCI_FALLING_ASLEEP;
-  default:
-    return BLE_HOST_HCI_UNKNOWN;
-  }
-}
-
 bool ble_host_debug_init(void) {
   debug_mutex = osMutexNew(&debug_mutex_attributes);
   debug_commands =
@@ -95,8 +74,6 @@ bool ble_host_debug_init(void) {
   }
 
   memset(&debug_status, 0, sizeof(debug_status));
-  debug_status.hci_state = BLE_HOST_HCI_OFF;
-  memcpy(debug_status.local_address, ble_random_address, BLE_HOST_ADDRESS_SIZE);
   return true;
 }
 
@@ -117,23 +94,10 @@ static void ble_host_debug_publish(void) {
   if (osMutexAcquire(debug_mutex, 0U) != osOK) {
     return;
   }
-  debug_status.hci_state = ble_host_hci_state();
-  debug_status.advertising =
-      advertising && debug_status.hci_state == BLE_HOST_HCI_WORKING;
+  debug_status.ready = hci_get_state() == HCI_STATE_WORKING;
+  debug_status.advertising = advertising && debug_status.ready;
   debug_status.connected = connected;
-  memset(&debug_status.connection, 0, sizeof(debug_status.connection));
-  if (connected) {
-    debug_status.connection.connection_handle = link.handle;
-    memcpy(debug_status.connection.peer_address, link.peer_address,
-           BLE_HOST_ADDRESS_SIZE);
-    debug_status.connection.status_subscribed =
-        ble_profile_status_subscribed(link.handle);
-    debug_status.connection.track_subscribed =
-        ble_profile_track_subscribed(link.handle);
-  }
-  memcpy(debug_status.local_address, ble_random_address, BLE_HOST_ADDRESS_SIZE);
-  debug_status.uart_errors = uart_errors_total;
-  debug_status.uart_overruns = uart_overruns_total;
+  debug_status.connection_handle = link.handle;
   (void)osMutexRelease(debug_mutex);
 }
 
@@ -184,13 +148,6 @@ static void ble_host_debug_handle_commands(void) {
         printf("BLE: advertising re-enabled\r\n");
       }
       break;
-    case BLE_HOST_COMMAND_TEST_NOTIFY:
-      if (connected && command.connection_handle == link.handle) {
-        ble_profile_test_notify(command.connection_handle);
-        printf("BLE: test notification requested for handle 0x%04X\r\n",
-               (unsigned)command.connection_handle);
-      }
-      break;
     default:
       break;
     }
@@ -210,10 +167,10 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
     if (btstack_event_state_get_state(packet) == HCI_STATE_WORKING) {
       /* CoreBluetooth caches GATT by address. A static random address gives
        * the current database a fresh identity without changing the profile. */
-      gap_random_address_set(ble_random_address);
+      gap_random_address_set(ble_host_address);
       ble_host_configure_advertising();
       printf("BLE: ready as %s at %s; advertising off\r\n", BLE_HOST_DEVICE_NAME,
-             bd_addr_to_str(ble_random_address));
+             bd_addr_to_str(ble_host_address));
       ble_host_debug_publish();
     }
     break;
@@ -265,12 +222,10 @@ static void ble_host_status_timer(struct btstack_timer_source *timer) {
 
   uint32_t error = ble_uart_error_take();
   if (error != 0U) {
-    uart_errors_total++;
     printf("BLE: UART error 0x%lX\r\n", (unsigned long)error);
   }
   uint32_t overruns = ble_uart_overruns_take();
   if (overruns != 0U) {
-    uart_overruns_total += overruns;
     printf("BLE: %lu UART receive overruns\r\n", (unsigned long)overruns);
   }
   ble_host_debug_publish();

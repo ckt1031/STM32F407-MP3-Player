@@ -33,7 +33,7 @@ static const home_entry_t entries[HOME_COUNT] = {
     {"Music", "Player", 0U, 0U, 1U, 2U},
     {"SD Info", NULL, 1U, 0U, 1U, 1U},
     {"STM32 Info", NULL, 1U, 1U, 1U, 1U},
-    {"Bluetooth", "Test", 0U, 2U, 2U, 1U},
+    {"Bluetooth", NULL, 0U, 2U, 2U, 1U},
     {"Hardware", "Test", 0U, 3U, 1U, 1U},
     {"Touch", "Test", 1U, 3U, 1U, 1U},
 };

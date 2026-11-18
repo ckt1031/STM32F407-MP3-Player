@@ -240,27 +240,3 @@ static void ble_profile_notify_ready(void *context) {
   }
   ble_profile_request_notify(connection);
 }
-
-bool ble_profile_status_subscribed(uint16_t handle) {
-  ble_profile_connection_t *connection =
-      ble_profile_connection_for_handle((hci_con_handle_t)handle);
-  return connection != NULL && connection->status_subscribed;
-}
-
-bool ble_profile_track_subscribed(uint16_t handle) {
-  ble_profile_connection_t *connection =
-      ble_profile_connection_for_handle((hci_con_handle_t)handle);
-  return connection != NULL && connection->track_subscribed;
-}
-
-void ble_profile_test_notify(uint16_t handle) {
-  ble_profile_connection_t *connection =
-      ble_profile_connection_for_handle((hci_con_handle_t)handle);
-  if (connection == NULL) {
-    return;
-  }
-  ble_player_status(status_value);
-  connection->status_pending = true;
-  connection->track_pending = true;
-  ble_profile_request_notify(connection);
-}

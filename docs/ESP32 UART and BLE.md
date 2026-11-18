@@ -103,17 +103,12 @@ Only the latest value is guaranteed. The separate read avoids the default
 
 For example, the title `Hello` has the value `0148656c6c6f`; `00` clears it.
 
-## On-device diagnostics
+## Bluetooth page
 
-The **Bluetooth Test** page shows the BTstack HCI state, local address,
-USART2 error and overrun counts, and the connected device. Its card shows the
-peer address, connection handle, and Status and Track Changed subscriptions.
-Tap the card to request test notifications, or **DISC** to disconnect.
-Advertising is off at startup; tap **ADV** to enable it. Advertising stops
-when a device connects and resumes when it disconnects.
-
-Test notifications are sent only when the client has enabled the relevant
-subscription.
+The **Bluetooth** page shows the device name and connection status. Advertising
+is off at startup; tap **ADVERTISE** to enable it. Advertising stops when a
+device connects and resumes when it disconnects. Tap **DISCONNECT** to end the
+connection. UART errors and overruns are logged to the console.
 
 ## BLE limits
 
