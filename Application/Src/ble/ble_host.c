@@ -37,8 +37,8 @@ typedef struct {
   bd_addr_t peer_address;
 } ble_host_link_t;
 
-static ble_host_link_t links[BLE_MAX_CONNECTIONS];
-static uint8_t link_count;
+static ble_host_link_t link;
+static bool connected;
 static bool advertising;
 static uint32_t uart_errors_total;
 static uint32_t uart_overruns_total;
@@ -120,17 +120,16 @@ static void ble_host_debug_publish(void) {
   debug_status.hci_state = ble_host_hci_state();
   debug_status.advertising =
       advertising && debug_status.hci_state == BLE_HOST_HCI_WORKING;
-  debug_status.connection_count = link_count;
-  memset(debug_status.connections, 0, sizeof(debug_status.connections));
-  for (size_t i = 0U; i < link_count; ++i) {
-    ble_host_connection_t *connection = &debug_status.connections[i];
-    connection->connection_handle = links[i].handle;
-    memcpy(connection->peer_address, links[i].peer_address,
+  debug_status.connected = connected;
+  memset(&debug_status.connection, 0, sizeof(debug_status.connection));
+  if (connected) {
+    debug_status.connection.connection_handle = link.handle;
+    memcpy(debug_status.connection.peer_address, link.peer_address,
            BLE_HOST_ADDRESS_SIZE);
-    connection->status_subscribed =
-        ble_profile_status_subscribed(links[i].handle);
-    connection->track_subscribed =
-        ble_profile_track_subscribed(links[i].handle);
+    debug_status.connection.status_subscribed =
+        ble_profile_status_subscribed(link.handle);
+    debug_status.connection.track_subscribed =
+        ble_profile_track_subscribed(link.handle);
   }
   memcpy(debug_status.local_address, ble_random_address, BLE_HOST_ADDRESS_SIZE);
   debug_status.uart_errors = uart_errors_total;
@@ -154,21 +153,12 @@ static void ble_host_configure_advertising(void) {
   gap_advertisements_set_params(0x0030, 0x0030, 0, 0, NULL, 0x07, 0);
 }
 
-static ble_host_link_t *ble_host_link_for_handle(hci_con_handle_t handle) {
-  for (size_t i = 0U; i < link_count; ++i) {
-    if (links[i].handle == handle) {
-      return &links[i];
-    }
-  }
-  return NULL;
-}
-
 static void ble_host_update_advertising(void) {
   if (hci_get_state() != HCI_STATE_WORKING) {
     advertising = false;
     return;
   }
-  if (link_count < BLE_MAX_CONNECTIONS) {
+  if (!connected) {
     gap_advertisements_enable(1);
     advertising = true;
   } else {
@@ -182,20 +172,20 @@ static void ble_host_debug_handle_commands(void) {
   while (osMessageQueueGet(debug_commands, &command, NULL, 0U) == osOK) {
     switch (command.type) {
     case BLE_HOST_COMMAND_DISCONNECT:
-      if (ble_host_link_for_handle(command.connection_handle) != NULL) {
+      if (connected && command.connection_handle == link.handle) {
         uint8_t status = gap_disconnect(command.connection_handle);
         printf("BLE: disconnect request status 0x%02X\r\n", status);
       }
       break;
     case BLE_HOST_COMMAND_ADVERTISE:
-      if (link_count < BLE_MAX_CONNECTIONS &&
+      if (!connected &&
           hci_get_state() == HCI_STATE_WORKING) {
         ble_host_update_advertising();
         printf("BLE: advertising re-enabled\r\n");
       }
       break;
     case BLE_HOST_COMMAND_TEST_NOTIFY:
-      if (ble_host_link_for_handle(command.connection_handle) != NULL) {
+      if (connected && command.connection_handle == link.handle) {
         ble_profile_test_notify(command.connection_handle);
         printf("BLE: test notification requested for handle 0x%04X\r\n",
                (unsigned)command.connection_handle);
@@ -235,22 +225,14 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
       if (status == ERROR_CODE_SUCCESS) {
         hci_con_handle_t handle =
             hci_subevent_le_connection_complete_get_connection_handle(packet);
-        bd_addr_t peer_address;
+        link.handle = handle;
         hci_subevent_le_connection_complete_get_peer_address(packet,
-                                                             peer_address);
-        if (link_count >= BLE_MAX_CONNECTIONS) {
-          (void)gap_disconnect(handle);
-          break;
-        }
-        ble_host_link_t *link = &links[link_count];
-        link->handle = handle;
-        memcpy(link->peer_address, peer_address, BLE_HOST_ADDRESS_SIZE);
-        link_count++;
+                                                             link.peer_address);
+        connected = true;
         ble_profile_connected(handle);
         ble_host_update_advertising();
-        printf("BLE: connected handle 0x%04X %s (%u/%u)\r\n", (unsigned)handle,
-               bd_addr_to_str(link->peer_address), (unsigned)link_count,
-               (unsigned)BLE_MAX_CONNECTIONS);
+        printf("BLE: connected handle 0x%04X %s\r\n", (unsigned)handle,
+               bd_addr_to_str(link.peer_address));
         ble_host_debug_publish();
       } else {
         printf("BLE: connection failed 0x%02X\r\n", status);
@@ -260,16 +242,12 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
   case HCI_EVENT_DISCONNECTION_COMPLETE: {
     hci_con_handle_t handle =
         hci_event_disconnection_complete_get_connection_handle(packet);
-    for (size_t i = 0U; i < link_count; ++i) {
-      if (links[i].handle == handle) {
-        links[i] = links[--link_count];
-        break;
-      }
+    if (connected && link.handle == handle) {
+      connected = false;
+      ble_profile_disconnected(handle);
+      ble_host_update_advertising();
+      printf("BLE: disconnected handle 0x%04X\r\n", (unsigned)handle);
     }
-    ble_profile_disconnected(handle);
-    ble_host_update_advertising();
-    printf("BLE: disconnected handle 0x%04X (%u/%u)\r\n", (unsigned)handle,
-           (unsigned)link_count, (unsigned)BLE_MAX_CONNECTIONS);
     ble_host_debug_publish();
     break;
   }
@@ -308,7 +286,7 @@ void ble_host_task(void *argument) {
   btstack_run_loop_init(btstack_run_loop_freertos_get_instance());
   hci_init(hci_transport_h4_instance(btstack_uart_block_freertos_instance()),
            &transport_config);
-  gap_set_max_number_peripheral_connections(BLE_MAX_CONNECTIONS);
+  gap_set_max_number_peripheral_connections(1);
 
   l2cap_init();
   sm_init();

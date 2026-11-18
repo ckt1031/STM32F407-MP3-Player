@@ -1,7 +1,6 @@
 #include "ble/ble_profile.h"
 
 #include "ble/att_db_util.h"
-#include "ble/ble_limits.h"
 #include "ble/ble_player.h"
 #include "btstack.h"
 
@@ -46,7 +45,7 @@ typedef struct {
   btstack_context_callback_registration_t notify_request;
 } ble_profile_connection_t;
 
-static ble_profile_connection_t connections[BLE_MAX_CONNECTIONS];
+static ble_profile_connection_t active_connection;
 
 static uint16_t command_handle;
 static uint16_t status_handle;
@@ -61,12 +60,7 @@ static const uint8_t track_changed_value = BLE_TRACK_CHANGED_VALUE;
 
 static ble_profile_connection_t *ble_profile_connection_for_handle(
     hci_con_handle_t handle) {
-  for (size_t i = 0U; i < BLE_MAX_CONNECTIONS; ++i) {
-    if (connections[i].connection == handle) {
-      return &connections[i];
-    }
-  }
-  return NULL;
+  return active_connection.connection == handle ? &active_connection : NULL;
 }
 
 static void ble_profile_connection_clear(
@@ -134,10 +128,7 @@ static int ble_profile_write(hci_con_handle_t con_handle, uint16_t att_handle,
 }
 
 void ble_profile_init(void) {
-  memset(connections, 0, sizeof(connections));
-  for (size_t i = 0U; i < BLE_MAX_CONNECTIONS; ++i) {
-    ble_profile_connection_clear(&connections[i]);
-  }
+  ble_profile_connection_clear(&active_connection);
 
   att_db_util_init();
 
@@ -183,21 +174,10 @@ void ble_profile_init(void) {
 }
 
 void ble_profile_connected(uint16_t handle) {
-  ble_profile_connection_t *connection =
-      ble_profile_connection_for_handle((hci_con_handle_t)handle);
-  if (connection != NULL) {
-    return;
-  }
-
-  for (size_t i = 0U; i < BLE_MAX_CONNECTIONS; ++i) {
-    if (connections[i].connection == HCI_CON_HANDLE_INVALID) {
-      ble_profile_connection_clear(&connections[i]);
-      connections[i].connection = (hci_con_handle_t)handle;
-      connections[i].notify_request.callback = ble_profile_notify_ready;
-      connections[i].notify_request.context = &connections[i];
-      return;
-    }
-  }
+  ble_profile_connection_clear(&active_connection);
+  active_connection.connection = (hci_con_handle_t)handle;
+  active_connection.notify_request.callback = ble_profile_notify_ready;
+  active_connection.notify_request.context = &active_connection;
 }
 
 void ble_profile_disconnected(uint16_t handle) {
@@ -232,22 +212,15 @@ static void ble_profile_request_notify(ble_profile_connection_t *connection) {
 void ble_profile_update(uint8_t changes) {
   if ((changes & BLE_PLAYER_STATUS_CHANGED) != 0U) {
     ble_player_status(status_value);
-    for (size_t i = 0U; i < BLE_MAX_CONNECTIONS; ++i) {
-      if (connections[i].connection != HCI_CON_HANDLE_INVALID) {
-        connections[i].status_pending = true;
-      }
+    if (active_connection.connection != HCI_CON_HANDLE_INVALID) {
+      active_connection.status_pending = true;
     }
   }
-  if ((changes & BLE_PLAYER_TRACK_CHANGED) != 0U) {
-    for (size_t i = 0U; i < BLE_MAX_CONNECTIONS; ++i) {
-      if (connections[i].connection != HCI_CON_HANDLE_INVALID) {
-        connections[i].track_pending = true;
-      }
-    }
+  if ((changes & BLE_PLAYER_TRACK_CHANGED) != 0U &&
+      active_connection.connection != HCI_CON_HANDLE_INVALID) {
+    active_connection.track_pending = true;
   }
-  for (size_t i = 0U; i < BLE_MAX_CONNECTIONS; ++i) {
-    ble_profile_request_notify(&connections[i]);
-  }
+  ble_profile_request_notify(&active_connection);
 }
 
 static void ble_profile_notify_ready(void *context) {

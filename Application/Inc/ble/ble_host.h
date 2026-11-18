@@ -1,13 +1,11 @@
 #ifndef BLE_HOST_H
 #define BLE_HOST_H
 
-#include "ble/ble_limits.h"
 #include <stdbool.h>
 #include <stdint.h>
 
 #define BLE_HOST_DEVICE_NAME "ELEC3300 Music 32"
 #define BLE_HOST_ADDRESS_SIZE 6U
-#define BLE_HOST_MAX_CONNECTIONS BLE_MAX_CONNECTIONS
 
 typedef enum {
   BLE_HOST_HCI_OFF = 0,
@@ -29,8 +27,8 @@ typedef struct {
 typedef struct {
   ble_host_hci_state_t hci_state;
   bool advertising;
-  uint8_t connection_count;
-  ble_host_connection_t connections[BLE_HOST_MAX_CONNECTIONS];
+  bool connected;
+  ble_host_connection_t connection;
   uint8_t local_address[BLE_HOST_ADDRESS_SIZE];
   uint32_t uart_errors;
   uint32_t uart_overruns;

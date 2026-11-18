@@ -105,33 +105,21 @@ For example, the title `Hello` has the value `0148656c6c6f`; `00` clears it.
 
 ## On-device diagnostics
 
-The **Bluetooth Test** page mirrors the BTstack HCI state, static local
-address, cumulative USART2 error and overrun counts, and the active device
-list. Each device card shows the peer address, connection handle, and that
-client's Status and Track Changed CCCD subscriptions. Tapping a card sends a
-test notification to that device; **DISC** calls `gap_disconnect` for only that
-handle. Advertising is off at startup; **ADV** enables legacy advertising
-while a connection slot is free.
-The page shows `DEVICES n/4`; at four links advertising stops and the button
-reads **FULL**.
+The **Bluetooth Test** page shows the BTstack HCI state, local address,
+USART2 error and overrun counts, and the connected device. Its card shows the
+peer address, connection handle, and Status and Track Changed subscriptions.
+Tap the card to request test notifications, or **DISC** to disconnect.
+Advertising is off at startup; tap **ADV** to enable it. Advertising stops
+when a device connects and resumes when it disconnects.
 
-Test notifications are queued even when the player state has not changed, but
-a client receives one only after enabling the relevant CCCD. Player commands
-from any connected client affect the same shared STM32 player state.
+Test notifications are sent only when the client has enabled the relevant
+subscription.
 
 ## BLE limits
 
-- Up to four simultaneous LE clients, legacy advertising, static random
-  address `C0:33:20:00:00:01`.
-- Once enabled, advertising remains active while fewer than four clients are
-  connected.
-  Each client has independent Status and Track Changed subscription state.
-- Notifications are sent only to connections that enabled the relevant CCCD.
-- BTstack is sized for four links: `MAX_NR_HCI_CONNECTIONS` and
-  `MAX_NR_SM_LOOKUP_ENTRIES` are 4, and `MAX_NR_L2CAP_CHANNELS` is 8.
-- The ESP32-S3 controller uses ESP-IDF's `CONFIG_BT_CTRL_BLE_MAX_ACT`, whose
-  default is 6 activity slots. Four links plus legacy advertising fit within
-  that limit. Do not lower it below 5.
+- One LE client at a time, legacy advertising, static random address
+  `C0:33:20:00:00:01`.
+- BTstack pools are sized for one connection.
 - The link is unencrypted by default. Pairing with Just Works is accepted if a
   client initiates it, but there is no bonding database and no persisted keys.
 - The default ATT MTU of 23 bytes is used; Current Track is read with the ATT

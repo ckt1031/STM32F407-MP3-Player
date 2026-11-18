@@ -20,7 +20,6 @@
 #define BT_DEVICE_ROW_Y 142U
 #define BT_DEVICE_ROW_WIDTH 224U
 #define BT_DEVICE_ROW_HEIGHT 34U
-#define BT_DEVICE_ROW_STEP 37U
 #define BT_DEVICE_TEXT_X 12U
 #define BT_DEVICE_TEXT_WIDTH 152U
 #define BT_DEVICE_BUTTON_X 168U
@@ -71,23 +70,21 @@ static char bt_adv_label[8];
 static bool bt_adv_enabled;
 static bool bt_adv_valid;
 static bool bt_devices_valid;
-static uint16_t bt_cached_handles[BLE_HOST_MAX_CONNECTIONS];
-static uint8_t bt_cached_addresses[BLE_HOST_MAX_CONNECTIONS][6];
-static uint8_t bt_cached_flags[BLE_HOST_MAX_CONNECTIONS];
-static uint8_t bt_cached_count;
+static ble_host_connection_t bt_cached_connection;
+static bool bt_cached_connected;
 static char bt_footer[BT_SUMMARY_SIZE];
 
-static ui_rect_t bt_device_row_rect(size_t index) {
+static ui_rect_t bt_device_row_rect(void) {
   return (ui_rect_t){
       .x = BT_DEVICE_ROW_X,
-      .y = (uint16_t)(BT_DEVICE_ROW_Y + index * BT_DEVICE_ROW_STEP),
+      .y = BT_DEVICE_ROW_Y,
       .width = BT_DEVICE_ROW_WIDTH,
       .height = BT_DEVICE_ROW_HEIGHT,
   };
 }
 
-static ui_rect_t bt_device_button_rect(size_t index) {
-  ui_rect_t row = bt_device_row_rect(index);
+static ui_rect_t bt_device_button_rect(void) {
+  ui_rect_t row = bt_device_row_rect();
   return (ui_rect_t){
       .x = BT_DEVICE_BUTTON_X,
       .y = (uint16_t)(row.y + BT_DEVICE_BUTTON_INSET),
@@ -154,35 +151,29 @@ static uint8_t bt_device_flags(const ble_host_connection_t *connection) {
 }
 
 static bool bt_devices_changed(void) {
-  if (!bt_devices_valid || bt_cached_count != bt_status.connection_count) {
-    return true;
-  }
-  for (size_t i = 0U; i < bt_cached_count; ++i) {
-    const ble_host_connection_t *connection = &bt_status.connections[i];
-    if (bt_cached_handles[i] != connection->connection_handle ||
-        bt_cached_flags[i] != bt_device_flags(connection) ||
-        memcmp(bt_cached_addresses[i], connection->peer_address, 6U) != 0) {
-      return true;
-    }
-  }
-  return false;
+  const ble_host_connection_t *connection = &bt_status.connection;
+  return !bt_devices_valid || bt_cached_connected != bt_status.connected ||
+         (bt_status.connected &&
+          (bt_cached_connection.connection_handle != connection->connection_handle ||
+           bt_device_flags(&bt_cached_connection) != bt_device_flags(connection) ||
+           memcmp(bt_cached_connection.peer_address, connection->peer_address,
+                  BLE_HOST_ADDRESS_SIZE) != 0));
 }
 
 static void bt_devices_draw(void) {
   ui_draw_fill(BT_DEVICE_ROW_X, BT_DEVICE_ROW_Y, BT_DEVICE_ROW_WIDTH,
                (uint16_t)(ILI9341_HEIGHT - BT_DEVICE_ROW_Y - 30U),
                UI_THEME_BACKGROUND);
-  bt_cached_count = bt_status.connection_count;
-  for (size_t i = 0U; i < bt_cached_count; ++i) {
-    const ble_host_connection_t *connection = &bt_status.connections[i];
-    ui_rect_t row = bt_device_row_rect(i);
-    ui_rect_t button = bt_device_button_rect(i);
+  bt_cached_connected = bt_status.connected;
+  if (bt_status.connected) {
+    const ble_host_connection_t *connection = &bt_status.connection;
+    ui_rect_t row = bt_device_row_rect();
+    ui_rect_t button = bt_device_button_rect();
     char address[18];
     char details[20];
 
     ui_draw_fill(row.x, row.y, row.width, row.height, UI_THEME_PANEL);
-    ui_draw_border(row.x, row.y, row.width, row.height, 2U,
-                   UI_THEME_BORDER);
+    ui_draw_border(row.x, row.y, row.width, row.height, 2U, UI_THEME_BORDER);
     bt_address_text(address, sizeof(address), connection->peer_address);
     ui_draw_text(BT_DEVICE_TEXT_X, (uint16_t)(row.y + 1U),
                  BT_DEVICE_TEXT_WIDTH, address, UI_THEME_TEXT,
@@ -200,13 +191,9 @@ static void bt_devices_draw(void) {
                    UI_THEME_BORDER);
     ui_draw_text(button.x, (uint16_t)(button.y + 7U), button.width, "DISC",
                  UI_THEME_TEXT, UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
-
-    bt_cached_handles[i] = connection->connection_handle;
-    bt_cached_flags[i] = bt_device_flags(connection);
-    memcpy(bt_cached_addresses[i], connection->peer_address, 6U);
-  }
-  if (bt_cached_count == 0U) {
-    ui_draw_text(0U, 162U, ILI9341_WIDTH, "NO DEVICES CONNECTED",
+    bt_cached_connection = *connection;
+  } else {
+    ui_draw_text(0U, 162U, ILI9341_WIDTH, "NO DEVICE CONNECTED",
                  UI_THEME_MUTED, UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
   }
   bt_devices_valid = true;
@@ -225,9 +212,7 @@ static void bt_footer_update(uint32_t now) {
     text = bt_message;
   } else if (!bt_status_valid) {
     text = "WAITING FOR BLE HOST";
-  } else if (bt_status.connection_count >= BLE_HOST_MAX_CONNECTIONS) {
-    text = "MAX DEVICES - DISC ONE";
-  } else if (bt_status.connection_count != 0U) {
+  } else if (bt_status.connected) {
     text = "TAP CARD:NOTIFY  DISC:DROP";
   } else if (bt_status.advertising) {
     text = "SCAN: ELEC3300 MUSIC 32";
@@ -290,12 +275,9 @@ static void bt_apply_status(void) {
   bt_address_text(address, sizeof(address), bt_status.local_address);
   snprintf(text, sizeof(text), "ADDR %s", address);
   bt_summary_update(BT_SUMMARY_ADDRESS, text, UI_THEME_TEXT);
-  snprintf(text, sizeof(text), "DEVICES %u/%u",
-           (unsigned)bt_status.connection_count,
-           (unsigned)BLE_HOST_MAX_CONNECTIONS);
-  bt_summary_update(BT_SUMMARY_DEVICES, text,
-                    bt_status.connection_count != 0U ? BT_OK_COLOR
-                                                     : UI_THEME_MUTED);
+  bt_summary_update(BT_SUMMARY_DEVICES,
+                    bt_status.connected ? "CONNECTED" : "DISCONNECTED",
+                    bt_status.connected ? BT_OK_COLOR : UI_THEME_MUTED);
   snprintf(text, sizeof(text), "E:%lu O:%lu",
            (unsigned long)bt_status.uart_errors,
            (unsigned long)bt_status.uart_overruns);
@@ -306,7 +288,7 @@ static void bt_apply_status(void) {
 
   if (bt_status.hci_state != BLE_HOST_HCI_WORKING) {
     bt_adv_button_update("ADV --", false);
-  } else if (bt_status.connection_count >= BLE_HOST_MAX_CONNECTIONS) {
+  } else if (bt_status.connected) {
     bt_adv_button_update("FULL", false);
   } else if (bt_status.advertising) {
     bt_adv_button_update("ADV ON", true);
@@ -352,8 +334,8 @@ static void bt_send_command(ble_host_command_type_t type,
   bt_show_message(message, now);
 }
 
-static void bt_handle_device_touch(size_t index, uint32_t now) {
-  const ble_host_connection_t *connection = &bt_status.connections[index];
+static void bt_handle_device_touch(uint32_t now) {
+  const ble_host_connection_t *connection = &bt_status.connection;
   if (connection->status_subscribed || connection->track_subscribed) {
     char message[BT_SUMMARY_SIZE];
     snprintf(message, sizeof(message), "NOTIFY 0x%04X",
@@ -376,25 +358,24 @@ static void bt_handle_input(const ui_input_t *input) {
     bt_send_command(BLE_HOST_COMMAND_ADVERTISE, 0U, "ADVERTISE REQUESTED",
                     now);
   }
-  for (size_t i = 0U; i < bt_status.connection_count; ++i) {
-    if (ui_input_hit(input, bt_device_button_rect(i))) {
+  if (bt_status.connected) {
+    if (ui_input_hit(input, bt_device_button_rect())) {
       char message[BT_SUMMARY_SIZE];
       snprintf(message, sizeof(message), "DISCONNECT 0x%04X",
-               (unsigned)bt_status.connections[i].connection_handle);
+               (unsigned)bt_status.connection.connection_handle);
       bt_send_command(BLE_HOST_COMMAND_DISCONNECT,
-                      bt_status.connections[i].connection_handle, message, now);
-      break;
-    }
-    ui_rect_t row = bt_device_row_rect(i);
-    ui_rect_t test = {
-        .x = row.x,
-        .y = row.y,
-        .width = (uint16_t)(BT_DEVICE_BUTTON_X - BT_DEVICE_ROW_X),
-        .height = row.height,
-    };
-    if (ui_input_hit(input, test)) {
-      bt_handle_device_touch(i, now);
-      break;
+                      bt_status.connection.connection_handle, message, now);
+    } else {
+      ui_rect_t row = bt_device_row_rect();
+      ui_rect_t test = {
+          .x = row.x,
+          .y = row.y,
+          .width = (uint16_t)(BT_DEVICE_BUTTON_X - BT_DEVICE_ROW_X),
+          .height = row.height,
+      };
+      if (ui_input_hit(input, test)) {
+        bt_handle_device_touch(now);
+      }
     }
   }
   bt_refresh(now, false);
@@ -416,6 +397,6 @@ void ui_open_bluetooth_test(void) {
   bt_status_valid = false;
   bt_adv_valid = false;
   bt_devices_valid = false;
-  bt_cached_count = 0U;
+  bt_cached_connected = false;
   ui_set_screen(&bluetooth_test_screen);
 }
