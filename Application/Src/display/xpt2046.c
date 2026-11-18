@@ -36,7 +36,6 @@ extern SPI_HandleTypeDef hspi1;
 
 /* Published by startup and read by EXTI; the ISR only wakes the UI task. */
 static _Atomic(osThreadId_t) ui_task;
-static bool reversed_orientation = XPT2046_REVERSED_DEFAULT;
 
 /* Sorting five readings and taking the middle rejects isolated outliers
  * without requiring a floating-point average. */
@@ -100,8 +99,6 @@ void xpt2046_init(void) {
   HAL_GPIO_WritePin(TOUCH_CS_GPIO_Port, TOUCH_CS_Pin, GPIO_PIN_SET);
 }
 
-bool xpt2046_orientation_reversed(void) { return reversed_orientation; }
-
 void xpt2046_set_task(osThreadId_t task) { atomic_store(&ui_task, task); }
 
 void xpt2046_irq_handler(void) {
@@ -128,15 +125,13 @@ HAL_StatusTypeDef xpt2046_poll(xpt2046_sample_t *sample) {
 
   HAL_GPIO_WritePin(LCD_CS_GPIO_Port, LCD_CS_Pin, GPIO_PIN_SET);
   HAL_GPIO_WritePin(TOUCH_CS_GPIO_Port, TOUCH_CS_Pin, GPIO_PIN_RESET);
-  status = read_filtered_axis(TOUCH_CMD_X, &sample->raw_x,
-                              &sample->filtered_x);
+  status = read_filtered_axis(TOUCH_CMD_X, &sample->raw_x, &sample->filtered_x);
   if (status == HAL_OK) {
-    status = read_filtered_axis(TOUCH_CMD_Y, &sample->raw_y,
-                                &sample->filtered_y);
+    status =
+        read_filtered_axis(TOUCH_CMD_Y, &sample->raw_y, &sample->filtered_y);
   }
   HAL_GPIO_WritePin(TOUCH_CS_GPIO_Port, TOUCH_CS_Pin, GPIO_PIN_SET);
-  HAL_StatusTypeDef restore =
-      spi1_bus_set_prescaler(SPI_BAUDRATEPRESCALER_8);
+  HAL_StatusTypeDef restore = spi1_bus_set_prescaler(SPI_BAUDRATEPRESCALER_8);
   if (status == HAL_OK) {
     status = restore;
   }
@@ -144,14 +139,15 @@ HAL_StatusTypeDef xpt2046_poll(xpt2046_sample_t *sample) {
     return status;
   }
 
-  sample->x = scale_axis(sample->filtered_x, TOUCH_X_MIN, TOUCH_X_MAX,
-                         ILI9341_WIDTH);
-  sample->y = scale_axis(sample->filtered_y, TOUCH_Y_MIN, TOUCH_Y_MAX,
-                         ILI9341_HEIGHT);
-  if (!reversed_orientation) {
-    sample->y = (int16_t)(ILI9341_HEIGHT - 1U - (uint16_t)sample->y);
-  } else {
+  sample->x =
+      scale_axis(sample->filtered_x, TOUCH_X_MIN, TOUCH_X_MAX, ILI9341_WIDTH);
+  sample->y =
+      scale_axis(sample->filtered_y, TOUCH_Y_MIN, TOUCH_Y_MAX, ILI9341_HEIGHT);
+
+  if (XPT2046_REVERSED_DEFAULT) {
     sample->x = (int16_t)(ILI9341_WIDTH - 1U - (uint16_t)sample->x);
+  } else {
+    sample->y = (int16_t)(ILI9341_HEIGHT - 1U - (uint16_t)sample->y);
   }
 
   sample->sampled = true;

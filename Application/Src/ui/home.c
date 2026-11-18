@@ -34,12 +34,9 @@ static const home_entry_t entries[] = {
     },
 };
 
-static bool displayed_reversed;
-
 static void draw_footer(void) {
-  displayed_reversed = xpt2046_orientation_reversed();
   ui_draw_text(0U, HOME_FOOTER_Y, ILI9341_WIDTH,
-               displayed_reversed ? "XPT: REVERSED" : "XPT: DEFAULT",
+               XPT2046_REVERSED_DEFAULT ? "XPT: REVERSED" : "XPT: DEFAULT",
                UI_THEME_MUTED, UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
 }
 
@@ -54,8 +51,8 @@ static void draw_tile(const home_entry_t *entry) {
   ui_draw_text(rect.x, text_y, rect.width, entry->line1, UI_THEME_TEXT,
                UI_THEME_PANEL, UI_ALIGN_CENTER);
   if (entry->line2 != NULL) {
-    ui_draw_text(rect.x, text_y + UI_FONT8X16_HEIGHT, rect.width,
-                 entry->line2, UI_THEME_TEXT, UI_THEME_PANEL, UI_ALIGN_CENTER);
+    ui_draw_text(rect.x, text_y + UI_FONT8X16_HEIGHT, rect.width, entry->line2,
+                 UI_THEME_TEXT, UI_THEME_PANEL, UI_ALIGN_CENTER);
   }
 }
 
@@ -71,7 +68,7 @@ static void home_draw(void) {
 }
 
 static void home_handle_input(const ui_input_t *input) {
-  if (displayed_reversed != xpt2046_orientation_reversed()) {
+  if (XPT2046_REVERSED_DEFAULT) {
     draw_footer();
   }
   for (size_t i = 0U; i < APP_ARRAY_COUNT(entries); ++i) {
