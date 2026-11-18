@@ -13,6 +13,7 @@
 #include "stm32f4xx_hal.h"
 
 #include <stdbool.h>
+#include <stdatomic.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -21,14 +22,15 @@
 const btstack_uart_block_t *btstack_uart_block_freertos_instance(void);
 
 #define BLE_STATUS_PERIOD_MS 100U
-#define BLE_DEBUG_COMMAND_DEPTH 4U
+#define BLE_COMMAND_DEPTH 4U
 
-static const osMutexAttr_t debug_mutex_attributes = {
-    .name = "BleDebug",
-};
-static osMessageQueueId_t debug_commands;
-static osMutexId_t debug_mutex;
-static ble_host_status_t debug_status;
+#define BLE_STATUS_READY (1UL << 0)
+#define BLE_STATUS_ADVERTISING (1UL << 1)
+#define BLE_STATUS_CONNECTED (1UL << 2)
+#define BLE_STATUS_HANDLE_SHIFT 16U
+
+static osMessageQueueId_t commands;
+static atomic_uint status_value;
 
 typedef struct {
   hci_con_handle_t handle;
@@ -62,41 +64,43 @@ static uint8_t adv_data[31];
 
 uint32_t hal_time_ms(void) { return HAL_GetTick(); }
 
-bool ble_host_debug_init(void) {
-  debug_mutex = osMutexNew(&debug_mutex_attributes);
-  debug_commands =
-      osMessageQueueNew(BLE_DEBUG_COMMAND_DEPTH, sizeof(ble_host_command_t),
-                        NULL);
-  if (debug_mutex == NULL || debug_commands == NULL) {
+bool ble_host_init(void) {
+  commands =
+      osMessageQueueNew(BLE_COMMAND_DEPTH, sizeof(ble_host_command_t), NULL);
+  if (commands == NULL) {
     return false;
   }
 
-  memset(&debug_status, 0, sizeof(debug_status));
+  atomic_init(&status_value, 0U);
   return true;
 }
 
-bool ble_host_debug_snapshot(ble_host_status_t *status) {
-  if (osMutexAcquire(debug_mutex, 0U) != osOK) {
-    return false;
-  }
-  *status = debug_status;
-  (void)osMutexRelease(debug_mutex);
-  return true;
+void ble_host_status_get(ble_host_status_t *status) {
+  uint32_t value = atomic_load_explicit(&status_value, memory_order_relaxed);
+  status->ready = (value & BLE_STATUS_READY) != 0U;
+  status->advertising = (value & BLE_STATUS_ADVERTISING) != 0U;
+  status->connected = (value & BLE_STATUS_CONNECTED) != 0U;
+  status->connection_handle = (uint16_t)(value >> BLE_STATUS_HANDLE_SHIFT);
 }
 
-bool ble_host_debug_command(ble_host_command_t command) {
-  return osMessageQueuePut(debug_commands, &command, 0U, 0U) == osOK;
+bool ble_host_command_post(ble_host_command_t command) {
+  return osMessageQueuePut(commands, &command, 0U, 0U) == osOK;
 }
 
-static void ble_host_debug_publish(void) {
-  if (osMutexAcquire(debug_mutex, 0U) != osOK) {
-    return;
+static void ble_host_status_publish(void) {
+  bool ready = hci_get_state() == HCI_STATE_WORKING;
+  uint32_t value = 0U;
+  if (ready) {
+    value |= BLE_STATUS_READY;
   }
-  debug_status.ready = hci_get_state() == HCI_STATE_WORKING;
-  debug_status.advertising = advertising && debug_status.ready;
-  debug_status.connected = connected;
-  debug_status.connection_handle = link.handle;
-  (void)osMutexRelease(debug_mutex);
+  if (advertising && ready) {
+    value |= BLE_STATUS_ADVERTISING;
+  }
+  if (connected) {
+    value |= BLE_STATUS_CONNECTED;
+  }
+  value |= (uint32_t)link.handle << BLE_STATUS_HANDLE_SHIFT;
+  atomic_store_explicit(&status_value, value, memory_order_relaxed);
 }
 
 static void ble_host_configure_advertising(void) {
@@ -129,9 +133,9 @@ static void ble_host_update_advertising(void) {
   }
 }
 
-static void ble_host_debug_handle_commands(void) {
+static void ble_host_handle_commands(void) {
   ble_host_command_t command;
-  while (osMessageQueueGet(debug_commands, &command, NULL, 0U) == osOK) {
+  while (osMessageQueueGet(commands, &command, NULL, 0U) == osOK) {
     switch (command.type) {
     case BLE_HOST_COMMAND_DISCONNECT:
       if (connected && command.connection_handle == link.handle) {
@@ -165,7 +169,7 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
     if (btstack_event_state_get_state(packet) == HCI_STATE_WORKING) {
       ble_host_configure_advertising();
       printf("BLE: ready as %s; advertising off\r\n", BLE_HOST_DEVICE_NAME);
-      ble_host_debug_publish();
+      ble_host_status_publish();
     }
     break;
   case HCI_EVENT_LE_META:
@@ -184,7 +188,7 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
         ble_host_update_advertising();
         printf("BLE: connected handle 0x%04X %s\r\n", (unsigned)handle,
                bd_addr_to_str(link.peer_address));
-        ble_host_debug_publish();
+        ble_host_status_publish();
       } else {
         printf("BLE: connection failed 0x%02X\r\n", status);
       }
@@ -199,7 +203,7 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
       ble_host_update_advertising();
       printf("BLE: disconnected handle 0x%04X\r\n", (unsigned)handle);
     }
-    ble_host_debug_publish();
+    ble_host_status_publish();
     break;
   }
   case SM_EVENT_JUST_WORKS_REQUEST:
@@ -212,7 +216,7 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
 
 static void ble_host_status_timer(struct btstack_timer_source *timer) {
   ble_profile_update(ble_player_process());
-  ble_host_debug_handle_commands();
+  ble_host_handle_commands();
 
   uint32_t error = ble_uart_error_take();
   if (error != 0U) {
@@ -222,7 +226,7 @@ static void ble_host_status_timer(struct btstack_timer_source *timer) {
   if (overruns != 0U) {
     printf("BLE: %lu UART receive overruns\r\n", (unsigned long)overruns);
   }
-  ble_host_debug_publish();
+  ble_host_status_publish();
 
   btstack_run_loop_set_timer(timer, BLE_STATUS_PERIOD_MS);
   btstack_run_loop_add_timer(timer);

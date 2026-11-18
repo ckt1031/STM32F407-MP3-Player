@@ -23,15 +23,14 @@ typedef struct {
   uint16_t connection_handle;
 } ble_host_command_t;
 
-/* Creates the debug snapshot lock and command queue. Called before the tasks
- * start so the UI can read state and queue test actions immediately. */
-bool ble_host_debug_init(void);
-/* Copy the latest BLE state. UI task; returns false if a snapshot is being
- * published, in which case the caller should retain its previous copy. */
-bool ble_host_debug_snapshot(ble_host_status_t *status);
+/* Creates the command queue. Called before the tasks start so the UI can queue
+ * test actions immediately. */
+bool ble_host_init(void);
+/* Copy the latest BLE state. UI task. */
+void ble_host_status_get(ble_host_status_t *status);
 /* Queue a disconnect or advertising request. UI task; the BLE task applies
  * it from its status timer. */
-bool ble_host_debug_command(ble_host_command_t command);
+bool ble_host_command_post(ble_host_command_t command);
 
 /* Owns the BTstack run loop and the ESP32-S3 HCI link. Never returns. */
 void ble_host_task(void *argument);

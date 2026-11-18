@@ -54,17 +54,16 @@ static void bt_refresh(uint32_t now, bool force) {
   }
   bt_last_refresh = now;
   ble_host_status_t status;
-  if (ble_host_debug_snapshot(&status)) {
-    bool changed = !bt_status_valid || status.ready != bt_status.ready ||
-                   status.connected != bt_status.connected ||
-                   status.advertising != bt_status.advertising;
-    bt_status = status;
-    bt_status_valid = true;
-    if (changed || !bt_drawn) {
-      bt_apply_status();
-      ui_draw_text(16U, 286U, 208U, "", UI_THEME_MUTED, UI_THEME_BACKGROUND,
-                   UI_ALIGN_CENTER);
-    }
+  ble_host_status_get(&status);
+  bool changed = !bt_status_valid || status.ready != bt_status.ready ||
+                 status.connected != bt_status.connected ||
+                 status.advertising != bt_status.advertising;
+  bt_status = status;
+  bt_status_valid = true;
+  if (changed || !bt_drawn) {
+    bt_apply_status();
+    ui_draw_text(16U, 286U, 208U, "", UI_THEME_MUTED, UI_THEME_BACKGROUND,
+                 UI_ALIGN_CENTER);
   }
 }
 
@@ -98,8 +97,8 @@ static void bt_handle_input(const ui_input_t *input) {
     send = true;
   }
   if (send) {
-    const char *message = ble_host_debug_command(command) ? "REQUEST SENT"
-                                                        : "PLEASE TRY AGAIN";
+    const char *message =
+        ble_host_command_post(command) ? "REQUEST SENT" : "PLEASE TRY AGAIN";
     ui_draw_text(16U, 286U, 208U, message, UI_THEME_MUTED, UI_THEME_BACKGROUND,
                  UI_ALIGN_CENTER);
   }
