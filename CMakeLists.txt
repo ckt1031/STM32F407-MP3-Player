@@ -34,7 +34,7 @@ add_subdirectory(cmake/stm32cubemx)
 FetchContent_Declare(
     minimp3
     GIT_REPOSITORY https://github.com/lieff/minimp3.git
-    GIT_TAG ea99364f61c14656440e8d77e9c233ccf3124633 # master, 2026-09-21
+    GIT_TAG 6238eb88e03afc2e7064f3002ed3b8d5d3716706 # master, 2026-11-18
 )
 FetchContent_MakeAvailable(minimp3)
 add_library(minimp3 INTERFACE)
