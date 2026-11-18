@@ -12,8 +12,8 @@
 #include "hci_transport_h4.h"
 #include "stm32f4xx_hal.h"
 
-#include <stdbool.h>
 #include <stdatomic.h>
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -111,7 +111,13 @@ static void ble_host_configure_advertising(void) {
   adv_data[length++] = 0x06; /* LE general discoverable, BR/EDR unsupported. */
   adv_data[length++] = (uint8_t)(name_length + 1U);
   adv_data[length++] = BLUETOOTH_DATA_TYPE_COMPLETE_LOCAL_NAME;
-  memcpy(&adv_data[length], BLE_HOST_DEVICE_NAME, name_length);
+
+  // Make clang-tidy happy
+  // about the loop bound being a size_t and the index being a size_t.
+  for (size_t index = 0U; index < name_length; ++index) {
+    adv_data[length + index] = (uint8_t)BLE_HOST_DEVICE_NAME[index];
+  }
+
   length += name_length;
 
   gap_advertisements_set_data((uint8_t)length, adv_data);
@@ -144,8 +150,7 @@ static void ble_host_handle_commands(void) {
       }
       break;
     case BLE_HOST_COMMAND_ADVERTISE:
-      if (!connected &&
-          hci_get_state() == HCI_STATE_WORKING) {
+      if (!connected && hci_get_state() == HCI_STATE_WORKING) {
         ble_host_update_advertising();
         printf("BLE: advertising re-enabled\r\n");
       }
@@ -175,8 +180,7 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
   case HCI_EVENT_LE_META:
     if (hci_event_le_meta_get_subevent_code(packet) ==
         HCI_SUBEVENT_LE_CONNECTION_COMPLETE) {
-      uint8_t status =
-          hci_subevent_le_connection_complete_get_status(packet);
+      uint8_t status = hci_subevent_le_connection_complete_get_status(packet);
       if (status == ERROR_CODE_SUCCESS) {
         hci_con_handle_t handle =
             hci_subevent_le_connection_complete_get_connection_handle(packet);

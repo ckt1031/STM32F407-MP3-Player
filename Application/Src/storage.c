@@ -189,8 +189,11 @@ static FRESULT storage_scan(storage_file_cb_t callback, void *context,
     callback(fno.fname, context);
 
     // Stop if we have reached the limit of files to process
-    if (limit > 0U && --limit == 0U) {
-      break;
+    if (limit > 0U) {
+      --limit;
+      if (limit == 0U) {
+        break;
+      }
     }
   }
 

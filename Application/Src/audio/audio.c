@@ -315,7 +315,8 @@ static uint32_t audio_prepared_seconds(bool last) {
   if ((uint64_t)position_q4 > decoded_source_frames * 4U) {
     return decoded_source_frames / sample_rate;
   }
-  return (uint64_t)position_q4 / (4U * sample_rate);
+  return (uint64_t)position_q4 /
+         ((uint64_t)4U * (uint64_t)sample_rate);
 }
 
 static void audio_finish(audio_state_t final_state) {

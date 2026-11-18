@@ -84,7 +84,7 @@ static void bt_handle_input(const ui_input_t *input) {
     return;
   }
 
-  ble_host_command_t command;
+  ble_host_command_t command = {0};
   bool send = false;
   if (bt_advertise_enabled && ui_input_hit(input, advertise_rect)) {
     command = (ble_host_command_t){.type = BLE_HOST_COMMAND_ADVERTISE};
