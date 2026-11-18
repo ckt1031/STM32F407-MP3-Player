@@ -112,11 +112,7 @@ static void ble_host_configure_advertising(void) {
   adv_data[length++] = (uint8_t)(name_length + 1U);
   adv_data[length++] = BLUETOOTH_DATA_TYPE_COMPLETE_LOCAL_NAME;
 
-  // Make clang-tidy happy
-  // about the loop bound being a size_t and the index being a size_t.
-  for (size_t index = 0U; index < name_length; ++index) {
-    adv_data[length + index] = (uint8_t)BLE_HOST_DEVICE_NAME[index];
-  }
+  memcpy(&adv_data[length], BLE_HOST_DEVICE_NAME, name_length);
 
   length += name_length;
 

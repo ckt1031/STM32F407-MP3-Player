@@ -20,7 +20,7 @@ typedef enum {
 
 extern SD_HandleTypeDef hsd;
 
-static storage_result_t result;
+static storage_result_t scan_result;
 static storage_state_t storage_state = STORAGE_STATE_UNPROBED;
 static osMutexId_t filesystem_mutex;
 static uint32_t requested_page;
@@ -62,8 +62,8 @@ bool storage_init(void) {
 /* Called while holding filesystem_mutex. The generated SD driver does not
  * abort a timed-out DMA read. Abort before releasing ownership, then forbid
  * further card access until restart so stale SD tokens cannot be reused. */
-static void storage_check_result(FRESULT result) {
-  if (result == FR_DISK_ERR) {
+static void storage_check_result(FRESULT operation_result) {
+  if (operation_result == FR_DISK_ERR) {
     (void)HAL_SD_Abort(&hsd);
     storage_state = STORAGE_STATE_UNAVAILABLE;
   }
@@ -75,14 +75,14 @@ bool storage_music_open(const char *filename) {
   if (osMutexAcquire(filesystem_mutex, osWaitForever) != osOK) {
     return false;
   }
-  FRESULT result = storage_state == STORAGE_STATE_UNAVAILABLE
-                       ? FR_NOT_READY
-                       : f_open(&music_file, path, FA_READ);
-  music_file_open = result == FR_OK;
-  storage_check_result(result);
+  FRESULT open_result = storage_state == STORAGE_STATE_UNAVAILABLE
+                            ? FR_NOT_READY
+                            : f_open(&music_file, path, FA_READ);
+  music_file_open = open_result == FR_OK;
+  storage_check_result(open_result);
   (void)osMutexRelease(filesystem_mutex);
-  if (result != FR_OK) {
-    printf("Storage: could not open music file (%d)\r\n", (int)result);
+  if (open_result != FR_OK) {
+    printf("Storage: could not open music file (%d)\r\n", (int)open_result);
   }
   return music_file_open;
 }
@@ -96,9 +96,9 @@ bool storage_music_read(uint8_t *data, size_t capacity, size_t *read_size,
   if (osMutexAcquire(filesystem_mutex, osWaitForever) != osOK) {
     return false;
   }
-  FRESULT result =
+  FRESULT read_result =
       storage_state == STORAGE_STATE_UNAVAILABLE ? FR_NOT_READY : FR_OK;
-  while (result == FR_OK && capacity >= STORAGE_SECTOR_BYTES && !*eof) {
+  while (read_result == FR_OK && capacity >= STORAGE_SECTOR_BYTES && !*eof) {
     size_t request = capacity;
     if (request > sizeof(music_read_buffer)) {
       request = sizeof(music_read_buffer);
@@ -106,20 +106,20 @@ bool storage_music_read(uint8_t *data, size_t capacity, size_t *read_size,
     request -= request % STORAGE_SECTOR_BYTES;
     UINT received = 0U;
     /* request is bounded by the 2048-byte buffer before narrowing to UINT. */
-    result = f_read(&music_file, music_read_buffer, (UINT)request, &received);
-    if (result == FR_OK) {
+    read_result = f_read(&music_file, music_read_buffer, (UINT)request, &received);
+    if (read_result == FR_OK) {
       memcpy(data + *read_size, music_read_buffer, received);
       *read_size += received;
       capacity -= received;
       *eof = received < request;
     }
   }
-  storage_check_result(result);
+  storage_check_result(read_result);
   (void)osMutexRelease(filesystem_mutex);
-  if (result != FR_OK) {
-    printf("Storage: music read failed (%d)\r\n", (int)result);
+  if (read_result != FR_OK) {
+    printf("Storage: music read failed (%d)\r\n", (int)read_result);
   }
-  return result == FR_OK;
+  return read_result == FR_OK;
 }
 
 bool storage_music_close(void) {
@@ -129,14 +129,14 @@ bool storage_music_close(void) {
   if (osMutexAcquire(filesystem_mutex, osWaitForever) != osOK) {
     return false;
   }
-  FRESULT result = f_close(&music_file);
+  FRESULT close_result = f_close(&music_file);
   music_file_open = false;
-  storage_check_result(result);
+  storage_check_result(close_result);
   (void)osMutexRelease(filesystem_mutex);
-  if (result != FR_OK) {
-    printf("Storage: could not close music file (%d)\r\n", (int)result);
+  if (close_result != FR_OK) {
+    printf("Storage: could not close music file (%d)\r\n", (int)close_result);
   }
-  return result == FR_OK;
+  return close_result == FR_OK;
 }
 
 bool storage_request(uint32_t page) {
@@ -152,7 +152,7 @@ bool storage_request_last(void) {
          0U;
 }
 
-const storage_result_t *storage_result(void) { return &result; }
+const storage_result_t *storage_result(void) { return &scan_result; }
 
 typedef void (*storage_file_cb_t)(const char *filename, void *context);
 
@@ -232,36 +232,36 @@ static void storage_add_last_file(const char *filename, void *context) {
 }
 
 static void storage_scan_page(void) {
-  result.count = 0;
-  result.page = requested_last ? 0U : requested_page;
-  result.has_next = false;
-  result.error = false;
-  result.folder_missing = false;
-  result.restart_required = false;
+  scan_result.count = 0;
+  scan_result.page = requested_last ? 0U : requested_page;
+  scan_result.has_next = false;
+  scan_result.error = false;
+  scan_result.folder_missing = false;
+  scan_result.restart_required = false;
   if (storage_state == STORAGE_STATE_UNAVAILABLE) {
-    result.error = true;
+    scan_result.error = true;
     return;
   }
   if (retSD != 0U) {
-    result.error = true;
+    scan_result.error = true;
     storage_state = STORAGE_STATE_UNAVAILABLE;
     return;
   }
 
   uint64_t offset = (uint64_t)requested_page * STORAGE_PAGE_SIZE;
   FRESULT res = requested_last
-                    ? storage_scan(storage_add_last_file, &result, 0U, 0U)
-                    : storage_scan(storage_add_file, &result, offset,
+                    ? storage_scan(storage_add_last_file, &scan_result, 0U, 0U)
+                    : storage_scan(storage_add_file, &scan_result, offset,
                                    STORAGE_PAGE_SIZE + 1U);
-  result.folder_missing = res == FR_NO_PATH || res == FR_NO_FILE;
-  result.error = res != FR_OK;
+  scan_result.folder_missing = res == FR_NO_PATH || res == FR_NO_FILE;
+  scan_result.error = res != FR_OK;
   storage_state =
-      result.error ? STORAGE_STATE_UNAVAILABLE : STORAGE_STATE_AVAILABLE;
+      scan_result.error ? STORAGE_STATE_UNAVAILABLE : STORAGE_STATE_AVAILABLE;
   if (res == FR_DISK_ERR) {
     /* The generated SD driver can time out without aborting DMA or draining
      * its completion queue. Stop the transfer and do not reuse the volume.
      */
-    result.restart_required = true;
+    scan_result.restart_required = true;
     storage_check_result(res);
   }
 }
