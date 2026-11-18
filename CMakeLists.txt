@@ -52,11 +52,7 @@ FetchContent_Declare(
     GIT_TAG v1.8.3
     GIT_SHALLOW TRUE
 )
-FetchContent_GetProperties(btstack)
-if(NOT btstack_POPULATED)
-    # BTstack has no CMake project at its repository root.
-    FetchContent_Populate(btstack)
-endif()
+FetchContent_MakeAvailable(btstack)
 
 file(GLOB BTSTACK_SOURCES "${btstack_SOURCE_DIR}/src/*.c")
 file(GLOB BTSTACK_BLE_SOURCES "${btstack_SOURCE_DIR}/src/ble/*.c")
@@ -74,7 +70,6 @@ add_library(btstack STATIC
     "${btstack_SOURCE_DIR}/platform/freertos/btstack_run_loop_freertos.c"
     "${btstack_SOURCE_DIR}/platform/freertos/btstack_uart_block_freertos.c"
     "${btstack_SOURCE_DIR}/3rd-party/rijndael/rijndael.c"
-    "${btstack_SOURCE_DIR}/3rd-party/micro-ecc/uECC.c"
 )
 target_link_libraries(btstack PUBLIC stm32cubemx)
 target_include_directories(btstack
@@ -83,7 +78,6 @@ target_include_directories(btstack
         "${btstack_SOURCE_DIR}/platform/embedded"
         "${btstack_SOURCE_DIR}/platform/freertos"
         "${btstack_SOURCE_DIR}/3rd-party/rijndael"
-        "${btstack_SOURCE_DIR}/3rd-party/micro-ecc"
     PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/Application/Inc"
 )

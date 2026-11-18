@@ -1,7 +1,6 @@
 #include "ble/ble_profile.h"
 
 #include "ble/att_db_util.h"
-#include "ble/ble_limits.h"
 #include "ble/ble_player.h"
 #include "btstack.h"
 
@@ -23,18 +22,18 @@ static const uint8_t software_revision[] = "v0.0.1";
 static const uint8_t player_service_uuid[] = {
     0x4b, 0xba, 0xba, 0x4d, 0x45, 0xcf, 0x4c, 0xfc,
     0xbb, 0xd0, 0xc4, 0x1d, 0x84, 0xb0, 0x21, 0x6f};
-static const uint8_t command_uuid[] = {0xc6, 0xce, 0x06, 0xbb, 0x6d, 0x21,
-                                       0x4e, 0x13, 0x9e, 0x1e, 0xd9, 0x1e,
-                                       0x15, 0x72, 0xb8, 0xa7};
-static const uint8_t status_uuid[] = {0x24, 0x75, 0xb3, 0xef, 0xed, 0x40,
-                                      0x40, 0xeb, 0x8b, 0xb5, 0x74, 0x77,
-                                      0x93, 0x52, 0xd3, 0xea};
-static const uint8_t track_uuid[] = {0xaa, 0x25, 0xc6, 0xb1, 0x07, 0xd8,
-                                     0x41, 0x58, 0x87, 0x2e, 0x7c, 0x27,
-                                     0xa0, 0xf2, 0x9c, 0xea};
-static const uint8_t track_changed_uuid[] = {0x96, 0x9a, 0x19, 0x5c, 0xe8, 0xa0,
-                                             0x4f, 0x29, 0x9c, 0x39, 0x21, 0x7f,
-                                             0x46, 0x6b, 0x8d, 0x08};
+static const uint8_t command_uuid[] = {
+    0xc6, 0xce, 0x06, 0xbb, 0x6d, 0x21, 0x4e, 0x13,
+    0x9e, 0x1e, 0xd9, 0x1e, 0x15, 0x72, 0xb8, 0xa7};
+static const uint8_t status_uuid[] = {
+    0x24, 0x75, 0xb3, 0xef, 0xed, 0x40, 0x40, 0xeb,
+    0x8b, 0xb5, 0x74, 0x77, 0x93, 0x52, 0xd3, 0xea};
+static const uint8_t track_uuid[] = {
+    0xaa, 0x25, 0xc6, 0xb1, 0x07, 0xd8, 0x41, 0x58,
+    0x87, 0x2e, 0x7c, 0x27, 0xa0, 0xf2, 0x9c, 0xea};
+static const uint8_t track_changed_uuid[] = {
+    0x96, 0x9a, 0x19, 0x5c, 0xe8, 0xa0, 0x4f, 0x29,
+    0x9c, 0x39, 0x21, 0x7f, 0x46, 0x6b, 0x8d, 0x08};
 
 typedef struct {
   hci_con_handle_t connection;
@@ -46,7 +45,7 @@ typedef struct {
   btstack_context_callback_registration_t notify_request;
 } ble_profile_connection_t;
 
-static ble_profile_connection_t connections[BLE_MAX_CONNECTIONS];
+static ble_profile_connection_t active_connection;
 
 static uint16_t command_handle;
 static uint16_t status_handle;
@@ -59,17 +58,13 @@ static uint8_t status_value[BLE_STATUS_LENGTH];
 static uint8_t track_value[BLE_PLAYER_TITLE_SIZE + 1U];
 static const uint8_t track_changed_value = BLE_TRACK_CHANGED_VALUE;
 
-static ble_profile_connection_t *
-ble_profile_connection_for_handle(hci_con_handle_t handle) {
-  for (size_t i = 0U; i < BLE_MAX_CONNECTIONS; ++i) {
-    if (connections[i].connection == handle) {
-      return &connections[i];
-    }
-  }
-  return NULL;
+static ble_profile_connection_t *ble_profile_connection_for_handle(
+    hci_con_handle_t handle) {
+  return active_connection.connection == handle ? &active_connection : NULL;
 }
 
-static void ble_profile_connection_clear(ble_profile_connection_t *connection) {
+static void ble_profile_connection_clear(
+    ble_profile_connection_t *connection) {
   connection->connection = HCI_CON_HANDLE_INVALID;
   connection->status_subscribed = false;
   connection->track_subscribed = false;
@@ -121,7 +116,8 @@ static int ble_profile_write(hci_con_handle_t con_handle, uint16_t att_handle,
     if (!connection->status_subscribed) {
       connection->status_pending = false;
     }
-  } else if (att_handle == track_changed_cccd_handle && buffer_size >= 2U) {
+  } else if (att_handle == track_changed_cccd_handle &&
+             buffer_size >= 2U) {
     connection->track_subscribed =
         (little_endian_read_16(buffer, 0) & 1U) != 0U;
     if (!connection->track_subscribed) {
@@ -131,11 +127,8 @@ static int ble_profile_write(hci_con_handle_t con_handle, uint16_t att_handle,
   return 0;
 }
 
-void ble_profile_set_secure(bool secure) {
-  memset(connections, 0, sizeof(connections));
-  for (size_t i = 0U; i < BLE_MAX_CONNECTIONS; ++i) {
-    ble_profile_connection_clear(&connections[i]);
-  }
+void ble_profile_init(void) {
+  ble_profile_connection_clear(&active_connection);
 
   att_db_util_init();
 
@@ -156,53 +149,35 @@ void ble_profile_set_secure(bool secure) {
       0x2A28, ATT_PROPERTY_READ, ATT_SECURITY_NONE, ATT_SECURITY_NONE,
       (uint8_t *)software_revision, sizeof(software_revision) - 1U);
 
-  uint8_t permission =
-      secure ? ATT_SECURITY_AUTHENTICATED_SC : ATT_SECURITY_NONE;
   att_db_util_add_service_uuid128(player_service_uuid);
   command_handle = att_db_util_add_characteristic_uuid128(
-      command_uuid, ATT_PROPERTY_WRITE | ATT_PROPERTY_DYNAMIC, permission,
-      permission, NULL, 0U);
+      command_uuid, ATT_PROPERTY_WRITE | ATT_PROPERTY_DYNAMIC,
+      ATT_SECURITY_NONE, ATT_SECURITY_NONE, NULL, 0U);
   status_handle = att_db_util_add_characteristic_uuid128(
       status_uuid,
       ATT_PROPERTY_READ | ATT_PROPERTY_NOTIFY | ATT_PROPERTY_DYNAMIC,
-      permission, permission, NULL, 0U);
+      ATT_SECURITY_NONE, ATT_SECURITY_NONE, NULL, 0U);
   status_cccd_handle = (uint16_t)(status_handle + 1U);
   track_handle = att_db_util_add_characteristic_uuid128(
-      track_uuid, ATT_PROPERTY_READ | ATT_PROPERTY_DYNAMIC, permission,
-      permission, NULL, 0U);
+      track_uuid, ATT_PROPERTY_READ | ATT_PROPERTY_DYNAMIC,
+      ATT_SECURITY_NONE, ATT_SECURITY_NONE, NULL, 0U);
   track_changed_handle = att_db_util_add_characteristic_uuid128(
       track_changed_uuid,
       ATT_PROPERTY_READ | ATT_PROPERTY_NOTIFY | ATT_PROPERTY_DYNAMIC,
-      permission, permission, NULL, 0U);
+      ATT_SECURITY_NONE, ATT_SECURITY_NONE, NULL, 0U);
   track_changed_cccd_handle = (uint16_t)(track_changed_handle + 1U);
 
   (void)ble_player_process();
   ble_player_status(status_value);
-  att_set_db(att_db_util_get_address());
-}
-
-void ble_profile_init(void) {
-  ble_profile_set_secure(false);
   att_server_init(att_db_util_get_address(), ble_profile_read,
                   ble_profile_write);
 }
 
 void ble_profile_connected(uint16_t handle) {
-  ble_profile_connection_t *connection =
-      ble_profile_connection_for_handle((hci_con_handle_t)handle);
-  if (connection != NULL) {
-    return;
-  }
-
-  for (size_t i = 0U; i < BLE_MAX_CONNECTIONS; ++i) {
-    if (connections[i].connection == HCI_CON_HANDLE_INVALID) {
-      ble_profile_connection_clear(&connections[i]);
-      connections[i].connection = (hci_con_handle_t)handle;
-      connections[i].notify_request.callback = ble_profile_notify_ready;
-      connections[i].notify_request.context = &connections[i];
-      return;
-    }
-  }
+  ble_profile_connection_clear(&active_connection);
+  active_connection.connection = (hci_con_handle_t)handle;
+  active_connection.notify_request.callback = ble_profile_notify_ready;
+  active_connection.notify_request.context = &active_connection;
 }
 
 void ble_profile_disconnected(uint16_t handle) {
@@ -221,7 +196,8 @@ static void ble_profile_request_notify(ble_profile_connection_t *connection) {
   }
   bool status_ready =
       connection->status_pending && connection->status_subscribed;
-  bool track_ready = connection->track_pending && connection->track_subscribed;
+  bool track_ready =
+      connection->track_pending && connection->track_subscribed;
   if (!status_ready && !track_ready) {
     return;
   }
@@ -236,22 +212,15 @@ static void ble_profile_request_notify(ble_profile_connection_t *connection) {
 void ble_profile_update(uint8_t changes) {
   if ((changes & BLE_PLAYER_STATUS_CHANGED) != 0U) {
     ble_player_status(status_value);
-    for (size_t i = 0U; i < BLE_MAX_CONNECTIONS; ++i) {
-      if (connections[i].connection != HCI_CON_HANDLE_INVALID) {
-        connections[i].status_pending = true;
-      }
+    if (active_connection.connection != HCI_CON_HANDLE_INVALID) {
+      active_connection.status_pending = true;
     }
   }
-  if ((changes & BLE_PLAYER_TRACK_CHANGED) != 0U) {
-    for (size_t i = 0U; i < BLE_MAX_CONNECTIONS; ++i) {
-      if (connections[i].connection != HCI_CON_HANDLE_INVALID) {
-        connections[i].track_pending = true;
-      }
-    }
+  if ((changes & BLE_PLAYER_TRACK_CHANGED) != 0U &&
+      active_connection.connection != HCI_CON_HANDLE_INVALID) {
+    active_connection.track_pending = true;
   }
-  for (size_t i = 0U; i < BLE_MAX_CONNECTIONS; ++i) {
-    ble_profile_request_notify(&connections[i]);
-  }
+  ble_profile_request_notify(&active_connection);
 }
 
 static void ble_profile_notify_ready(void *context) {
