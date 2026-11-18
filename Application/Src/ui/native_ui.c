@@ -31,6 +31,7 @@ bool ui_input_hit(const ui_input_t *input, ui_rect_t rect) {
 
 void ui_set_screen(const ui_screen_t *screen) {
   active_screen = screen;
+  music_screen_changed(screen);
   active_screen->draw();
 }
 
@@ -80,6 +81,7 @@ _Noreturn void native_ui_run(void) {
         .touch_active = pressed,
     };
     touch_down = pressed;
+    music_handle_controls(&input);
     music_service();
     active_screen->handle_input(&input);
   }

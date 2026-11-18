@@ -66,6 +66,7 @@ void ui_draw_text(uint16_t x, uint16_t y, uint16_t width, const char *text,
 
 void ui_set_screen(const ui_screen_t *screen) {
   active_test_screen = screen;
+  music_screen_changed(screen);
   screen->draw();
 }
 
@@ -89,7 +90,8 @@ void ui_page_draw(const char *title) { (void)title; }
 
 void ui_page_draw_back(void) { ++draw_calls; }
 
-const ui_screen_t home_screen = {0};
+static void home_test_draw(void) {}
+const ui_screen_t home_screen = {.draw = home_test_draw};
 
 void gpio_rotatary_enc_snapshot(void) {}
 
@@ -193,6 +195,7 @@ static void set_result(uint32_t result_page, size_t count, bool has_next) {
 int main(void) {
   set_result(1U, 4U, true);
   page = 1U;
+  selected_page = 1U;
   selected_index = 1U;
   selected_count = 4U;
   selected_has_next = true;
@@ -222,7 +225,7 @@ int main(void) {
   assert(navigation_count == 2U);
   set_result(0U, 4U, true);
   music_handle_storage_ready();
-  assert(!scan_pending && page == 0U && selected_index == 3U);
+  assert(!scan_pending && selected_page == 0U && selected_index == 3U);
   assert(navigation_count == 0U && strcmp(played, "0-3") == 0);
   assert(requests == 1);
 
@@ -239,6 +242,7 @@ int main(void) {
   assert(!scan_pending && navigation_count == 0U && navigation_error);
 
   page = 0U;
+  selected_page = 0U;
   selected_index = 0U;
   selected_count = 4U;
   selected_has_next = true;
@@ -246,14 +250,14 @@ int main(void) {
   assert(requested[requests - 1] == UINT32_MAX);
   set_result(2U, 2U, false);
   music_handle_storage_ready();
-  assert(page == 2U && selected_index == 1U);
+  assert(selected_page == 2U && selected_index == 1U);
   assert(strcmp(played, "2-1") == 0);
 
   music_navigate(false);
   assert(requested[requests - 1] == 0U);
   set_result(0U, 4U, true);
   music_handle_storage_ready();
-  assert(page == 0U && selected_index == 0U);
+  assert(selected_page == 0U && selected_index == 0U);
   assert(strcmp(played, "0-0") == 0);
 
   selected_index = 3U;
@@ -261,7 +265,7 @@ int main(void) {
   set_result(1U, 4U, true);
   reject_play = true;
   music_handle_storage_ready();
-  assert(command_busy && page == 0U && selected_index == 3U);
+  assert(command_busy && selected_page == 0U && selected_index == 3U);
   assert(strcmp(selected_names[3], "0-3") == 0);
   reject_play = false;
 
@@ -278,6 +282,7 @@ int main(void) {
   assert(remote_next == 2U && pauses == 1U);
 
   page = 0U;
+  selected_page = 0U;
   selected_index = 0U;
   selected_count = 2U;
   selected_has_next = false;
@@ -296,14 +301,17 @@ int main(void) {
   music_navigate(true);
   assert(requested[requests - 1] == UINT32_MAX);
   music_library_open(page);
-  assert(!navigation_pending && scan_pending);
-  assert(requested[requests - 1] == 0U);
+  assert(navigation_pending && scan_pending);
+  assert(requested[requests - 1] == UINT32_MAX);
   assert(active_test_screen == &library_screen);
   set_result(0U, 4U, true);
+  music_handle_storage_ready();
+  assert(scan_pending);
   music_handle_storage_ready();
   assert(!scan_pending);
 
   page = 0U;
+  selected_page = 0U;
   selected_index = 3U;
   selected_count = 4U;
   selected_has_next = true;
@@ -321,6 +329,7 @@ int main(void) {
   set_result(1U, 4U, true);
   unsigned before_completion = draw_calls;
   const ui_input_t ready = {.storage_ready = true};
+  music_handle_controls(&ready);
   music_equalizer_handle_input(&ready);
   assert(!navigation_pending && !scan_pending && navigation_count == 0U);
   assert(strcmp(played, "1-1") == 0);
@@ -338,6 +347,62 @@ int main(void) {
   music_library_open(1U);
   assert(scan_pending && !scan_start_failed);
   assert(page == 1U && scan_page == 1U && requested[requests - 1] == 1U);
+
+  /* A scan finishing on Home must not paint a hidden music page. */
+  ui_set_screen(&home_screen);
+  unsigned before_background = draw_calls;
+  set_result(1U, 4U, true);
+  music_handle_controls(&ready);
+  assert(!scan_pending && draw_calls == before_background);
+
+  /* Hardware controls also work before selecting a track. */
+  selected_filename[0] = '\0';
+  selected_count = 0U;
+  const ui_input_t no_track = {.play = true, .previous = true, .next = true};
+  prior_requests = requests;
+  music_handle_controls(&no_track);
+  assert(requests == prior_requests && !scan_pending);
+
+  /* Background playback keeps its own page while the user browses another. */
+  selected_page = 0U;
+  page = 5U;
+  selected_index = 0U;
+  selected_count = 2U;
+  selected_has_next = false;
+  strcpy(selected_names[0], "first");
+  strcpy(selected_names[1], "second");
+  strcpy(selected_filename, "first");
+  audio_state = AUDIO_PLAYING;
+  speed = AUDIO_SPEED_1_0X;
+  volume = 50U;
+  const ui_input_t background = {
+      .play = true, .speed = true, .encoder_delta = 4};
+  music_handle_controls(&background);
+  assert(audio_state == AUDIO_PAUSED && speed == AUDIO_SPEED_1_25X);
+  assert(volume == 51U && draw_calls == before_background);
+  const ui_input_t next_track = {.next = true};
+  music_handle_controls(&next_track);
+  assert(strcmp(played, "second") == 0 && selected_index == 1U);
+  assert(requests == prior_requests && draw_calls == before_background);
+
+  /* Complete a cross-page skip while another screen is visible. */
+  selected_count = 4U;
+  selected_index = 3U;
+  selected_has_next = true;
+  music_handle_controls(&next_track);
+  assert(navigation_pending && requested[requests - 1] == 1U);
+  set_result(1U, 4U, true);
+  music_handle_controls(&ready);
+  assert(strcmp(played, "1-0") == 0 && selected_page == 1U);
+  assert(active_test_screen == &home_screen && draw_calls == before_background);
+
+  ui_open_music();
+  assert(active_test_screen == &player_screen);
+  assert(strcmp(player_name_text, "1-0") == 0);
+  const ui_input_t play_button = {.play = true};
+  music_handle_controls(&play_button);
+  music_player_handle_input(&play_button);
+  assert(audio_state == AUDIO_PAUSED); /* One press must toggle only once. */
 
   puts("Native music navigation tests passed");
   return 0;
