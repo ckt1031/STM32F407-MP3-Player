@@ -13,10 +13,9 @@
 /*
  * USART2 HCI H4 transport for the ESP32-S3 controller.
  *
- * The carrier PCB is already fabricated and routes only PA2/PA3 to the ESP32,
- * with no RTS/CTS nets, and there is no time to rework the board, so hardware
- * flow control stays disabled. HCI runs at 115200 8N1 to match the controller
- * firmware.
+ * The carrier PCB routes only PA2/PA3 to the ESP32; the RTS/CTS pair is
+ * jumpered to PA1/PA0. HCI runs at 921600 8N1 with hardware flow control to
+ * match the controller firmware.
  *
  * Reception uses the CubeMX circular DMA on DMA1 Stream 5. DMA events only
  * publish the new write position; a BTstack receive block is copied out of the

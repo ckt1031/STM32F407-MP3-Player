@@ -10,8 +10,8 @@ It provides a clear mapping of each pin's function and usage in the project.
 
 | STM32 pin | Signal | Use |
 | --- | --- | --- |
-| PA0 | UART4_TX | Carrier debug UART connector (not configured for logging) |
-| PA1 | UART4_RX | Carrier debug UART connector (not configured for logging) |
+| PA0 | USART2_CTS | ESP32 GPIO6 (RTS), jumper wire |
+| PA1 | USART2_RTS | ESP32 GPIO7 (CTS), jumper wire |
 | PA2 | USART2_TX | ESP32 GPIO44 UART RX |
 | PA3 | USART2_RX | ESP32 GPIO43 UART TX |
 | PA5 | SPI1_SCK | LCD SCK and touch T_CLK |
@@ -87,9 +87,12 @@ and [PCM510xA datasheet](datasheets/PCM5102A.pdf).
 - G: common ground
 - GPIO44: UART RX to STM32 PA2
 - GPIO43: UART TX to STM32 PA3
+- GPIO6: UART RTS to STM32 PA0
+- GPIO7: UART CTS from STM32 PA1
 - GPIO48: RGB LED, not used by the HCI controller firmware
 
-UART: 115200 baud, 8-N-1. Power the board from USB or the 5V pin, not both.
+UART: 921600 baud, 8-N-1, RTS/CTS hardware flow control. Power the board from
+USB or the 5V pin, not both.
 
 ## Wiring
 

@@ -46,15 +46,15 @@ static uint32_t uart_overruns_total;
 /*
  * HCI UART to the ESP32-S3 controller.
  *
- * The carrier PCB is already fabricated and has no RTS/CTS nets, with no time
- * to rework the board, so the link uses no hardware flow control. 115200 8N1
- * matches the flashed controller firmware.
+ * The carrier PCB has no RTS/CTS nets, so the handshake pair is jumpered from
+ * the module headers. 921600 8N1 with CTS/RTS matches the flashed controller
+ * firmware and the CubeMX USART2 configuration.
  */
 static const hci_transport_config_uart_t transport_config = {
     .type = HCI_TRANSPORT_CONFIG_UART,
-    .baudrate_init = 115200,
-    .baudrate_main = 115200,
-    .flowcontrol = 0,
+    .baudrate_init = 921600,
+    .baudrate_main = 921600,
+    .flowcontrol = 1,
     .device_name = NULL,
     .parity = 0,
 };

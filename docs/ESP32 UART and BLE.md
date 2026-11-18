@@ -10,15 +10,17 @@ over BLE.
 
 | Item | Setting |
 | --- | --- |
-| Baud rate | 115200 |
+| Baud rate | 921600 |
 | Format | 8 data bits, no parity, one stop bit |
-| Flow control | None |
+| Flow control | RTS/CTS |
 | ESP32-S3 TX GPIO43 | STM32 PA3 (USART2 RX) |
 | ESP32-S3 RX GPIO44 | STM32 PA2 (USART2 TX) |
+| ESP32-S3 RTS GPIO6 | STM32 PA0 (USART2 CTS) |
+| ESP32-S3 CTS GPIO7 | STM32 PA1 (USART2 RTS) |
 
-The carrier PCB is already fabricated and has no RTS/CTS nets, so hardware flow
-control is disabled. The ESP32-S3 ROM emits boot text on GPIO43 during reset;
-the H4 transport discards bytes that are not a valid HCI packet type and
+The carrier PCB routes only TX/RX, so the two handshake lines are jumpered
+between the module headers. The ESP32-S3 ROM emits boot text on GPIO43 during
+reset; the H4 transport discards bytes that are not a valid HCI packet type and
 resynchronizes.
 
 Flash the controller with the procedure in the [top-level
