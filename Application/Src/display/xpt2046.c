@@ -100,10 +100,6 @@ void xpt2046_init(void) {
   HAL_GPIO_WritePin(TOUCH_CS_GPIO_Port, TOUCH_CS_Pin, GPIO_PIN_SET);
 }
 
-void xpt2046_toggle_orientation(void) {
-  reversed_orientation = !reversed_orientation;
-}
-
 bool xpt2046_orientation_reversed(void) { return reversed_orientation; }
 
 void xpt2046_set_task(osThreadId_t task) { atomic_store(&ui_task, task); }

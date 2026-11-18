@@ -54,8 +54,6 @@ cmake --preset Debug -DXPT2046_REVERSED_DEFAULT=ON
 cmake --build --preset Debug
 ```
 
-The Next-button long press still switches between the two mappings.
-
 Connect ST-LINK to PA13 (SWDIO), PA14 (SWCLK), GND, and the 3.3 V target
 reference.
 
