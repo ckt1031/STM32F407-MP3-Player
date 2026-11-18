@@ -5,9 +5,6 @@
 #include <stdint.h>
 
 #define BLE_HOST_DEVICE_NAME "ELEC3300 Music 32"
-#define BLE_HOST_ADDRESS_SIZE 6U
-
-extern const uint8_t ble_host_address[BLE_HOST_ADDRESS_SIZE];
 
 typedef struct {
   bool ready;

@@ -11,7 +11,6 @@
 #include "ui/theme.h"
 #include <stdbool.h>
 #include <stdint.h>
-#include <stdio.h>
 
 #define BT_REFRESH_MS 200U
 
@@ -75,12 +74,6 @@ static void bt_draw(void) {
                UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
   ui_draw_text(16U, 88U, 208U, BLE_HOST_DEVICE_NAME, UI_THEME_TEXT,
                UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
-  char address[22];
-  snprintf(address, sizeof(address), "BT: %02X:%02X:%02X:%02X:%02X:%02X",
-           ble_host_address[0], ble_host_address[1], ble_host_address[2],
-           ble_host_address[3], ble_host_address[4], ble_host_address[5]);
-  ui_draw_text(16U, 108U, 208U, address, UI_THEME_MUTED, UI_THEME_BACKGROUND,
-               UI_ALIGN_CENTER);
   bt_drawn = false;
   bt_apply_status();
   bt_refresh(osKernelGetTickCount(), true);

@@ -112,8 +112,8 @@ connection. UART errors and overruns are logged to the console.
 
 ## BLE limits
 
-- One LE client at a time, legacy advertising, static random address
-  `C0:33:20:00:00:01`.
+- One LE client at a time, legacy advertising, using the controller's public
+  address.
 - BTstack pools are sized for one connection.
 - The link is unencrypted by default. Pairing with Just Works is accepted if a
   client initiates it, but there is no bonding database and no persisted keys.

@@ -23,8 +23,6 @@ const btstack_uart_block_t *btstack_uart_block_freertos_instance(void);
 #define BLE_STATUS_PERIOD_MS 100U
 #define BLE_DEBUG_COMMAND_DEPTH 4U
 
-const uint8_t ble_host_address[BLE_HOST_ADDRESS_SIZE] = {
-    0xC0, 0x33, 0x20, 0x00, 0x00, 0x01}; /* C0:33:20:00:00:01 */
 static const osMutexAttr_t debug_mutex_attributes = {
     .name = "BleDebug",
 };
@@ -53,7 +51,7 @@ static const hci_transport_config_uart_t transport_config = {
     .baudrate_init = 921600,
     .baudrate_main = 921600,
     .flowcontrol = 1,
-    .device_name = NULL,
+    .device_name = BLE_HOST_DEVICE_NAME,
     .parity = 0,
 };
 
@@ -165,12 +163,8 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
   switch (hci_event_packet_get_type(packet)) {
   case BTSTACK_EVENT_STATE:
     if (btstack_event_state_get_state(packet) == HCI_STATE_WORKING) {
-      /* CoreBluetooth caches GATT by address. A static random address gives
-       * the current database a fresh identity without changing the profile. */
-      gap_random_address_set(ble_host_address);
       ble_host_configure_advertising();
-      printf("BLE: ready as %s at %s; advertising off\r\n", BLE_HOST_DEVICE_NAME,
-             bd_addr_to_str(ble_host_address));
+      printf("BLE: ready as %s; advertising off\r\n", BLE_HOST_DEVICE_NAME);
       ble_host_debug_publish();
     }
     break;
