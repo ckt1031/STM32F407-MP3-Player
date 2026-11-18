@@ -1,8 +1,10 @@
 #include "ui/home.h"
 
+#include "app_util.h"
 #include "display/xpt2046.h"
 #include "ui/bluetooth_test.h"
 #include "ui/draw.h"
+#include "ui/font8x16.h"
 #include "ui/hardware_test.h"
 #include "ui/music.h"
 #include "ui/sd_info.h"
@@ -11,51 +13,54 @@
 #include "ui/touch_test.h"
 #include <stddef.h>
 
-#define HOME_COUNT 6U
-#define HOME_MARGIN 8U
-#define HOME_GAP 8U
 #define HOME_TITLE_Y 8U
-#define HOME_MENU_TOP 40U
-#define HOME_MENU_BOTTOM 296U
-#define HOME_MENU_ROWS 4U
 #define HOME_FOOTER_Y 304U
 
 typedef struct {
   const char *line1;
   const char *line2;
-  uint8_t column;
-  uint8_t row;
-  uint8_t columns;
-  uint8_t rows;
+  ui_rect_t rect;
+  void (*open)(void);
 } home_entry_t;
 
-static const home_entry_t entries[HOME_COUNT] = {
-    {"Music", "Player", 0U, 0U, 1U, 2U},
-    {"SD Info", NULL, 1U, 0U, 1U, 1U},
-    {"STM32 Info", NULL, 1U, 1U, 1U, 1U},
-    {"Bluetooth", NULL, 0U, 2U, 2U, 1U},
-    {"Hardware", "Test", 0U, 3U, 1U, 1U},
-    {"Touch", "Test", 1U, 3U, 1U, 1U},
+/* Each tile uses the same rectangle for drawing and touch input. */
+static const home_entry_t entries[] = {
+    {
+        .line1 = "Music",
+        .line2 = "Player",
+        .rect = {.x = 8U, .y = 40U, .width = 108U, .height = 124U},
+        .open = ui_open_music,
+    },
+    {
+        .line1 = "SD Info",
+        .rect = {.x = 124U, .y = 40U, .width = 108U, .height = 58U},
+        .open = ui_open_sd_info,
+    },
+    {
+        .line1 = "STM32 Info",
+        .rect = {.x = 124U, .y = 106U, .width = 108U, .height = 58U},
+        .open = ui_open_stm32_info,
+    },
+    {
+        .line1 = "Bluetooth",
+        .rect = {.x = 8U, .y = 172U, .width = 224U, .height = 58U},
+        .open = ui_open_bluetooth_test,
+    },
+    {
+        .line1 = "Hardware",
+        .line2 = "Test",
+        .rect = {.x = 8U, .y = 238U, .width = 108U, .height = 58U},
+        .open = ui_open_hardware_test,
+    },
+    {
+        .line1 = "Touch",
+        .line2 = "Test",
+        .rect = {.x = 124U, .y = 238U, .width = 108U, .height = 58U},
+        .open = ui_open_touch_test,
+    },
 };
 
 static bool displayed_reversed;
-
-static ui_rect_t entry_rect(size_t index) {
-  const uint16_t menu_width = ILI9341_WIDTH - 2U * HOME_MARGIN;
-  const uint16_t menu_height = HOME_MENU_BOTTOM - HOME_MENU_TOP;
-  const uint16_t column_width = (menu_width - HOME_GAP) / 2U;
-  const uint16_t row_height =
-      (menu_height - (HOME_MENU_ROWS - 1U) * HOME_GAP) / HOME_MENU_ROWS;
-  const home_entry_t *entry = &entries[index];
-
-  ui_rect_t rect = {
-      .x = (uint16_t)(HOME_MARGIN + entry->column * (column_width + HOME_GAP)),
-      .y = (uint16_t)(HOME_MENU_TOP + entry->row * (row_height + HOME_GAP)),
-      .width = entry->columns == 2U ? menu_width : column_width,
-      .height = (uint16_t)(entry->rows * (row_height + HOME_GAP) - HOME_GAP),
-  };
-  return rect;
-}
 
 static void draw_footer(void) {
   displayed_reversed = xpt2046_orientation_reversed();
@@ -64,24 +69,19 @@ static void draw_footer(void) {
                UI_THEME_MUTED, UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
 }
 
-static void draw_tile(size_t index) {
-  ui_rect_t rect = entry_rect(index);
-  const home_entry_t *entry = &entries[index];
+static void draw_tile(const home_entry_t *entry) {
+  ui_rect_t rect = entry->rect;
+  uint16_t text_height =
+      entry->line2 == NULL ? UI_FONT8X16_HEIGHT : 2U * UI_FONT8X16_HEIGHT;
+  uint16_t text_y = rect.y + (rect.height - text_height) / 2U;
 
   ui_draw_fill(rect.x, rect.y, rect.width, rect.height, UI_THEME_PANEL);
   ui_draw_border(rect.x, rect.y, rect.width, rect.height, 2U, UI_THEME_BORDER);
-
-  uint16_t text_y;
-  if (entry->line2 == NULL) {
-    text_y = (uint16_t)(rect.y + (rect.height - 16U) / 2U);
-  } else {
-    text_y = (uint16_t)(rect.y + (rect.height - 32U) / 2U);
-  }
   ui_draw_text(rect.x, text_y, rect.width, entry->line1, UI_THEME_TEXT,
                UI_THEME_PANEL, UI_ALIGN_CENTER);
   if (entry->line2 != NULL) {
-    ui_draw_text(rect.x, (uint16_t)(text_y + 16U), rect.width, entry->line2,
-                 UI_THEME_TEXT, UI_THEME_PANEL, UI_ALIGN_CENTER);
+    ui_draw_text(rect.x, text_y + UI_FONT8X16_HEIGHT, rect.width,
+                 entry->line2, UI_THEME_TEXT, UI_THEME_PANEL, UI_ALIGN_CENTER);
   }
 }
 
@@ -90,57 +90,19 @@ static void home_draw(void) {
   ui_draw_fill(0U, 0U, ILI9341_WIDTH, 32U, UI_THEME_HEADER);
   ui_draw_text(0U, HOME_TITLE_Y, ILI9341_WIDTH, "Cool Music Player",
                UI_THEME_ACCENT, UI_THEME_HEADER, UI_ALIGN_CENTER);
-  for (size_t i = 0U; i < HOME_COUNT; ++i) {
-    draw_tile(i);
+  for (size_t i = 0U; i < APP_ARRAY_COUNT(entries); ++i) {
+    draw_tile(&entries[i]);
   }
   draw_footer();
-}
-
-static int32_t hit_test(int16_t x, int16_t y) {
-  if (x < 0 || y < 0) {
-    return -1;
-  }
-  for (size_t i = 0U; i < HOME_COUNT; ++i) {
-    ui_rect_t rect = entry_rect(i);
-    if ((uint16_t)x >= rect.x && (uint16_t)x < rect.x + rect.width &&
-        (uint16_t)y >= rect.y && (uint16_t)y < rect.y + rect.height) {
-      return (int32_t)i;
-    }
-  }
-  return -1;
-}
-
-static void open_entry(size_t index) {
-  switch (index) {
-  case 0U:
-    ui_open_music();
-    break;
-  case 1U:
-    ui_open_sd_info();
-    break;
-  case 2U:
-    ui_open_stm32_info();
-    break;
-  case 3U:
-    ui_open_bluetooth_test();
-    break;
-  case 4U:
-    ui_open_hardware_test();
-    break;
-  default:
-    ui_open_touch_test();
-    break;
-  }
 }
 
 static void home_handle_input(const ui_input_t *input) {
   if (displayed_reversed != xpt2046_orientation_reversed()) {
     draw_footer();
   }
-  if (input->touch_pressed) {
-    int32_t index = hit_test(input->touch_x, input->touch_y);
-    if (index >= 0) {
-      open_entry((size_t)index);
+  for (size_t i = 0U; i < APP_ARRAY_COUNT(entries); ++i) {
+    if (ui_input_hit(input, entries[i].rect)) {
+      entries[i].open();
       return;
     }
   }

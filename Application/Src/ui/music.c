@@ -92,9 +92,9 @@ static const ui_rect_t player_next_rect = {
     .height = 48U,
 };
 static const ui_rect_t equalizer_bars[3] = {
-    {16U, 100U, 208U, 16U},
-    {16U, 164U, 208U, 16U},
-    {16U, 228U, 208U, 16U},
+    {.x = 16U, .y = 100U, .width = 208U, .height = 16U},
+    {.x = 16U, .y = 164U, .width = 208U, .height = 16U},
+    {.x = 16U, .y = 228U, .width = 208U, .height = 16U},
 };
 static const ui_rect_t equalizer_reset_rect = {
     .x = 70U,
@@ -105,6 +105,7 @@ static const ui_rect_t equalizer_reset_rect = {
 
 static music_view_t music_view;
 static uint32_t page;
+/* Skipping tracks can scan another page before changing the current page. */
 static uint32_t scan_page;
 static bool scan_pending;
 static bool scan_start_failed;
@@ -141,7 +142,6 @@ static void music_eq_draw(void);
 static void music_library_handle_input(const ui_input_t *input);
 static void music_player_handle_input(const ui_input_t *input);
 static void music_equalizer_handle_input(const ui_input_t *input);
-static void music_library_open(void);
 static void music_player_open_screen(void);
 static void music_equalizer_open(void);
 static void music_handle_storage_ready(void);
@@ -158,15 +158,6 @@ static const ui_screen_t equalizer_screen = {
     .draw = music_eq_draw,
     .handle_input = music_equalizer_handle_input,
 };
-
-static void music_button_draw(ui_rect_t rect, const char *text) {
-  ui_draw_fill(rect.x, rect.y, rect.width, rect.height, UI_THEME_PANEL);
-  ui_draw_border(rect.x, rect.y, rect.width, rect.height, 2U,
-                 UI_THEME_BORDER);
-  ui_draw_text(rect.x, (uint16_t)(rect.y + (rect.height - 16U) / 2U),
-               rect.width, text, UI_THEME_TEXT, UI_THEME_PANEL,
-               UI_ALIGN_CENTER);
-}
 
 static void music_bar_draw(ui_rect_t rect, int32_t value, int32_t minimum,
                            int32_t maximum) {
@@ -312,7 +303,7 @@ static void music_player_speed_draw(void) {
     text = "1.0X";
     break;
   }
-  music_button_draw(player_speed_rect, text);
+  ui_draw_button(player_speed_rect, text);
 }
 
 static void music_player_filter_draw(void) {
@@ -328,7 +319,7 @@ static void music_player_filter_draw(void) {
     label = "FILTER";
     break;
   }
-  music_button_draw(player_filter_rect, label);
+  ui_draw_button(player_filter_rect, label);
 }
 
 static void music_volume_draw(void) {
@@ -402,7 +393,7 @@ static void music_eq_draw(void) {
   for (size_t band = 0U; band < 3U; ++band) {
     music_eq_band_draw(band);
   }
-  music_button_draw(equalizer_reset_rect, "RESET FLAT");
+  ui_draw_button(equalizer_reset_rect, "RESET FLAT");
 }
 
 static bool music_library_result_valid(void) {
@@ -449,8 +440,8 @@ static void music_library_draw(void) {
     }
   }
 
-  music_button_draw(library_previous_rect, "PREV");
-  music_button_draw(library_next_rect, "NEXT");
+  ui_draw_button(library_previous_rect, "PREV");
+  ui_draw_button(library_next_rect, "NEXT");
   char page_text[16];
   snprintf(page_text, sizeof(page_text), "PAGE %lu",
            (unsigned long)(page + 1UL));
@@ -459,10 +450,8 @@ static void music_library_draw(void) {
 }
 
 static void music_player_draw(void) {
-  const ui_rect_t back = {UI_PAGE_BACK_X, UI_PAGE_BACK_Y,
-                          UI_PAGE_BACK_WIDTH, UI_PAGE_BACK_HEIGHT};
   ui_draw_fill(0U, 0U, ILI9341_WIDTH, ILI9341_HEIGHT, UI_THEME_BACKGROUND);
-  music_button_draw(back, "BACK");
+  ui_page_draw_back();
   ui_draw_fill(157U, 21U, 4U, 6U, UI_THEME_TEXT);
   ui_draw_fill(161U, 19U, 3U, 10U, UI_THEME_TEXT);
   ui_draw_fill(164U, 17U, 3U, 14U, UI_THEME_TEXT);
@@ -478,16 +467,9 @@ static void music_player_draw(void) {
   music_player_progress_draw();
   music_player_speed_draw();
   music_player_filter_draw();
-  music_button_draw(player_eq_rect, "EQ");
+  ui_draw_button(player_eq_rect, "EQ");
   music_volume_draw();
   last_player_tick = osKernelGetTickCount();
-}
-
-static void music_request_page(uint32_t requested_page) {
-  page = requested_page;
-  scan_page = page;
-  scan_pending = true;
-  music_view = MUSIC_VIEW_LIBRARY;
 }
 
 static void music_play_selection(const char *filename, size_t index) {
@@ -522,15 +504,16 @@ static void music_player_open(const char *filename, size_t index) {
   music_player_open_screen();
 }
 
-static void music_library_open(void) {
+static void music_library_open(uint32_t requested_page) {
   music_view = MUSIC_VIEW_LIBRARY;
+  page = requested_page;
   navigation_pending = false;
   navigation_count = 0U;
   scan_pending = true;
   scan_start_failed = false;
-  scan_page = page;
+  scan_page = requested_page;
   ui_set_screen(&library_screen);
-  if (!storage_request(page)) {
+  if (!storage_request(requested_page)) {
     scan_pending = false;
     scan_start_failed = true;
     music_library_draw();
@@ -565,15 +548,13 @@ static void music_library_handle_input(const ui_input_t *input) {
     return;
   }
   if (ui_input_hit(input, library_previous_rect) && page > 0U) {
-    music_request_page(page - 1U);
-    music_library_open();
+    music_library_open(page - 1U);
     return;
   }
   if (ui_input_hit(input, library_next_rect) && !scan_pending &&
-      !scan_start_failed &&
-      storage_result()->has_next && page < UINT32_MAX - 1U) {
-    music_request_page(page + 1U);
-    music_library_open();
+      !scan_start_failed && storage_result()->has_next &&
+      page < UINT32_MAX - 1U) {
+    music_library_open(page + 1U);
     return;
   }
   if (input->touch_pressed && music_library_result_valid()) {
@@ -714,7 +695,7 @@ static void music_player_handle_input(const ui_input_t *input) {
     music_handle_storage_ready();
   }
   if (ui_page_back_pressed(input)) {
-    music_library_open();
+    music_library_open(page);
     return;
   }
   if (ui_input_hit(input, player_play_rect)) {
@@ -888,7 +869,7 @@ static void music_handle_storage_ready(void) {
   }
   if (music_view == MUSIC_VIEW_LIBRARY) {
     if (page != scan_page) {
-      music_library_open();
+      music_library_open(page);
     } else {
       music_library_draw();
     }
@@ -896,7 +877,6 @@ static void music_handle_storage_ready(void) {
 }
 
 void ui_open_music(void) {
-  page = 0U;
   selected_filename[0] = '\0';
   selected_count = 0U;
   selected_index = 0U;
@@ -906,5 +886,5 @@ void ui_open_music(void) {
   navigation_pending = false;
   command_busy = false;
   displayed_volume = -1;
-  music_library_open();
+  music_library_open(0U);
 }

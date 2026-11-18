@@ -88,14 +88,6 @@ static void hw_touch_status_draw(void) {
                UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
 }
 
-static void hw_button_draw(ui_rect_t rect, const char *text) {
-  ui_draw_fill(rect.x, rect.y, rect.width, rect.height, UI_THEME_PANEL);
-  ui_draw_border(rect.x, rect.y, rect.width, rect.height, 2U,
-                 UI_THEME_BORDER);
-  ui_draw_text(rect.x, (uint16_t)(rect.y + 14U), rect.width, text,
-               UI_THEME_TEXT, UI_THEME_PANEL, UI_ALIGN_CENTER);
-}
-
 static void hardware_test_draw(void) {
   ui_page_draw("Hardware Test");
   hw_color_bars_draw();
@@ -107,8 +99,8 @@ static void hardware_test_draw(void) {
                UI_THEME_BACKGROUND, UI_ALIGN_LEFT);
   hw_encoder_draw();
   hw_touch_status_draw();
-  hw_button_draw(hw_left_rect, "LEFT");
-  hw_button_draw(hw_right_rect, "RIGHT");
+  ui_draw_button(hw_left_rect, "LEFT");
+  ui_draw_button(hw_right_rect, "RIGHT");
   gpio_rotatary_enc_snapshot();
 }
 

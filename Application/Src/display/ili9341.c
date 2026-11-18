@@ -7,27 +7,22 @@
 #include <stdbool.h>
 #include <stdatomic.h>
 
-/* This graphic LCD receives commands and pixel data over SPI. Unlike the
- * parallel character LCD in the lecture, SPI supplies the clock and serial
- * data; DCX chooses command or data and CS selects this device. The basic
- * drawing sequence is still: initialize, select an area, then write pixels. */
+#define ILI9341_SPI_TIMEOUT_MS 100U
 #define ILI9341_DMA_TIMEOUT_MS 1000U
 #define ILI9341_FILL_PIXELS (ILI9341_WIDTH * 8U)
 
-/* ILI9341 datasheet sections 8.2-8.4 describe these command bytes. The
- * command is sent with DCX low; any following parameters use DCX high.
- * These are controller commands, not the character-LCD codes in the lecture. */
-#define CMD_SOFT_RESET 0x01U        /* Reset controller state in software. */
-#define CMD_ENTER_SLEEP 0x10U       /* Enter sleep mode. */
-#define CMD_EXIT_SLEEP 0x11U        /* Leave sleep mode. */
-#define CMD_ENTER_NORMAL 0x13U      /* Select normal display mode. */
-#define CMD_DISPLAY_ON 0x29U        /* Turn the display output on. */
-#define CMD_COLUMN_ADDRESS 0x2AU    /* Set first and last column. */
-#define CMD_PAGE_ADDRESS 0x2BU      /* Set first and last page (row). */
-#define CMD_MEMORY_WRITE 0x2CU      /* Write pixels into the selected window. */
-#define CMD_MADCTL 0x36U            /* Memory access and color order. */
-#define CMD_PIXEL_FORMAT 0x3AU      /* Select bits per pixel. */
-#define CMD_INTERFACE_CONTROL 0xF6U /* Configure controller interfaces. */
+/* ILI9341 command bytes from datasheet sections 8.2 to 8.4. */
+#define CMD_SOFT_RESET 0x01U
+#define CMD_ENTER_SLEEP 0x10U
+#define CMD_EXIT_SLEEP 0x11U
+#define CMD_ENTER_NORMAL 0x13U
+#define CMD_DISPLAY_ON 0x29U
+#define CMD_COLUMN_ADDRESS 0x2AU
+#define CMD_PAGE_ADDRESS 0x2BU
+#define CMD_MEMORY_WRITE 0x2CU
+#define CMD_MADCTL 0x36U
+#define CMD_PIXEL_FORMAT 0x3AU
+#define CMD_INTERFACE_CONTROL 0xF6U
 
 extern SPI_HandleTypeDef hspi1;
 
@@ -47,9 +42,15 @@ static void put_be16(uint8_t *destination, uint16_t value) {
   destination[1] = (uint8_t)value;
 }
 
-/* The UI task sleeps while DMA sends pixels. The interrupt callbacks below
- * publish the result and wake it; a timeout aborts the SPI transfer. */
-static HAL_StatusTypeDef wait_dma(void) {
+static HAL_StatusTypeDef transmit_dma(const uint8_t *data, uint16_t size) {
+  /* Clear any stale completion before the new transfer can interrupt us. */
+  (void)osSemaphoreAcquire(dma_done, 0U);
+  dma_status = HAL_BUSY;
+  HAL_StatusTypeDef status = HAL_SPI_Transmit_DMA(&hspi1, data, size);
+  if (status != HAL_OK) {
+    return status;
+  }
+  /* The completion or error interrupt wakes the task. Abort on timeout. */
   if (osSemaphoreAcquire(dma_done, APP_MS_TO_TICKS(ILI9341_DMA_TIMEOUT_MS)) !=
       osOK) {
     (void)HAL_SPI_Abort(&hspi1);
@@ -58,38 +59,20 @@ static HAL_StatusTypeDef wait_dma(void) {
   return dma_status;
 }
 
-static HAL_StatusTypeDef transmit_dma(const uint8_t *data, uint16_t size) {
-  /* Discard a completion token left from an earlier transfer before starting.
-   */
-  (void)osSemaphoreAcquire(dma_done, 0U);
-  dma_status = HAL_BUSY;
-  HAL_StatusTypeDef status = HAL_SPI_Transmit_DMA(&hspi1, data, size);
-  if (status != HAL_OK) {
-    return status;
-  }
-  return wait_dma();
-}
-
-/* DCX has the same command-versus-data role as RS in the lecture, although
- * the ILI9341 uses a serial bus rather than D0-D7 and an enable pulse. Keep
- * CS low across the command and its parameters, then release the display. */
+/* DCX is low for the command byte and high for its parameters.
+ * Keep CS low for both parts of the transaction. */
 static HAL_StatusTypeDef write_command(uint8_t command, const uint8_t *data,
                                        uint16_t size) {
-  HAL_StatusTypeDef status;
-
   HAL_GPIO_WritePin(LCD_DCX_GPIO_Port, LCD_DCX_Pin, GPIO_PIN_RESET);
   HAL_GPIO_WritePin(LCD_CS_GPIO_Port, LCD_CS_Pin, GPIO_PIN_RESET);
-  status = HAL_SPI_Transmit(&hspi1, &command, 1U, 100U);
+  HAL_StatusTypeDef status =
+      HAL_SPI_Transmit(&hspi1, &command, 1U, ILI9341_SPI_TIMEOUT_MS);
   if (status == HAL_OK && size > 0U) {
     HAL_GPIO_WritePin(LCD_DCX_GPIO_Port, LCD_DCX_Pin, GPIO_PIN_SET);
-    status = HAL_SPI_Transmit(&hspi1, data, size, 100U);
+    status = HAL_SPI_Transmit(&hspi1, data, size, ILI9341_SPI_TIMEOUT_MS);
   }
   HAL_GPIO_WritePin(LCD_CS_GPIO_Port, LCD_CS_Pin, GPIO_PIN_SET);
   return status;
-}
-
-static HAL_StatusTypeDef write_command_byte(uint8_t command, uint8_t value) {
-  return write_command(command, &value, 1U);
 }
 
 /* Column and page commands define the destination rectangle in display RAM.
@@ -97,12 +80,12 @@ static HAL_StatusTypeDef write_command_byte(uint8_t command, uint8_t value) {
  * Each coordinate is sent high byte first. */
 static HAL_StatusTypeDef set_window(uint16_t x, uint16_t y, uint16_t width,
                                     uint16_t height) {
-  uint16_t x_end = (uint16_t)(x + width - 1U);
-  uint16_t y_end = (uint16_t)(y + height - 1U);
-  uint8_t columns[] = {(uint8_t)(x >> 8), (uint8_t)x, (uint8_t)(x_end >> 8),
-                       (uint8_t)x_end};
-  uint8_t pages[] = {(uint8_t)(y >> 8), (uint8_t)y, (uint8_t)(y_end >> 8),
-                     (uint8_t)y_end};
+  uint8_t columns[4];
+  uint8_t pages[4];
+  put_be16(columns, x);
+  put_be16(columns + 2, (uint16_t)(x + width - 1U));
+  put_be16(pages, y);
+  put_be16(pages + 2, (uint16_t)(y + height - 1U));
   HAL_StatusTypeDef status =
       write_command(CMD_COLUMN_ADDRESS, columns, sizeof(columns));
   if (status == HAL_OK) {
@@ -130,7 +113,7 @@ static HAL_StatusTypeDef begin_memory_write(uint16_t x, uint16_t y,
   uint8_t command = CMD_MEMORY_WRITE;
   HAL_GPIO_WritePin(LCD_DCX_GPIO_Port, LCD_DCX_Pin, GPIO_PIN_RESET);
   HAL_GPIO_WritePin(LCD_CS_GPIO_Port, LCD_CS_Pin, GPIO_PIN_RESET);
-  status = HAL_SPI_Transmit(&hspi1, &command, 1U, 100U);
+  status = HAL_SPI_Transmit(&hspi1, &command, 1U, ILI9341_SPI_TIMEOUT_MS);
   HAL_GPIO_WritePin(LCD_DCX_GPIO_Port, LCD_DCX_Pin, GPIO_PIN_SET);
   if (status != HAL_OK) {
     HAL_GPIO_WritePin(LCD_CS_GPIO_Port, LCD_CS_Pin, GPIO_PIN_SET);
@@ -140,7 +123,7 @@ static HAL_StatusTypeDef begin_memory_write(uint16_t x, uint16_t y,
 
 /* Split the pixel byte stream at the HAL transfer-count limit. Each DMA
  * transfer completes before the next starts, while CS remains asserted. */
-static HAL_StatusTypeDef write_data(const uint8_t *pixels, size_t size) {
+static HAL_StatusTypeDef write_pixel_bytes(const uint8_t *pixels, size_t size) {
   while (size > 0U) {
     uint16_t count = size > UINT16_MAX ? UINT16_MAX : (uint16_t)size;
     HAL_StatusTypeDef status = transmit_dma(pixels, count);
@@ -154,13 +137,52 @@ static HAL_StatusTypeDef write_data(const uint8_t *pixels, size_t size) {
 }
 
 HAL_StatusTypeDef ili9341_init(void) {
+  /* Delays precede their command. Extended commands require EXTC high. */
+  static const struct {
+    uint8_t command;
+    uint8_t parameter_count;
+    uint16_t delay_before_ms;
+    uint8_t parameters[15];
+  } steps[] = {
+      /* Command, parameter count, delay in ms, parameters. */
+      {CMD_ENTER_SLEEP, 0U, 0U, {0}},
+      {CMD_SOFT_RESET, 0U, 10U, {0}},
+      {CMD_EXIT_SLEEP, 0U, 200U, {0}},
+      {CMD_ENTER_NORMAL, 0U, 300U, {0}},
+
+      {0xcfU, 3U, 0U, {0x00U, 0xc1U, 0x30U}},               /* Power control B */
+      {0xedU, 4U, 0U, {0x64U, 0x03U, 0x12U, 0x81U}},       /* Power-on sequence */
+      {0xe8U, 3U, 0U, {0x85U, 0x00U, 0x78U}},               /* Driver timing A */
+      {0xcbU, 5U, 0U, {0x39U, 0x2cU, 0x00U, 0x34U, 0x02U}}, /* Power control A */
+      {0xf7U, 1U, 0U, {0x20U}},                             /* Pump ratio */
+      {0xeaU, 2U, 0U, {0x00U, 0x00U}},                      /* Driver timing B */
+      {0xc0U, 1U, 0U, {0x23U}},                             /* Power control 1 */
+      {0xc1U, 1U, 0U, {0x10U}},                             /* Power control 2 */
+      {0xc5U, 2U, 0U, {0x3eU, 0x28U}},                      /* VCOM control 1 */
+      {0xc7U, 1U, 0U, {0x86U}},                             /* VCOM control 2 */
+      {0xb1U, 2U, 0U, {0x00U, 0x13U}},                      /* Frame rate */
+      {0xb6U, 2U, 0U, {0x0aU, 0xa2U}},                      /* Display function */
+      {CMD_INTERFACE_CONTROL, 3U, 0U, {0x09U, 0x30U, 0x00U}},
+      {0xf2U, 1U, 0U, {0x00U}}, /* Disable 3G */
+      {0x26U, 1U, 0U, {0x01U}}, /* Select gamma curve 1 */
+      {0xe0U, 15U, 0U,         /* Positive gamma correction */
+       {0x0fU, 0x31U, 0x2bU, 0x0cU, 0x0eU, 0x08U, 0x4eU, 0xf1U,
+        0x37U, 0x07U, 0x10U, 0x03U, 0x0eU, 0x09U, 0x00U}},
+      {0xe1U, 15U, 0U,         /* Negative gamma correction */
+       {0x00U, 0x0eU, 0x14U, 0x03U, 0x11U, 0x07U, 0x31U, 0xc1U,
+        0x48U, 0x08U, 0x0fU, 0x0cU, 0x31U, 0x36U, 0x0fU}},
+
+      {CMD_MADCTL, 1U, 0U, {0x00U}},       /* Portrait, RGB order */
+      {CMD_PIXEL_FORMAT, 1U, 0U, {0x55U}}, /* 16-bit RGB565 */
+      {CMD_DISPLAY_ON, 0U, 50U, {0}},
+  };
+
   dma_done = osSemaphoreNew(1U, 0U, NULL);
   if (dma_done == NULL) {
     return HAL_ERROR;
   }
 
-  /* Reset the controller and allow time for its internal startup. The later
-   * waits are controller execution delays, separate from SPI bus timing. */
+  /* Hold the reset pin low, then let the controller start before using SPI. */
   HAL_GPIO_WritePin(LCD_CS_GPIO_Port, LCD_CS_Pin, GPIO_PIN_SET);
   HAL_GPIO_WritePin(LCD_DCX_GPIO_Port, LCD_DCX_Pin, GPIO_PIN_SET);
   HAL_GPIO_WritePin(LCD_RESET_GPIO_Port, LCD_RESET_Pin, GPIO_PIN_RESET);
@@ -168,111 +190,17 @@ HAL_StatusTypeDef ili9341_init(void) {
   HAL_GPIO_WritePin(LCD_RESET_GPIO_Port, LCD_RESET_Pin, GPIO_PIN_SET);
   osDelay(APP_MS_TO_TICKS(120U));
 
-  /* This sequence enters sleep, resets, wakes, then selects normal mode.
-   * These commands have no parameter bytes; waits separate the operations. */
-  HAL_StatusTypeDef status = write_command(CMD_ENTER_SLEEP, NULL, 0U);
-  if (status == HAL_OK) {
-    osDelay(APP_MS_TO_TICKS(10U));
-    status = write_command(CMD_SOFT_RESET, NULL, 0U);
+  for (size_t i = 0U; i < APP_ARRAY_COUNT(steps); ++i) {
+    if (steps[i].delay_before_ms != 0U) {
+      osDelay(APP_MS_TO_TICKS(steps[i].delay_before_ms));
+    }
+    HAL_StatusTypeDef status = write_command(
+        steps[i].command, steps[i].parameters, steps[i].parameter_count);
+    if (status != HAL_OK) {
+      return status;
+    }
   }
-  if (status == HAL_OK) {
-    osDelay(APP_MS_TO_TICKS(200U));
-    status = write_command(CMD_EXIT_SLEEP, NULL, 0U);
-  }
-  if (status == HAL_OK) {
-    osDelay(APP_MS_TO_TICKS(300U));
-    status = write_command(CMD_ENTER_NORMAL, NULL, 0U);
-  }
-
-  /* Controller setup values for power, timing, display function, and gamma.
-   * The table below pairs each command with its parameter bytes in order. */
-  static const uint8_t power_b[] = {0x00U, 0xc1U, 0x30U};
-  static const uint8_t power_on_sequence[] = {0x64U, 0x03U, 0x12U, 0x81U};
-  static const uint8_t driver_timing_a[] = {0x85U, 0x00U, 0x78U};
-  static const uint8_t power_a[] = {0x39U, 0x2cU, 0x00U, 0x34U, 0x02U};
-  static const uint8_t pump_ratio[] = {0x20U};
-  static const uint8_t driver_timing_b[] = {0x00U, 0x00U};
-  static const uint8_t power_1[] = {0x23U};
-  static const uint8_t power_2[] = {0x10U};
-  static const uint8_t vcom_1[] = {0x3eU, 0x28U};
-  static const uint8_t vcom_2[] = {0x86U};
-  static const uint8_t frame_rate[] = {0x00U, 0x13U};
-  static const uint8_t display_function[] = {0x0aU, 0xa2U};
-  static const uint8_t interface_control[] = {0x09U, 0x30U, 0x00U};
-  static const uint8_t enable_3g[] = {0x00U};
-  static const uint8_t gamma_curve[] = {0x01U};
-  static const uint8_t positive_gamma[] = {0x0fU, 0x31U, 0x2bU, 0x0cU, 0x0eU,
-                                           0x08U, 0x4eU, 0xf1U, 0x37U, 0x07U,
-                                           0x10U, 0x03U, 0x0eU, 0x09U, 0x00U};
-  static const uint8_t negative_gamma[] = {0x00U, 0x0eU, 0x14U, 0x03U, 0x11U,
-                                           0x07U, 0x31U, 0xc1U, 0x48U, 0x08U,
-                                           0x0fU, 0x0cU, 0x31U, 0x36U, 0x0fU};
-
-  struct command_data {
-    uint8_t command;
-    const uint8_t *data;
-    uint8_t size;
-  };
-  /* The payload arrays above are sent in order, unchanged. These settings
-   * configure the panel/controller; they are not pixel colors. The extended
-   * register descriptions in section 8.4 specify that EXTC must be high to
-   * enable those commands. This table does not write an EXTC setting. */
-  static const struct command_data commands[] = {
-      /* Power control B: internal power settings. */
-      {0xcfU, power_b, sizeof(power_b)},
-      /* Power-on sequence control. */
-      {0xedU, power_on_sequence, sizeof(power_on_sequence)},
-      /* Driver timing control A. */
-      {0xe8U, driver_timing_a, sizeof(driver_timing_a)},
-      /* Power control A: internal power settings. */
-      {0xcbU, power_a, sizeof(power_a)},
-      /* Pump ratio control. */
-      {0xf7U, pump_ratio, sizeof(pump_ratio)},
-      /* Driver timing control B. */
-      {0xeaU, driver_timing_b, sizeof(driver_timing_b)},
-      /* Power control 1: VRH voltage setting. */
-      {0xc0U, power_1, sizeof(power_1)},
-      /* Power control 2: step-up factor settings. */
-      {0xc1U, power_2, sizeof(power_2)},
-      /* VCOM control 1: VCOM voltage settings. */
-      {0xc5U, vcom_1, sizeof(vcom_1)},
-      /* VCOM control 2: VCOM offset setting. */
-      {0xc7U, vcom_2, sizeof(vcom_2)},
-      /* Normal-mode frame rate control. */
-      {0xb1U, frame_rate, sizeof(frame_rate)},
-      /* Display function control. */
-      {0xb6U, display_function, sizeof(display_function)},
-      /* Interface control. */
-      {CMD_INTERFACE_CONTROL, interface_control, sizeof(interface_control)},
-      /* Enable 3G: bit 0 is clear in 0x00. */
-      {0xf2U, enable_3g, sizeof(enable_3g)},
-      /* Gamma set: 0x01 selects curve 1. */
-      {0x26U, gamma_curve, sizeof(gamma_curve)},
-      /* Positive gamma correction parameters. */
-      {0xe0U, positive_gamma, sizeof(positive_gamma)},
-      /* Negative gamma correction parameters. */
-      {0xe1U, negative_gamma, sizeof(negative_gamma)},
-  };
-
-  for (size_t i = 0; status == HAL_OK && i < APP_ARRAY_COUNT(commands); ++i) {
-    status =
-        write_command(commands[i].command, commands[i].data, commands[i].size);
-  }
-  /* MADCTL 0x00 clears MY, MX, and MV (address order/exchange), ML and
-   * MH (refresh order), and BGR (RGB color order). Pixel format 0x55 has
-   * DPI=101 and DBI=101: 16 bits per pixel for the RGB and MCU interfaces.
-   * The driver sends RGB565 over the MCU serial interface (DBI). */
-  if (status == HAL_OK) {
-    status = write_command_byte(CMD_MADCTL, 0x00U);
-  }
-  if (status == HAL_OK) {
-    status = write_command_byte(CMD_PIXEL_FORMAT, 0x55U);
-  }
-  if (status == HAL_OK) {
-    osDelay(APP_MS_TO_TICKS(50U));
-    status = write_command(CMD_DISPLAY_ON, NULL, 0U);
-  }
-  return status;
+  return HAL_OK;
 }
 
 HAL_StatusTypeDef ili9341_write_rgb565(uint16_t x, uint16_t y, uint16_t width,
@@ -285,7 +213,7 @@ HAL_StatusTypeDef ili9341_write_rgb565(uint16_t x, uint16_t y, uint16_t width,
 
   HAL_StatusTypeDef status = begin_memory_write(x, y, width, height);
   if (status == HAL_OK) {
-    status = write_data(pixels, size);
+    status = write_pixel_bytes(pixels, size);
   }
   HAL_GPIO_WritePin(LCD_CS_GPIO_Port, LCD_CS_Pin, GPIO_PIN_SET);
   return status;

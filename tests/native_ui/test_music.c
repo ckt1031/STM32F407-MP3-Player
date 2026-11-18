@@ -74,6 +74,11 @@ void ui_set_screen(const ui_screen_t *screen) {
   screen->draw();
 }
 
+void ui_draw_button(ui_rect_t rect, const char *label) {
+  (void)label;
+  ui_draw_fill(rect.x, rect.y, rect.width, rect.height, UI_THEME_PANEL);
+}
+
 bool ui_input_hit(const ui_input_t *input, ui_rect_t rect) {
   (void)input;
   (void)rect;
@@ -86,6 +91,8 @@ bool ui_page_back_pressed(const ui_input_t *input) {
 }
 
 void ui_page_draw(const char *title) { (void)title; }
+
+void ui_page_draw_back(void) { ++draw_calls; }
 
 const ui_screen_t home_screen = {0};
 
@@ -293,7 +300,7 @@ int main(void) {
   selected_has_next = true;
   music_navigate(true);
   assert(requested[requests - 1] == UINT32_MAX);
-  music_library_open();
+  music_library_open(page);
   assert(!navigation_pending && scan_pending);
   assert(requested[requests - 1] == 0U);
   assert(active_test_screen == &library_screen);
@@ -341,13 +348,13 @@ int main(void) {
   assert(strcmp(player_name_text, "1-1") == 0);
 
   set_result(0U, 4U, true);
-  page = 0U;
   reject_scan = true;
-  music_library_open();
+  music_library_open(0U);
   assert(saw_scan_error && scan_start_failed && !music_library_result_valid());
   reject_scan = false;
-  music_library_open();
+  music_library_open(1U);
   assert(scan_pending && !scan_start_failed);
+  assert(page == 1U && scan_page == 1U && requested[requests - 1] == 1U);
 
   puts("Native music navigation tests passed");
   return 0;

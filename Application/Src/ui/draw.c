@@ -4,6 +4,7 @@
 #include "main.h"
 #include "ui/font8x16.h"
 #include "ui/gfx.h"
+#include "ui/theme.h"
 #include <stddef.h>
 #include <string.h>
 
@@ -82,4 +83,12 @@ void ui_draw_text(uint16_t x, uint16_t y, uint16_t width, const char *text,
         (uint16_t)(x + offset), y, chunk_width, UI_FONT8X16_HEIGHT,
         text_pixels, (size_t)chunk_width * UI_FONT8X16_HEIGHT * 2U));
   }
+}
+
+void ui_draw_button(ui_rect_t rect, const char *label) {
+  uint16_t label_y = rect.y + (rect.height - UI_FONT8X16_HEIGHT) / 2U;
+  ui_draw_fill(rect.x, rect.y, rect.width, rect.height, UI_THEME_PANEL);
+  ui_draw_border(rect.x, rect.y, rect.width, rect.height, 2U, UI_THEME_BORDER);
+  ui_draw_text(rect.x, label_y, rect.width, label, UI_THEME_TEXT,
+               UI_THEME_PANEL, UI_ALIGN_CENTER);
 }

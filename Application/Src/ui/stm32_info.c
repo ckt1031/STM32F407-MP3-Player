@@ -79,13 +79,7 @@ static void stm32_info_draw(void) {
                  UI_THEME_MUTED, UI_THEME_BACKGROUND, UI_ALIGN_LEFT);
     info_value_draw(i);
   }
-  ui_draw_fill(reboot_rect.x, reboot_rect.y, reboot_rect.width,
-               reboot_rect.height, UI_THEME_PANEL);
-  ui_draw_border(reboot_rect.x, reboot_rect.y, reboot_rect.width,
-                 reboot_rect.height, 2U, UI_THEME_BORDER);
-  ui_draw_text(reboot_rect.x, (uint16_t)(reboot_rect.y + 10U),
-               reboot_rect.width, "REBOOT STM32", UI_THEME_TEXT,
-               UI_THEME_PANEL, UI_ALIGN_CENTER);
+  ui_draw_button(reboot_rect, "REBOOT STM32");
   info_refresh();
 }
 
