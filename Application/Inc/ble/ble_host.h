@@ -29,11 +29,6 @@ typedef struct {
 typedef struct {
   ble_host_hci_state_t hci_state;
   bool advertising;
-  bool secure;
-  bool pairing_pending;
-  uint16_t pairing_handle;
-  uint32_t pairing_code;
-  uint32_t pairing_id;
   uint8_t connection_count;
   ble_host_connection_t connections[BLE_HOST_MAX_CONNECTIONS];
   uint8_t local_address[BLE_HOST_ADDRESS_SIZE];
@@ -45,15 +40,11 @@ typedef enum {
   BLE_HOST_COMMAND_DISCONNECT,
   BLE_HOST_COMMAND_ADVERTISE,
   BLE_HOST_COMMAND_TEST_NOTIFY,
-  BLE_HOST_COMMAND_SET_SECURITY,
-  BLE_HOST_COMMAND_PAIR_ACCEPT,
-  BLE_HOST_COMMAND_PAIR_REJECT,
 } ble_host_command_type_t;
 
 typedef struct {
   ble_host_command_type_t type;
   uint16_t connection_handle;
-  uint32_t value;
 } ble_host_command_t;
 
 /* Creates the debug snapshot lock and command queue. Called before the tasks

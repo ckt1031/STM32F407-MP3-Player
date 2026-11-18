@@ -19,8 +19,6 @@
 
 #define ENABLE_BLE
 #define ENABLE_LE_PERIPHERAL
-#define ENABLE_LE_SECURE_CONNECTIONS
-#define ENABLE_MICRO_ECC_FOR_LE_SECURE_CONNECTIONS
 #define ENABLE_LOG_ERROR
 
 /* Largest ACL payload the controller may use for this profile. */

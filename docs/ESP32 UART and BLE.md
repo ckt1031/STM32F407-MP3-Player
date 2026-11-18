@@ -103,23 +103,6 @@ Only the latest value is guaranteed. The separate read avoids the default
 
 For example, the title `Hello` has the value `0148656c6c6f`; `00` clears it.
 
-## Pairing and security
-
-The player starts in the default Just Works mode after every reset. Player
-controls are accessible without pairing in this mode; if a client initiates
-pairing, the player accepts Just Works. To require authenticated encryption,
-open **Bluetooth Test**, disconnect all clients, and tap **SECURITY** to turn
-it on. Reconnect the client and keep this page open. When pairing starts,
-compare the six-digit code on the player and client, then choose **YES** on
-both only if they match. Choose **NO** if they differ. Clients that cannot
-perform LE Secure Connections numeric comparison cannot access player controls
-in secure mode. Device Information remains public.
-
-The setting and pairing keys are not persisted across resets. A client may need
-to forget the player in its Bluetooth settings if it retains an old pairing.
-The browser and operating system handle the client-side pairing prompt; Web
-Bluetooth support for pairing varies by platform.
-
 ## On-device diagnostics
 
 The **Bluetooth Test** page mirrors the BTstack HCI state, static local
@@ -149,7 +132,7 @@ from any connected client affect the same shared STM32 player state.
 - The ESP32-S3 controller uses ESP-IDF's `CONFIG_BT_CTRL_BLE_MAX_ACT`, whose
   default is 6 activity slots. Four links plus legacy advertising fit within
   that limit. Do not lower it below 5.
-- The link is unencrypted by default. Secure mode requires authenticated LE
-  Secure Connections for the Player Control service. Pairing is not persisted.
+- The link is unencrypted by default. Pairing with Just Works is accepted if a
+  client initiates it, but there is no bonding database and no persisted keys.
 - The default ATT MTU of 23 bytes is used; Current Track is read with the ATT
   long-read procedure.
