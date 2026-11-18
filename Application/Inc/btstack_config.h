@@ -29,7 +29,7 @@
 #define MAX_NR_SM_LOOKUP_ENTRIES 1
 #define MAX_NR_WHITELIST_ENTRIES 1
 
-/* Device Information plus the Player Control service. */
+/* Player Control service. */
 #define MAX_ATT_DB_SIZE 512
 
 #endif

@@ -10,13 +10,6 @@
 #define BLE_STATUS_LENGTH 6U
 #define BLE_TRACK_CHANGED_VALUE 1U
 
-/* Device Information service values. */
-static const uint8_t manufacturer_name[] = "ELEC3300";
-static const uint8_t model_number[] = "Music 32";
-static const uint8_t hardware_revision[] = "STM32F407ZGT6 + ESP32-S3";
-static const uint8_t firmware_revision[] = "CubeMX + BTstack";
-static const uint8_t software_revision[] = "v0.0.1";
-
 /* Player Control service and characteristics in canonical order. BTstack
  * reverses 128-bit UUIDs into the little-endian ATT wire order. */
 static const uint8_t player_service_uuid[] = {
@@ -131,23 +124,6 @@ void ble_profile_init(void) {
   ble_profile_connection_clear(&active_connection);
 
   att_db_util_init();
-
-  att_db_util_add_service_uuid16(0x180A);
-  att_db_util_add_characteristic_uuid16(
-      0x2A29, ATT_PROPERTY_READ, ATT_SECURITY_NONE, ATT_SECURITY_NONE,
-      (uint8_t *)manufacturer_name, sizeof(manufacturer_name) - 1U);
-  att_db_util_add_characteristic_uuid16(
-      0x2A24, ATT_PROPERTY_READ, ATT_SECURITY_NONE, ATT_SECURITY_NONE,
-      (uint8_t *)model_number, sizeof(model_number) - 1U);
-  att_db_util_add_characteristic_uuid16(
-      0x2A27, ATT_PROPERTY_READ, ATT_SECURITY_NONE, ATT_SECURITY_NONE,
-      (uint8_t *)hardware_revision, sizeof(hardware_revision) - 1U);
-  att_db_util_add_characteristic_uuid16(
-      0x2A26, ATT_PROPERTY_READ, ATT_SECURITY_NONE, ATT_SECURITY_NONE,
-      (uint8_t *)firmware_revision, sizeof(firmware_revision) - 1U);
-  att_db_util_add_characteristic_uuid16(
-      0x2A28, ATT_PROPERTY_READ, ATT_SECURITY_NONE, ATT_SECURITY_NONE,
-      (uint8_t *)software_revision, sizeof(software_revision) - 1U);
 
   att_db_util_add_service_uuid128(player_service_uuid);
   command_handle = att_db_util_add_characteristic_uuid128(

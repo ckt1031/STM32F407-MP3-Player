@@ -26,19 +26,6 @@ resynchronizes.
 Flash the controller with the procedure in the [top-level
 README](../README.md#esp32-s3-hci-uart-controller).
 
-## Device Information service
-
-Service UUID: `180A`. Values are fixed, read-only UTF-8 strings served by
-BTstack.
-
-| Characteristic | UUID | Value |
-| --- | --- | --- |
-| Manufacturer Name | `2A29` | `ELEC3300` |
-| Model Number | `2A24` | `Music 32` |
-| Hardware Revision | `2A27` | `STM32F407ZGT6 + ESP32-S3` |
-| Firmware Revision | `2A26` | `CubeMX + BTstack` |
-| Software Revision | `2A28` | `v0.0.1` |
-
 ## Player Control service
 
 Service UUID: `4bbaba4d-45cf-4cfc-bbd0-c41d84b0216f`.

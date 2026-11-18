@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 
-/* Builds the Device Information and Player Control services. */
+/* Builds the Player Control service. */
 void ble_profile_init(void);
 void ble_profile_connected(uint16_t connection);
 void ble_profile_disconnected(uint16_t connection);
