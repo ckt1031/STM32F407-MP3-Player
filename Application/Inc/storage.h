@@ -22,7 +22,6 @@ typedef struct {
 
 typedef struct {
   uint32_t total_kb;
-  uint32_t free_kb;
   bool failed;
   const char *filesystem_name; /* Static label owned by storage. */
 } storage_card_info_t;

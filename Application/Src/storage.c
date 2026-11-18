@@ -22,7 +22,10 @@ typedef enum {
 extern SD_HandleTypeDef hsd;
 
 static storage_result_t result;
-static storage_card_info_t card_info_result = {0, 0, true, "Unknown"};
+static storage_card_info_t card_info_result = {
+    .failed = true,
+    .filesystem_name = "Unknown",
+};
 static storage_state_t storage_state = STORAGE_STATE_UNPROBED;
 static bool card_info_loaded;
 static osMutexId_t filesystem_mutex;
@@ -162,26 +165,26 @@ static void storage_read_card_info(void) {
     return;
   }
 
-  storage_card_info_t info = {0, 0, true, "Unknown"};
+  storage_card_info_t info = {0, true, "Unknown"};
 
-  FATFS *fs;
-  DWORD fre_clust;
-  FRESULT res = f_getfree(SDPath, &fre_clust, &fs);
+  DIR dir;
+  FRESULT res = f_opendir(&dir, SDPath);
+  if (res == FR_OK) {
+    res = f_closedir(&dir);
+  }
 
   if (res != FR_OK) {
-    printf("Failed to get SD card free space: %d\r\n", (int)res);
+    printf("Failed to read SD card information: %d\r\n", (int)res);
     storage_check_result(res);
     card_info_result = info;
     storage_state = STORAGE_STATE_UNAVAILABLE;
     return;
   }
 
-  /* Calculate total sectors and free sectors */
-  /* Total and free space in KB (assuming 512-byte sectors) */
-  info.total_kb = ((fs->n_fatent - 2) * fs->csize) / 2;
-  info.free_kb = (fre_clust * fs->csize) / 2;
+  /* Total space in KB (assuming 512-byte sectors). */
+  info.total_kb = ((SDFatFS.n_fatent - 2) * SDFatFS.csize) / 2;
   info.failed = false;
-  info.filesystem_name = storage_filesystem_name(fs->fs_type);
+  info.filesystem_name = storage_filesystem_name(SDFatFS.fs_type);
 
   card_info_result = info;
   card_info_loaded = true;

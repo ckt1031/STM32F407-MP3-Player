@@ -47,7 +47,6 @@ FRESULT f_mount(FATFS *fs, const char *path, BYTE option);
 FRESULT f_open(FIL *file, const char *path, BYTE mode);
 FRESULT f_read(FIL *file, void *buffer, UINT size, UINT *read_size);
 FRESULT f_close(FIL *file);
-FRESULT f_getfree(const char *path, DWORD *clusters, FATFS **fs);
 FRESULT f_opendir(DIR *directory, const char *path);
 FRESULT f_readdir(DIR *directory, FILINFO *entry);
 FRESULT f_closedir(DIR *directory);

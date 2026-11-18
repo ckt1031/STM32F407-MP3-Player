@@ -58,12 +58,6 @@ FRESULT f_mount(FATFS *fs, const char *path, BYTE option) {
   (void)option;
   return FR_OK;
 }
-FRESULT f_getfree(const char *path, DWORD *clusters, FATFS **fs) {
-  (void)path;
-  (void)clusters;
-  (void)fs;
-  return FR_NOT_READY;
-}
 FRESULT f_opendir(DIR *directory, const char *path) {
   (void)directory;
   (void)path;

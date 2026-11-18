@@ -20,8 +20,7 @@
 #define SD_INFO_KB_PER_MB 1024U
 #define SD_INFO_KB_PER_GB (SD_INFO_KB_PER_MB * 1024U)
 
-static const char *const sd_info_names[] = {"File system", "Total", "Free",
-                                            "Used"};
+static const char *const sd_info_names[] = {"File system", "Total"};
 static char sd_info_values[APP_ARRAY_COUNT(sd_info_names)][24];
 static const char *sd_info_status;
 
@@ -72,11 +71,7 @@ static void sd_info_show_result(void) {
   sd_info_set_value(0U, info->filesystem_name);
   sd_info_format_size(text, sizeof(text), info->total_kb);
   sd_info_set_value(1U, text);
-  sd_info_format_size(text, sizeof(text), info->free_kb);
-  sd_info_set_value(2U, text);
-  sd_info_format_size(text, sizeof(text), info->total_kb - info->free_kb);
-  sd_info_set_value(3U, text);
-  sd_info_set_status("SD CARD READY");
+  sd_info_set_status("");
 }
 
 static void sd_info_draw(void) {
