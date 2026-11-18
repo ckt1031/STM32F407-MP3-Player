@@ -9,7 +9,7 @@ run = [
 run = [
     # Kelvin's screen
     "cmake --preset Debug -DXPT2046_REVERSED_DEFAULT=ON",
-    "cmake --build --preset Debug -DXPT2046_REVERSED_DEFAULT=ON",
+    "cmake --build --preset Debug",
     "STM32_Programmer_CLI -c port=SWD mode=UR -w build/Debug/ELEC3300-Project.elf -v -rst",
 ]
 

@@ -15,17 +15,16 @@
 #include <stdio.h>
 #include <string.h>
 
-#define INFO_ROW_COUNT 9U
+#define INFO_ROW_COUNT 5U
 #define INFO_ROW_X 8U
 #define INFO_ROW_WIDTH 224U
-#define INFO_NAME_WIDTH 116U
-#define INFO_VALUE_WIDTH 108U
+#define INFO_NAME_WIDTH 96U
+#define INFO_VALUE_WIDTH 128U
 #define INFO_FIRST_Y 64U
 #define INFO_ROW_STEP 20U
 
 static const char *const info_names[INFO_ROW_COUNT] = {
-    "CPU clock", "Device ID", "Revision ID", "STM32 HAL", "FreeRTOS",
-    "FPU",       "Uptime",    "RTOS heap",  "Draw buffer",
+    "CPU clock", "FPU", "Uptime", "RTOS heap", "Built at",
 };
 static const ui_rect_t reboot_rect = {
     .x = 40U,
@@ -53,33 +52,22 @@ static void info_value_update(size_t index, const char *text) {
 
 static void info_refresh(void) {
   char text[24];
-  uint32_t hal_version = HAL_GetHalVersion();
   uint32_t seconds = osKernelGetTickCount() / osKernelGetTickFreq();
   size_t rtos_used = configTOTAL_HEAP_SIZE - xPortGetFreeHeapSize();
 
   snprintf(text, sizeof(text), "%lu MHz",
            (unsigned long)(SystemCoreClock / 1000000U));
   info_value_update(0U, text);
-  snprintf(text, sizeof(text), "0x%03lX", (unsigned long)HAL_GetDEVID());
-  info_value_update(1U, text);
-  snprintf(text, sizeof(text), "0x%04lX", (unsigned long)HAL_GetREVID());
-  info_value_update(2U, text);
-  snprintf(text, sizeof(text), "%lu.%lu.%lu",
-           (unsigned long)((hal_version >> 24) & 0xffU),
-           (unsigned long)((hal_version >> 16) & 0xffU),
-           (unsigned long)((hal_version >> 8) & 0xffU));
-  info_value_update(3U, text);
-  info_value_update(4U, tskKERNEL_VERSION_NUMBER);
-  info_value_update(5U, __FPU_USED ? "Enabled" : "Disabled");
+  info_value_update(1U, __FPU_USED ? "Enabled" : "Disabled");
   snprintf(text, sizeof(text), "%lu:%02lu:%02lu",
            (unsigned long)(seconds / 3600U),
            (unsigned long)((seconds / 60U) % 60U),
            (unsigned long)(seconds % 60U));
-  info_value_update(6U, text);
+  info_value_update(2U, text);
   snprintf(text, sizeof(text), "%lu/%lu KiB", (unsigned long)(rtos_used / 1024U),
            (unsigned long)(configTOTAL_HEAP_SIZE / 1024U));
-  info_value_update(7U, text);
-  info_value_update(8U, "3840 B");
+  info_value_update(3U, text);
+  info_value_update(4U, FIRMWARE_BUILD_DATETIME);
   last_info_tick = osKernelGetTickCount();
 }
 
