@@ -54,8 +54,6 @@ cmake --preset Debug -DXPT2046_REVERSED_DEFAULT=ON
 cmake --build --preset Debug
 ```
 
-The Next-button long press still switches between the two mappings.
-
 Physical music controls work on every screen. Play pauses or resumes the
 selected track, Speed cycles playback speed, Previous/Next change tracks,
 and the encoder adjusts volume. Select a track first to use playback and

@@ -13,7 +13,7 @@
 
 #define UI_TOUCH_PERIOD_MS 20U
 #define UI_INPUT_FLAGS                                                        \
-  (GPIO_BUTTONS_FLAGS | GPIO_BUTTON_NEXT_HOLD | GPIO_ROTATARY_ENC_FLAG |       \
+  (GPIO_BUTTONS_FLAGS | GPIO_ROTATARY_ENC_FLAG |                               \
    STORAGE_READY_FLAG | TOUCH_IRQ_FLAG)
 
 static const ui_screen_t *active_screen;
@@ -51,9 +51,6 @@ _Noreturn void native_ui_run(void) {
       flags = 0U;
     }
 
-    if ((flags & GPIO_BUTTON_NEXT_HOLD) != 0U) {
-      xpt2046_toggle_orientation();
-    }
     if (xpt2046_poll(&sample) != HAL_OK) {
       Error_Handler();
     }
