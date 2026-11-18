@@ -52,7 +52,8 @@ static bool ble_uart_block_fill(void) {
   while (block_offset < block_length) {
     if ((uint32_t)(rx_written - rx_read) >= BLE_UART_RX_SIZE) {
       /* The consumer fell behind the DMA ring; buffered bytes are lost. */
-      rx_read = rx_written;
+      rx_written = 0U;
+      rx_read = 0U;
       rx_overruns++;
       return false;
     }
