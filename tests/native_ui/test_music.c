@@ -19,6 +19,8 @@ static audio_filter_t filter;
 static audio_eq_t equalizer;
 static audio_state_t audio_state;
 static uint8_t volume = 50U;
+static bool speaker_enabled = true;
+static bool displayed_speaker_enabled;
 static const ui_screen_t *active_test_screen;
 static unsigned draw_calls;
 
@@ -54,6 +56,10 @@ void ui_draw_text(uint16_t x, uint16_t y, uint16_t width, const char *text,
   ++draw_calls;
   if (strcmp(text, "UNABLE TO START SD SCAN") == 0) {
     saw_scan_error = true;
+  } else if (strcmp(text, "SPK ON") == 0) {
+    displayed_speaker_enabled = true;
+  } else if (strcmp(text, "SPK OFF") == 0) {
+    displayed_speaker_enabled = false;
   }
   (void)x;
   (void)y;
@@ -145,6 +151,13 @@ uint32_t audio_get_duration_seconds(void) { return 198U; }
 
 void audio_set_volume(uint8_t value) { volume = value; }
 uint8_t audio_get_volume(void) { return volume; }
+
+bool audio_set_speaker_enabled(bool enabled) {
+  speaker_enabled = enabled;
+  return true;
+}
+
+bool audio_get_speaker_enabled(void) { return speaker_enabled; }
 
 void audio_set_speed(audio_speed_t value) { speed = value; }
 audio_speed_t audio_get_speed(void) { return speed; }
@@ -392,6 +405,14 @@ int main(void) {
   music_handle_controls(&play_button);
   music_player_handle_input(&play_button);
   assert(audio_state == AUDIO_PAUSED); /* One press must toggle only once. */
+
+  const ui_input_t speaker_button = {.speaker_toggle = true};
+  assert(speaker_enabled && displayed_speaker_enabled);
+  music_handle_controls(&speaker_button);
+  assert(!speaker_enabled && !displayed_speaker_enabled);
+  assert(speed == AUDIO_SPEED_1_25X && audio_state == AUDIO_PAUSED);
+  music_handle_controls(&speaker_button);
+  assert(speaker_enabled && displayed_speaker_enabled);
 
   puts("Native music navigation tests passed");
   return 0;

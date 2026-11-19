@@ -13,7 +13,7 @@
 
 #define UI_TOUCH_PERIOD_MS 20U
 #define UI_INPUT_FLAGS                                                        \
-  (GPIO_BUTTONS_FLAGS | GPIO_ROTATARY_ENC_FLAG |                               \
+  (GPIO_BUTTONS_FLAGS | GPIO_BUTTON_SPEED_LONG | GPIO_ROTATARY_ENC_FLAG |      \
    STORAGE_READY_FLAG | TOUCH_IRQ_FLAG)
 
 static const ui_screen_t *active_screen;
@@ -62,6 +62,7 @@ _Noreturn void native_ui_run(void) {
         .previous = (flags & GPIO_BUTTON_PREV) != 0U,
         .next = (flags & GPIO_BUTTON_NEXT) != 0U,
         .speed = (flags & GPIO_BUTTON_SPEED) != 0U,
+        .speaker_toggle = (flags & GPIO_BUTTON_SPEED_LONG) != 0U,
         .storage_ready = (flags & STORAGE_READY_FLAG) != 0U,
         .encoder_delta = (flags & GPIO_ROTATARY_ENC_FLAG) != 0U
                              ? gpio_rotatary_enc_read_delta()

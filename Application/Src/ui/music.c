@@ -333,6 +333,12 @@ static void music_volume_draw(void) {
   displayed_volume = value;
 }
 
+static void music_speaker_draw(void) {
+  const char *label = audio_get_speaker_enabled() ? "SPK ON" : "SPK OFF";
+  ui_draw_text(68U, 16U, 80U, label, UI_THEME_TEXT, UI_THEME_BACKGROUND,
+               UI_ALIGN_CENTER);
+}
+
 static void music_player_progress_draw(void) {
   unsigned position = audio_get_position_seconds();
   unsigned duration = audio_get_duration_seconds();
@@ -465,6 +471,7 @@ static void music_player_draw(void) {
   music_player_speed_draw();
   music_player_filter_draw();
   ui_draw_button(player_eq_rect, "EQ");
+  music_speaker_draw();
   music_volume_draw();
   last_player_tick = osKernelGetTickCount();
 }
@@ -641,6 +648,11 @@ void music_handle_controls(const ui_input_t *input) {
   }
   if (input->speed) {
     music_cycle_speed();
+  }
+  if (input->speaker_toggle &&
+      audio_set_speaker_enabled(!audio_get_speaker_enabled()) &&
+      music_view == MUSIC_VIEW_PLAYER) {
+    music_speaker_draw();
   }
   if (input->previous) {
     music_navigate(true);

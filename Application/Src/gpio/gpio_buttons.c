@@ -10,6 +10,7 @@
  * rising-edge interrupt. A press or release must remain stable for 30 ms. */
 #define BUTTON_DEBOUNCE_MS 30U
 #define BUTTON_SAMPLE_MS 5U
+#define SPEED_LONG_PRESS_MS 1000U
 #define BUTTON_COUNT APP_ARRAY_COUNT(button_pins)
 
 static const uint16_t button_pins[] = {GPIO_BUTTON_PLAY, GPIO_BUTTON_SPEED,
@@ -52,6 +53,9 @@ void gpio_buttons_run(void *argument) {
 
   const uint32_t debounce_ticks = APP_MS_TO_TICKS(BUTTON_DEBOUNCE_MS);
   const uint32_t sample_ticks = APP_MS_TO_TICKS(BUTTON_SAMPLE_MS);
+  const uint32_t speed_hold_ticks = APP_MS_TO_TICKS(SPEED_LONG_PRESS_MS);
+  bool speed_pending = false;
+  uint32_t speed_pressed_at = 0U;
   uint32_t now = osKernelGetTickCount();
 
   /* A button held at startup must be released before its first press event. */
@@ -95,7 +99,12 @@ void gpio_buttons_run(void *argument) {
 
       if (down && !buttons[i].pressed) {
         buttons[i].pressed = true;
-        press_flags |= pin;
+        if (pin == GPIO_BUTTON_SPEED) {
+          speed_pressed_at = buttons[i].debounce_started_at;
+          speed_pending = true;
+        } else {
+          press_flags |= pin;
+        }
       } else if (!down) {
         /* On a stable release, rearm the button and clear its sampling bit so
          * the next wait blocks until another falling edge.
@@ -106,6 +115,18 @@ void gpio_buttons_run(void *argument) {
          */
         buttons[i].pressed = false;
         sampling_mask &= ~(uint32_t)pin;
+      }
+
+      if (pin == GPIO_BUTTON_SPEED && speed_pending) {
+        /* A debounced release uses the release edge time, excluding debounce. */
+        uint32_t held_until = down ? now : buttons[i].debounce_started_at;
+        if (held_until - speed_pressed_at >= speed_hold_ticks) {
+          press_flags |= GPIO_BUTTON_SPEED_LONG;
+          speed_pending = false;
+        } else if (!down) {
+          press_flags |= GPIO_BUTTON_SPEED;
+          speed_pending = false;
+        }
       }
     }
 
