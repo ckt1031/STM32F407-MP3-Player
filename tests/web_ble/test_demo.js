@@ -56,14 +56,19 @@ const previous = buttons[2], next = buttons[3];
   elements.speed.value = '0';
   elements.speed.onchange(); await flush();
   assert.deepEqual(writes, [[0x13, 0]], 'speed selector sends selected value');
+  elements.speed.value = '3';
+  elements.speed.onchange(); await flush();
+  assert.deepEqual(writes, [[0x13, 0], [0x13, 3]],
+                   'half speed selector sends appended wire value');
   previous.onclick(); previous.onclick(); next.onclick();
   assert(previous.disabled && next.disabled);
   await flush();
-  assert.deepEqual(writes, [[0x13, 0], [3]], 'rapid clicks issue only one write');
+  assert.deepEqual(writes, [[0x13, 0], [0x13, 3], [3]],
+                   'rapid clicks issue only one write');
   listeners.track(); await flush();
   assert(!previous.disabled && !next.disabled, 'track update unlocks controls');
   next.onclick(); await flush();
-  assert.deepEqual(writes, [[0x13, 0], [3], [4]]);
+  assert.deepEqual(writes, [[0x13, 0], [0x13, 3], [3], [4]]);
   [...timers.values()][0]();
   assert(!next.disabled && elements.message.textContent.includes('No track update'));
   failWrite = true; previous.onclick(); await flush();

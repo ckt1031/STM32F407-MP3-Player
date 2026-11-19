@@ -420,6 +420,16 @@ int main(void) {
   music_handle_controls(&speaker_button);
   assert(speaker_enabled && displayed_speaker_enabled);
 
+  speed = AUDIO_SPEED_1_0X;
+  const audio_speed_t expected_speeds[] = {
+      AUDIO_SPEED_1_25X, AUDIO_SPEED_1_5X,  AUDIO_SPEED_2_0X,
+      AUDIO_SPEED_0_5X,  AUDIO_SPEED_0_75X, AUDIO_SPEED_1_0X};
+  for (size_t i = 0U; i < sizeof(expected_speeds) / sizeof(expected_speeds[0]);
+       ++i) {
+    music_cycle_speed();
+    assert(speed == expected_speeds[i]);
+  }
+
   puts("Native music navigation tests passed");
   return 0;
 }

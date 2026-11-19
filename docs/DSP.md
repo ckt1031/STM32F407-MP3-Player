@@ -27,10 +27,11 @@ samples produce each output sample, not the output sample rate.
 Let the input position in frames be
 
 $$
-p[n] = p[n-1] + \frac{3}{4},\ 1,\ \text{or}\ \frac{5}{4}
+p[n] = p[n-1] + r,\qquad
+r \in \left\{\frac{1}{2}, \frac{3}{4}, 1, \frac{5}{4}, \frac{3}{2}, 2\right\}
 $$
 
-for 0.75x, 1.0x, or 1.25x respectively. For integer input index
+for 0.5x, 0.75x, 1.0x, 1.25x, 1.5x, or 2.0x respectively. For integer input index
 $i=\lfloor p\rfloor$, fractional part $\delta=p-i$, and input channel
 sample $x[i]$,
 

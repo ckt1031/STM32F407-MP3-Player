@@ -19,15 +19,25 @@ static void check_block(const int16_t *input, size_t frames, uint8_t channels,
 
 int main(void) {
   static const int16_t mono[] = {0, 4, 8, 12};
+  static const int16_t half_speed[] = {0, 0, 2, 2, 4, 4, 6, 6,
+                                       8, 8, 10, 10, 12, 12, 12, 12};
   static const int16_t slowed[] = {0, 0, 3, 3, 6, 6,
                                    9, 9, 12, 12, 12, 12};
   static const int16_t sped[] = {0, 0, 5, 5, 10, 10, 12, 12};
+  static const int16_t faster[] = {0, 0, 6, 6, 12, 12};
+  static const int16_t fastest[] = {0, 0, 8, 8};
   static const int16_t stereo[] = {1000, 2000, 3000, 4000};
 
+  check_block(mono, 4U, 1U, AUDIO_SPEED_0_5X, true, half_speed,
+              sizeof(half_speed) / sizeof(half_speed[0]) / 2U);
   check_block(mono, 4U, 1U, AUDIO_SPEED_0_75X, true, slowed,
               sizeof(slowed) / sizeof(slowed[0]) / 2U);
   check_block(mono, 4U, 1U, AUDIO_SPEED_1_25X, true, sped,
               sizeof(sped) / sizeof(sped[0]) / 2U);
+  check_block(mono, 4U, 1U, AUDIO_SPEED_1_5X, true, faster,
+              sizeof(faster) / sizeof(faster[0]) / 2U);
+  check_block(mono, 4U, 1U, AUDIO_SPEED_2_0X, true, fastest,
+              sizeof(fastest) / sizeof(fastest[0]) / 2U);
   check_block(stereo, 2U, 2U, AUDIO_SPEED_1_0X, false, stereo,
               sizeof(stereo) / sizeof(stereo[0]) / 2U);
 

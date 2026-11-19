@@ -8,10 +8,14 @@
 #define AUDIO_EQ_GAIN_MIN_DB (-12)
 #define AUDIO_EQ_GAIN_MAX_DB 12
 
+/* Existing values are part of the BLE protocol; append new rates. */
 typedef enum {
   AUDIO_SPEED_0_75X,
   AUDIO_SPEED_1_0X,
   AUDIO_SPEED_1_25X,
+  AUDIO_SPEED_0_5X,
+  AUDIO_SPEED_1_5X,
+  AUDIO_SPEED_2_0X,
   AUDIO_SPEED_COUNT,
 } audio_speed_t;
 

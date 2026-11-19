@@ -229,10 +229,16 @@ static void decode_reference(const char *path) {
 
 static int32_t speed_step(audio_speed_t speed) {
   switch (speed) {
+  case AUDIO_SPEED_0_5X:
+    return 2;
   case AUDIO_SPEED_0_75X:
     return 3;
   case AUDIO_SPEED_1_25X:
     return 5;
+  case AUDIO_SPEED_1_5X:
+    return 6;
+  case AUDIO_SPEED_2_0X:
+    return 8;
   default:
     return 4;
   }
@@ -341,10 +347,18 @@ int main(void) {
   assert(osMutexRelease(filesystem_mutex) == osOK);
   assert(audio_init());
   assert(audio_get_speed() == AUDIO_SPEED_1_0X);
+  audio_set_speed(AUDIO_SPEED_0_5X);
+  assert(audio_get_speed() == AUDIO_SPEED_0_5X);
   audio_set_speed(AUDIO_SPEED_0_75X);
   assert(audio_get_speed() == AUDIO_SPEED_0_75X);
   audio_set_speed(AUDIO_SPEED_1_25X);
   assert(audio_get_speed() == AUDIO_SPEED_1_25X);
+  audio_set_speed(AUDIO_SPEED_1_5X);
+  assert(audio_get_speed() == AUDIO_SPEED_1_5X);
+  audio_set_speed(AUDIO_SPEED_2_0X);
+  assert(audio_get_speed() == AUDIO_SPEED_2_0X);
+  audio_set_speed(AUDIO_SPEED_COUNT);
+  assert(audio_get_speed() == AUDIO_SPEED_2_0X);
   audio_set_speed(AUDIO_SPEED_1_0X);
   assert(audio_get_filter() == AUDIO_FILTER_BYPASS);
   audio_eq_t equalizer = audio_get_eq();
@@ -430,10 +444,19 @@ int main(void) {
   check_stream("music/44100-short.mp3", 100U);
   check_stream_at("music/mono.mp3", 100U, AUDIO_SPEED_0_75X);
   check_stream_at("music/mono.mp3", 37U, AUDIO_SPEED_1_25X);
+  check_stream_at("music/mono.mp3", 100U, AUDIO_SPEED_0_5X);
+  check_stream_at("music/mono.mp3", 37U, AUDIO_SPEED_1_5X);
+  check_stream_at("music/mono.mp3", 100U, AUDIO_SPEED_2_0X);
   check_stream_at("music/stereo.mp3", 100U, AUDIO_SPEED_0_75X);
   check_stream_at("music/stereo.mp3", 37U, AUDIO_SPEED_1_25X);
+  check_stream_at("music/stereo.mp3", 100U, AUDIO_SPEED_0_5X);
+  check_stream_at("music/stereo.mp3", 37U, AUDIO_SPEED_1_5X);
+  check_stream_at("music/stereo.mp3", 100U, AUDIO_SPEED_2_0X);
   check_stream_at("music/44100-stereo.mp3", 100U, AUDIO_SPEED_0_75X);
   check_stream_at("music/44100-stereo.mp3", 37U, AUDIO_SPEED_1_25X);
+  check_stream_at("music/44100-stereo.mp3", 100U, AUDIO_SPEED_0_5X);
+  check_stream_at("music/44100-stereo.mp3", 37U, AUDIO_SPEED_1_5X);
+  check_stream_at("music/44100-stereo.mp3", 100U, AUDIO_SPEED_2_0X);
 
   assert(audio_start_song("stereo.mp3"));
   assert(audio_get_state() == AUDIO_PLAYING && decoded_channels == 2U);

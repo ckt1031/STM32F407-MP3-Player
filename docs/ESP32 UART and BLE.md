@@ -56,7 +56,7 @@ before using previous or next.
 | `10` | `uint8` volume, 0–100% | Set volume | `1032` (50%) |
 | `11` | `uint8` filter: `00` bypass, `01` low-pass, `02` high-pass | Select filter | `1101` |
 | `12` | Three `int8` EQ gains: bass, mid, treble, each −12 to +12 dB | Set EQ | `12FD0003` (−3/0/+3 dB) |
-| `13` | `uint8` speed: `00` 0.75x, `01` 1.0x, `02` 1.25x | Set playback speed | `1302` (1.25x) |
+| `13` | `uint8` speed: `00` 0.75x, `01` 1.0x, `02` 1.25x, `03` 0.5x, `04` 1.5x, `05` 2.0x | Set playback speed | `1302` (1.25x) |
 
 Signed values use two's-complement encoding. Commands enter an eight-entry UI
 queue that drops incoming commands when full. Remote commands wait for an
@@ -74,7 +74,7 @@ the first track to the last, and next wraps from the last track to the first.
 | 3 | Bass | `int8`, −12 to +12 dB |
 | 4 | Mid | `int8`, −12 to +12 dB |
 | 5 | Treble | `int8`, −12 to +12 dB |
-| 6 | Speed | `00` 0.75x, `01` 1.0x, `02` 1.25x |
+| 6 | Speed | `00` 0.75x, `01` 1.0x, `02` 1.25x, `03` 0.5x, `04` 1.5x, `05` 2.0x |
 
 For example, `013201FD000302` means playing at 1.25x, 50% volume, low-pass,
 and −3/0/+3 dB EQ. Status is the applied state. A BLE write confirms only GATT

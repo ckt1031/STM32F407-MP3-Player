@@ -6,7 +6,7 @@ outputs.
 | Feature | Support |
 | --- | --- |
 | Files | 44.1 or 48 kHz, mono or stereo, Layer III MP3 |
-| Playback speed | 0.75x, 1.0x, 1.25x; speed changes also change pitch |
+| Playback speed | 0.5x, 0.75x, 1.0x, 1.25x, 1.5x, 2.0x; speed changes also change pitch |
 | Tone controls | Bypass, 4 kHz low-pass, 200 Hz high-pass |
 | EQ | Bass, mid, and treble, independently -12 to +12 dB |
 | Output | 16-bit stereo I2S |

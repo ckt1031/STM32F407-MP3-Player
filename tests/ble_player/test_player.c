@@ -67,7 +67,7 @@ int main(void) {
   write_command(0x11, 3, 0, 0, 2);
   write_command(0x12, 13, 0, 0, 4);
   write_command(0x12, 0, 0, 0, 3);
-  write_command(0x13, 3, 0, 0, 2);
+  write_command(0x13, 6, 0, 0, 2);
   write_command(0x13, 0, 0, 0, 1);
 
   ble_player_command_t request;
@@ -83,6 +83,14 @@ int main(void) {
          request.value[0] == 0xF4 && request.value[2] == 12);
   assert(ble_player_take_command(&request) && request.opcode == 0x13 &&
          request.value[0] == 2);
+  write_command(0x13, 3, 0, 0, 2);
+  assert(ble_player_take_command(&request) && request.opcode == 0x13 &&
+         request.value[0] == 3);
+  write_command(0x13, 5, 0, 0, 2);
+  assert(ble_player_take_command(&request) && request.opcode == 0x13 &&
+         request.value[0] == 5);
+  write_command(0x13, 6, 0, 0, 2);
+  assert(!ble_player_take_command(&request));
 
   /* The queue holds eight commands; the ninth is dropped. */
   for (int i = 0; i < 9; ++i)

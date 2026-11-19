@@ -295,11 +295,20 @@ static void music_player_speed_draw(void) {
   }
   const char *text;
   switch (audio_get_speed()) {
+  case AUDIO_SPEED_0_5X:
+    text = "0.5X";
+    break;
   case AUDIO_SPEED_0_75X:
     text = "0.75X";
     break;
   case AUDIO_SPEED_1_25X:
     text = "1.25X";
+    break;
+  case AUDIO_SPEED_1_5X:
+    text = "1.5X";
+    break;
+  case AUDIO_SPEED_2_0X:
+    text = "2.0X";
     break;
   default:
     text = "1.0X";
@@ -564,11 +573,20 @@ static void music_toggle_playback(void) {
 
 static void music_cycle_speed(void) {
   switch (audio_get_speed()) {
+  case AUDIO_SPEED_0_5X:
+    audio_set_speed(AUDIO_SPEED_0_75X);
+    break;
   case AUDIO_SPEED_0_75X:
     audio_set_speed(AUDIO_SPEED_1_0X);
     break;
   case AUDIO_SPEED_1_25X:
-    audio_set_speed(AUDIO_SPEED_0_75X);
+    audio_set_speed(AUDIO_SPEED_1_5X);
+    break;
+  case AUDIO_SPEED_1_5X:
+    audio_set_speed(AUDIO_SPEED_2_0X);
+    break;
+  case AUDIO_SPEED_2_0X:
+    audio_set_speed(AUDIO_SPEED_0_5X);
     break;
   default:
     audio_set_speed(AUDIO_SPEED_1_25X);
