@@ -261,11 +261,10 @@ static void music_triangle_draw(uint16_t x, uint16_t y, bool right,
 }
 
 static void music_skip_draw(ui_rect_t rect, bool next) {
-  uint16_t x = rect.x + (rect.width - 13U) / 2U;
+  uint16_t x = rect.x + (rect.width - 8U) / 2U;
   uint16_t y = rect.y + (rect.height - 16U) / 2U;
   ui_draw_fill(rect.x, rect.y, rect.width, rect.height, UI_THEME_PANEL);
-  music_triangle_draw(x + (next ? 0U : 5U), y, next, UI_THEME_TEXT);
-  ui_draw_fill(x + (next ? 10U : 0U), y, 3U, 16U, UI_THEME_TEXT);
+  music_triangle_draw(x, y, next, UI_THEME_TEXT);
 }
 
 static void music_player_play_draw(void) {
