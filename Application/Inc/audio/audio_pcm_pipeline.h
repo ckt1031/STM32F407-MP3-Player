@@ -7,38 +7,44 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* Streaming PCM conversion for the Audio task. Input frames are minimp3's
- * interleaved mono or stereo samples. Output is interleaved stereo. The state
- * retains one boundary sample so interpolation can cross decoder frames. */
+#define AUDIO_PCM_QUARTERS_PER_FRAME 4
+
 typedef struct {
-  const int16_t *frame;
-  size_t frame_frames;
-  int32_t position_q4;
+  int16_t left;
+  int16_t right;
+} audio_pcm_stereo_frame_t;
+
+/* The Audio task feeds each block of decoded mono or stereo PCM into this
+ * pipeline, which writes interleaved stereo PCM for I2S. */
+typedef struct {
+  const int16_t *input;
+  size_t input_frames;
+  /* Relative to the current block. A negative position interpolates from
+   * the last frame of the previous block to the first of the current one. */
+  int32_t position_quarters;
   uint8_t channels;
-  int16_t last[2];
-  int16_t boundary[2];
-  bool has_boundary;
-  audio_filter_bank_t dsp;
+  audio_pcm_stereo_frame_t last_frame;
+  audio_pcm_stereo_frame_t previous_last_frame;
+  audio_filter_bank_t filter_bank;
 } audio_pcm_pipeline_t;
 
 /* Call while stopped, before preparing the first output half. */
-void audio_pcm_pipeline_reset(audio_pcm_pipeline_t *process);
+void audio_pcm_pipeline_reset(audio_pcm_pipeline_t *pipeline);
 /* Configure the filter/EQ cascade for this track's sample rate. */
-void audio_pcm_pipeline_configure(audio_pcm_pipeline_t *process,
-                                 uint32_t sample_rate, audio_filter_t filter,
-                                 audio_eq_t equalizer);
-/* Call after decoding a frame, once the previous frame has been exhausted.
- * The previous frame's last sample was copied when it started, so its decoder
- * buffer may be overwritten before this call. */
-void audio_pcm_pipeline_begin_frame(audio_pcm_pipeline_t *process,
-                                   const int16_t *samples, size_t frames,
-                                   uint8_t channels);
+void audio_pcm_pipeline_configure(audio_pcm_pipeline_t *pipeline,
+                                  uint32_t sample_rate, audio_filter_t filter,
+                                  audio_eq_t equalizer);
+/* Borrow a nonempty decoded block until write needs more input. The pipeline
+ * saves its last frame here so the decoder can reuse its buffer. */
+void audio_pcm_pipeline_begin_frame(audio_pcm_pipeline_t *pipeline,
+                                    const int16_t *samples, size_t frames,
+                                    uint8_t channels);
 /* Convert up to output_frames stereo frames. Returns early when the current
- * input frame is exhausted and another decoded frame is required. At EOF,
- * end_of_stream holds the last sample for a final interpolation step. */
-size_t audio_pcm_pipeline_write(audio_pcm_pipeline_t *process,
-                               audio_speed_t speed, uint8_t volume,
-                               int16_t *output, size_t output_frames,
-                               bool end_of_stream);
+ * block needs more input. At EOF, end_of_stream lets interpolation hold the
+ * last input frame. */
+size_t audio_pcm_pipeline_write(audio_pcm_pipeline_t *pipeline,
+                                audio_speed_t speed, uint8_t volume,
+                                int16_t *output, size_t output_frames,
+                                bool end_of_stream);
 
 #endif

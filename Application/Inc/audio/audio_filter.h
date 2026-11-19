@@ -23,33 +23,54 @@
  *
  * The z1/z2 history is retained across decoder frames and DMA halves.
  */
+
+/* Cascade order for the stereo filter bank. */
+enum {
+  AUDIO_FILTER_STAGE_TONE,
+  AUDIO_FILTER_STAGE_BASS,
+  AUDIO_FILTER_STAGE_MID,
+  AUDIO_FILTER_STAGE_TREBLE,
+  AUDIO_FILTER_STAGE_COUNT,
+};
+
 typedef struct {
   float b0;
   float b1;
   float b2;
   float a1;
   float a2;
-  float z1[2];
-  float z2[2];
-} audio_filter_bank_biquad_t;
+} audio_biquad_coefficients_t;
 
 typedef struct {
-  audio_filter_bank_biquad_t stage[4];
-  /* Coefficients are computed for 44100 or 48000 Hz. */
+  float z1;
+  float z2;
+} audio_biquad_history_t;
+
+typedef struct {
+  audio_biquad_coefficients_t coefficients;
+  audio_biquad_history_t history[2];
+  bool enabled;
+} audio_filter_bank_biquad_t;
+
+/* The Audio task owns the coefficients and history across PCM blocks.
+ * A zero-initialized bank starts bypassed with flat EQ. */
+typedef struct {
+  audio_filter_bank_biquad_t stages[AUDIO_FILTER_STAGE_COUNT];
   uint32_t sample_rate;
   audio_filter_t filter;
   audio_eq_t equalizer;
-  /* False after reset until coefficients have been computed for a rate. */
   bool configured;
 } audio_filter_bank_t;
 
 /* Clear all filter history and select bypass with flat EQ. */
-void audio_filter_bank_reset(audio_filter_bank_t *dsp);
-/* Configure filter coefficients for a 44.1 or 48 kHz stereo stream. Equal
- * settings leave the existing filter history untouched. */
-void audio_filter_bank_configure(audio_filter_bank_t *dsp, uint32_t sample_rate,
-                         audio_filter_t filter, audio_eq_t equalizer);
-/* Filter interleaved stereo 16-bit PCM in place. */
-void audio_filter_bank_process(audio_filter_bank_t *dsp, int16_t *samples, size_t frames);
+void audio_filter_bank_reset(audio_filter_bank_t *bank);
+/* Configure a 44.1 or 48 kHz stereo stream. Stages that stay enabled keep
+ * their history. Bypass and flat bands clear the corresponding history. */
+void audio_filter_bank_configure(audio_filter_bank_t *bank,
+                                 uint32_t sample_rate, audio_filter_t filter,
+                                 audio_eq_t equalizer);
+/* Filter interleaved stereo 16-bit PCM in place, clipping after each stage. */
+void audio_filter_bank_process(audio_filter_bank_t *bank, int16_t *samples,
+                               size_t frames);
 
 #endif

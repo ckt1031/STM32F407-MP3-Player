@@ -6,7 +6,7 @@ documents the processing order, coefficient equations, and expected responses.
 
 ![Music DSP signal path](images/dsp/pipeline.png)
 
-Q4 interpolation uses quarter-sample input positions for speed control.
+Linear interpolation uses quarter-frame input positions for speed control.
 Saturation limits samples to the signed 16-bit output range.
 
 ## Processing order
@@ -16,15 +16,15 @@ Saturation limits samples to the signed 16-bit output range.
 3. Resample for the selected playback speed.
 4. Apply linear volume.
 5. Apply the bypass/low-pass/high-pass filter.
-6. Apply bass, mid, and treble EQ.
-7. Round and saturate the result to signed 16-bit PCM for I2S.
+6. Apply bass, mid, and treble EQ. Round and saturate to signed 16-bit PCM after
+   each active filter or EQ stage.
 
 Samples remain at the decoded 44.1 or 48 kHz rate. Speed changes how many input
 samples produce each output sample, not the output sample rate.
 
 ## Speed and volume
 
-Let the Q4 input position be
+Let the input position in frames be
 
 $$
 p[n] = p[n-1] + \frac{3}{4},\ 1,\ \text{or}\ \frac{5}{4}
@@ -90,13 +90,13 @@ continues across MP3 frames and DMA halves.
 | Stage | RBJ design | Frequency | Other parameters |
 | --- | --- | ---: | --- |
 | Tone filter | Low-pass or high-pass | 4 kHz or 200 Hz | $Q=1/\sqrt{2}$ |
-| Bass | Low shelf | 150 Hz | $S=1$ |
+| Bass | Low shelf | 150 Hz | Shelf alpha below |
 | Mid | Peaking EQ | 1 kHz | $Q=1$ |
-| Treble | High shelf | 5 kHz | $S=1$ |
+| Treble | High shelf | 5 kHz | Shelf alpha below |
 
-Each EQ gain is an integer from −12 to +12 dB. A zero-gain EQ stage and bypass
-are coefficient identities and are skipped. The DSP always processes stereo,
-so there are at most four stages per channel.
+Each EQ gain is an integer from −12 to +12 dB. Bypass and zero-gain EQ stages
+are skipped and their history is cleared. Active stages retain their history
+when coefficients change. The DSP processes up to four stages per channel.
 
 ## Coefficient equations
 
@@ -142,7 +142,7 @@ $$
 
 ### Low shelf
 
-The shelf slope is $S=1$:
+Both shelf filters use this gain-dependent value of $\alpha$:
 
 $$
 \alpha=\frac{s}{2}\sqrt{2\left(A+\frac{1}{A}\right)}.
@@ -223,5 +223,5 @@ synthetic signal, not a decoded MP3 test fixture.
 
 - Robert Bristow-Johnson, [Audio EQ Cookbook](https://www.w3.org/TR/audio-eq-cookbook/)
 - Julius O. Smith III, [Introduction to Digital Filters with Audio Applications](https://ccrma.stanford.edu/~jos/filters/)
-- Implementation: `Application/Src/audio/audio_filter.c`
-- Tests: `tests/audio/test_dsp.c`
+- Implementation: [filter bank](../Application/Src/audio/audio_filter.c) and [PCM pipeline](../Application/Src/audio/audio_pcm_pipeline.c)
+- Tests: [filter responses](../tests/audio/test_filter.c) and [PCM pipeline](../tests/audio/test_pcm_pipeline.c)

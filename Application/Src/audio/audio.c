@@ -49,6 +49,7 @@ static atomic_uint volume = AUDIO_DEFAULT_VOLUME;
 static atomic_bool speaker_enabled = true;
 static atomic_int speed = AUDIO_SPEED_1_0X;
 static atomic_int filter = AUDIO_FILTER_BYPASS;
+/* Store all three gains together so the Audio task reads one EQ setting. */
 static atomic_uint equalizer = AUDIO_EQ_STORAGE_BIAS |
                                (AUDIO_EQ_STORAGE_BIAS << 8U) |
                                (AUDIO_EQ_STORAGE_BIAS << 16U);
@@ -255,12 +256,16 @@ static int audio_decode_frame(void) {
   }
 }
 
+/* Drain the current PCM block before decoding another. At EOF, finish
+ * interpolation using the last decoded frame, then pad the half with silence. */
 static bool audio_fill_half(int16_t *samples, bool *last) {
   *last = false;
-  const uint8_t gain = (uint8_t)atomic_load(&volume);
+  /* Use one set of playback controls for this entire output half. */
+  const uint8_t playback_volume = audio_get_volume();
   const audio_speed_t playback_speed = audio_get_speed();
   const audio_filter_t playback_filter = audio_get_filter();
   const audio_eq_t playback_equalizer = audio_get_eq();
+  const size_t half_frames = AUDIO_OUTPUT_HALF_SAMPLES / 2U;
   size_t written = 0U;
   for (;;) {
     if (sample_rate != 0U) {
@@ -268,9 +273,9 @@ static bool audio_fill_half(int16_t *samples, bool *last) {
                                   playback_equalizer);
     }
     written += audio_pcm_pipeline_write(
-        &postprocess, playback_speed, gain, samples + written * 2U,
-        AUDIO_OUTPUT_HALF_SAMPLES / 2U - written, false);
-    if (written == AUDIO_OUTPUT_HALF_SAMPLES / 2U) {
+        &postprocess, playback_speed, playback_volume, samples + written * 2U,
+        half_frames - written, false);
+    if (written == half_frames) {
       return true;
     }
     int result = audio_decode_frame();
@@ -279,8 +284,8 @@ static bool audio_fill_half(int16_t *samples, bool *last) {
     }
     if (result == 0) {
       written += audio_pcm_pipeline_write(
-          &postprocess, playback_speed, gain, samples + written * 2U,
-          AUDIO_OUTPUT_HALF_SAMPLES / 2U - written, true);
+          &postprocess, playback_speed, playback_volume, samples + written * 2U,
+          half_frames - written, true);
       memset(samples + written * 2U, 0,
              (AUDIO_OUTPUT_HALF_SAMPLES - written * 2U) * sizeof(*samples));
       *last = true;
@@ -291,7 +296,7 @@ static bool audio_fill_half(int16_t *samples, bool *last) {
   }
 }
 
-/* The pipeline cursor is relative to its current decoded PCM frame.
+/* The pipeline cursor is relative to its current block of decoded PCM.
  * Snapshot the end position for each half before reusing the staging area. */
 static uint32_t audio_prepared_seconds(bool last) {
   if (sample_rate == 0U) {
@@ -300,14 +305,16 @@ static uint32_t audio_prepared_seconds(bool last) {
   if (last) {
     return decoded_source_frames / sample_rate;
   }
-  int64_t position_q4 =
-      (int64_t)(decoded_source_frames - postprocess.frame_frames) * 4 +
-      postprocess.position_q4;
-  if ((uint64_t)position_q4 > decoded_source_frames * 4U) {
+  const uint64_t block_start = decoded_source_frames - postprocess.input_frames;
+  const int64_t position_quarters =
+      (int64_t)block_start * AUDIO_PCM_QUARTERS_PER_FRAME +
+      postprocess.position_quarters;
+  if ((uint64_t)position_quarters >
+      decoded_source_frames * AUDIO_PCM_QUARTERS_PER_FRAME) {
     return decoded_source_frames / sample_rate;
   }
-  return (uint64_t)position_q4 /
-         ((uint64_t)4U * (uint64_t)sample_rate);
+  return (uint64_t)position_quarters /
+         ((uint64_t)sample_rate * AUDIO_PCM_QUARTERS_PER_FRAME);
 }
 
 static bool audio_finish(audio_state_t final_state) {

@@ -306,10 +306,10 @@ static void check_stream(const char *path, uint8_t gain) {
 static void check_prepared_position(void) {
   sample_rate = 48000U;
   decoded_source_frames = 48600U;
-  postprocess.frame_frames = 1152U;
-  postprocess.position_q4 = 552 * 4 - 1;
+  postprocess.input_frames = 1152U;
+  postprocess.position_quarters = 552 * AUDIO_PCM_QUARTERS_PER_FRAME - 1;
   assert(audio_prepared_seconds(false) == 0U);
-  ++postprocess.position_q4;
+  ++postprocess.position_quarters;
   assert(audio_prepared_seconds(false) == 1U);
   assert(audio_prepared_seconds(true) == 1U);
   sample_rate = 0U;

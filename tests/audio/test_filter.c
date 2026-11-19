@@ -46,6 +46,38 @@ static void check_filter(audio_filter_t filter, float passed_hz,
   assert(blocked < 900.0f);
 }
 
+static void check_history_lifecycle(void) {
+  audio_filter_bank_t dsp;
+  audio_filter_bank_reset(&dsp);
+  audio_filter_bank_configure(&dsp, TEST_RATE, AUDIO_FILTER_LOW_PASS,
+                              (audio_eq_t){0});
+
+  int16_t samples[254];
+  for (size_t i = 0U; i < sizeof(samples) / sizeof(samples[0]); ++i) {
+    samples[i] = 1000;
+  }
+  audio_filter_bank_process(&dsp, samples, 127U);
+
+  const audio_biquad_history_t retained =
+      dsp.stages[AUDIO_FILTER_STAGE_TONE].history[0];
+  assert(retained.z1 != 0.0f || retained.z2 != 0.0f);
+  audio_filter_bank_configure(&dsp, TEST_RATE, AUDIO_FILTER_LOW_PASS,
+                              (audio_eq_t){.bass = 12});
+  assert(dsp.stages[AUDIO_FILTER_STAGE_TONE].enabled);
+  assert(dsp.stages[AUDIO_FILTER_STAGE_TONE].history[0].z1 == retained.z1);
+  assert(dsp.stages[AUDIO_FILTER_STAGE_TONE].history[0].z2 == retained.z2);
+
+  audio_filter_bank_configure(&dsp, TEST_RATE, AUDIO_FILTER_BYPASS,
+                              (audio_eq_t){0});
+  for (size_t i = 0U; i < AUDIO_FILTER_STAGE_COUNT; ++i) {
+    assert(!dsp.stages[i].enabled);
+    assert(dsp.stages[i].history[0].z1 == 0.0f);
+    assert(dsp.stages[i].history[0].z2 == 0.0f);
+    assert(dsp.stages[i].history[1].z1 == 0.0f);
+    assert(dsp.stages[i].history[1].z2 == 0.0f);
+  }
+}
+
 int main(void) {
   audio_filter_bank_t dsp;
   audio_filter_bank_reset(&dsp);
@@ -58,6 +90,7 @@ int main(void) {
 
   check_filter(AUDIO_FILTER_LOW_PASS, 500.0f, 10000.0f);
   check_filter(AUDIO_FILTER_HIGH_PASS, 5000.0f, 60.0f);
+  check_history_lifecycle();
 
   const audio_eq_t flat = {0};
   const audio_eq_t bass = {.bass = 12};
@@ -114,5 +147,5 @@ int main(void) {
   }
   audio_filter_bank_process(&dsp, full_scale, 1024U);
   assert(full_scale[2047] == INT16_MIN);
-  puts("Audio DSP: bypass, filters, EQ and clipping checks passed");
+  puts("Audio DSP: bypass, filters, EQ, history and clipping checks passed");
 }
