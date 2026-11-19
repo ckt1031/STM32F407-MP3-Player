@@ -106,7 +106,6 @@ static const ui_rect_t equalizer_reset_rect = {
 static music_view_t music_view;
 static uint32_t page;
 static uint32_t selected_page;
-/* Skipping tracks can scan another page before changing the current page. */
 static uint32_t scan_page;
 static bool scan_pending;
 static bool scan_start_failed;
@@ -608,10 +607,22 @@ static void music_navigate(bool previous) {
     size_t index = previous ? selected_index - 1U : selected_index + 1U;
     music_play_selection(selected_names[index], index);
     music_player_name_draw();
-  } else if (previous ? selected_page > 0U
-                      : selected_has_next && selected_page < UINT32_MAX - 1U) {
-    scan_page = previous ? selected_page - 1U : selected_page + 1U;
-    scan_pending = storage_request(scan_page);
+  } else if (selected_page == 0U && !selected_has_next) {
+    size_t index = previous ? selected_count - 1U : 0U;
+    music_play_selection(selected_names[index], index);
+    music_player_name_draw();
+  } else {
+    if (previous) {
+      scan_pending = selected_page == 0U
+                         ? storage_request_last()
+                         : storage_request(selected_page - 1U);
+    } else if (!selected_has_next) {
+      scan_pending = storage_request(0U);
+    } else if (selected_page < UINT32_MAX - 1U) {
+      scan_pending = storage_request(selected_page + 1U);
+    } else {
+      return;
+    }
     navigation_pending = scan_pending;
     navigation_previous = previous;
     command_busy = !scan_pending;
@@ -751,7 +762,7 @@ static void music_navigation_ready(const storage_result_t *result) {
     music_player_status_draw();
     return;
   }
-  selected_page = scan_page;
+  selected_page = result->page;
   selected_count = result->count;
   selected_has_next = result->has_next;
   memcpy(selected_names, result->names, sizeof(selected_names));

@@ -6,6 +6,7 @@
 #include <string.h>
 
 #define STORAGE_SCAN_FLAG (1U << 0)
+#define STORAGE_LAST_PAGE UINT32_MAX
 #define STORAGE_SECTOR_BYTES 512U
 #define STORAGE_READ_BYTES (4U * STORAGE_SECTOR_BYTES)
 
@@ -138,9 +139,11 @@ bool storage_request(uint32_t page) {
          0U;
 }
 
+bool storage_request_last(void) { return storage_request(STORAGE_LAST_PAGE); }
+
 const storage_result_t *storage_result(void) { return &scan_result; }
 
-static FRESULT storage_scan(uint64_t offset) {
+static FRESULT storage_scan(uint64_t offset, bool last_page) {
   DIR dir;
   FILINFO fno;
 
@@ -165,8 +168,12 @@ static FRESULT storage_scan(uint64_t offset) {
     }
 
     if (scan_result.count == STORAGE_PAGE_SIZE) {
-      scan_result.has_next = true;
-      break;
+      if (!last_page) {
+        scan_result.has_next = true;
+        break;
+      }
+      scan_result.count = 0U;
+      ++scan_result.page;
     }
     strcpy(scan_result.names[scan_result.count], fno.fname);
     ++scan_result.count;
@@ -182,8 +189,9 @@ static FRESULT storage_scan(uint64_t offset) {
 }
 
 static void storage_scan_page(void) {
+  bool last_page = requested_page == STORAGE_LAST_PAGE;
   scan_result.count = 0;
-  scan_result.page = requested_page;
+  scan_result.page = last_page ? 0U : requested_page;
   scan_result.has_next = false;
   scan_result.error = false;
   scan_result.folder_missing = false;
@@ -194,8 +202,8 @@ static void storage_scan_page(void) {
     return;
   }
 
-  uint64_t offset = (uint64_t)requested_page * STORAGE_PAGE_SIZE;
-  FRESULT res = storage_scan(offset);
+  uint64_t offset = (uint64_t)scan_result.page * STORAGE_PAGE_SIZE;
+  FRESULT res = storage_scan(offset, last_page);
   scan_result.folder_missing = res == FR_NO_PATH || res == FR_NO_FILE;
   scan_result.error = res != FR_OK;
   scan_result.restart_required = res == FR_DISK_ERR;

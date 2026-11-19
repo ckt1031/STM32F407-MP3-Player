@@ -174,6 +174,8 @@ bool storage_request(uint32_t page) {
   return !reject_scan;
 }
 
+bool storage_request_last(void) { return storage_request(UINT32_MAX); }
+
 const storage_result_t *storage_result(void) { return &result; }
 
 static void set_result(uint32_t result_page, size_t count, bool has_next) {
@@ -254,6 +256,27 @@ int main(void) {
   music_service();
   assert(remote_next == 2U && pauses == 1U);
 
+  set_result(0U, 4U, true);
+  page = 0U;
+  music_player_open(0U);
+  remote_commands[0].opcode = 3U;
+  remote_count = 1U;
+  remote_next = 0U;
+  music_service();
+  assert(navigation_pending && requested[requests - 1] == UINT32_MAX);
+  set_result(2U, 2U, false);
+  music_handle_storage_ready();
+  assert(!navigation_pending && selected_page == 2U && selected_index == 1U);
+  assert(strcmp(played, "2-1") == 0);
+
+  const ui_input_t next_button = {.next = true};
+  music_handle_controls(&next_button);
+  assert(navigation_pending && requested[requests - 1] == 0U);
+  set_result(0U, 4U, true);
+  music_handle_storage_ready();
+  assert(!navigation_pending && selected_page == 0U && selected_index == 0U);
+  assert(strcmp(played, "0-0") == 0);
+
   page = 0U;
   selected_page = 0U;
   selected_index = 0U;
@@ -263,13 +286,11 @@ int main(void) {
   snprintf(selected_names[1], sizeof(selected_names[1]), "%s", "last");
   int prior_requests = requests;
   music_navigate(true);
+  assert(requests == prior_requests && selected_index == 1U);
+  assert(strcmp(played, "last") == 0);
+  music_navigate(false);
   assert(requests == prior_requests && selected_index == 0U);
-  music_navigate(false);
-  assert(requests == prior_requests && selected_index == 1U);
-  assert(strcmp(played, "last") == 0);
-  music_navigate(false);
-  assert(requests == prior_requests && selected_index == 1U);
-  assert(strcmp(played, "last") == 0);
+  assert(strcmp(played, "first") == 0);
 
   selected_count = 4U;
   selected_index = 3U;

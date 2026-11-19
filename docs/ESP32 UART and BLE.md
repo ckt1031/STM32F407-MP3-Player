@@ -60,8 +60,8 @@ before using previous or next.
 Signed values use two's-complement encoding. Commands enter an eight-entry UI
 queue that drops incoming commands when full. Remote commands wait for an
 in-flight track skip to finish so play and pause apply in order. Extra local
-skip presses are ignored while a library scan is pending. Previous has no
-effect on the first track, and next has no effect on the last track.
+skip presses are ignored while a library scan is pending. Previous wraps from
+the first track to the last, and next wraps from the last track to the first.
 
 ### Status value
 
