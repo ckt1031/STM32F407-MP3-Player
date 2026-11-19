@@ -68,6 +68,28 @@ static void ble_profile_connection_clear(
 
 static void ble_profile_notify_ready(void *context);
 
+static void ble_profile_log_raw(const char *direction, uint16_t handle,
+                                const uint8_t *value, uint16_t length,
+                                bool has_opcode) {
+  printf("BLE %s handle=0x%04X", direction, (unsigned)handle);
+  if (length == 0U) {
+    printf(" data=[]\r\n");
+    return;
+  }
+
+  uint16_t start = 0U;
+  if (has_opcode) {
+    printf(" opcode=0x%02X payload=[", value[0]);
+    start = 1U;
+  } else {
+    printf(" data=[");
+  }
+  for (uint16_t i = start; i < length; ++i) {
+    printf("%s%02X", i == start ? "" : " ", value[i]);
+  }
+  printf("]\r\n");
+}
+
 static uint16_t ble_profile_read(hci_con_handle_t con_handle,
                                  uint16_t att_handle, uint16_t offset,
                                  uint8_t *buffer, uint16_t buffer_size) {
@@ -94,6 +116,7 @@ static int ble_profile_write(hci_con_handle_t con_handle, uint16_t att_handle,
   (void)transaction_mode;
 
   if (att_handle == command_handle && offset == 0U) {
+    ble_profile_log_raw("RX", att_handle, buffer, buffer_size, true);
     ble_player_write(buffer, buffer_size);
     return 0;
   }
@@ -209,10 +232,18 @@ static void ble_profile_notify_ready(void *context) {
   if (connection->status_pending && connection->status_subscribed) {
     result = att_server_notify(connection->connection, status_handle,
                                status_value, BLE_PLAYER_STATUS_LENGTH);
+    if (result == ERROR_CODE_SUCCESS) {
+      ble_profile_log_raw("TX", status_handle, status_value,
+                          BLE_PLAYER_STATUS_LENGTH, false);
+    }
     connection->status_pending = false;
   } else if (connection->track_pending && connection->track_subscribed) {
     result = att_server_notify(connection->connection, track_changed_handle,
                                &track_changed_value, 1U);
+    if (result == ERROR_CODE_SUCCESS) {
+      ble_profile_log_raw("TX", track_changed_handle, &track_changed_value,
+                          1U, false);
+    }
     connection->track_pending = false;
   }
   if (result != ERROR_CODE_SUCCESS) {
