@@ -595,6 +595,10 @@ static void music_navigate(bool previous) {
     size_t index = previous ? selected_index - 1U : selected_index + 1U;
     music_play_selection(selected_names[index], index);
     music_player_name_draw();
+  } else if (selected_page == 0U && !selected_has_next) {
+    size_t index = previous ? selected_count - 1U : 0U;
+    music_play_selection(selected_names[index], index);
+    music_player_name_draw();
   } else {
     if (previous) {
       scan_pending = selected_page == 0U
