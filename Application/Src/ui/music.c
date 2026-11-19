@@ -345,8 +345,8 @@ static void music_volume_draw(void) {
 }
 
 static void music_player_progress_draw(void) {
-  unsigned long position = audio_get_position_seconds();
-  unsigned long duration = audio_get_duration_seconds();
+  unsigned position = audio_get_position_seconds();
+  unsigned duration = audio_get_duration_seconds();
   bool finished = audio_get_state() == AUDIO_FINISHED;
   if (displayed_progress_valid && position == displayed_position_seconds &&
       duration == displayed_duration_seconds &&
@@ -359,24 +359,23 @@ static void music_player_progress_draw(void) {
   displayed_progress_valid = true;
 
   uint16_t filled = 0U;
-  if (finished) {
+
+  if (finished || position >= duration) {
     filled = PLAYER_PROGRESS_WIDTH;
-  } else if (duration > 0U) {
-    filled = position >= duration
-                 ? PLAYER_PROGRESS_WIDTH - 1U
-                 : (uint64_t)position * PLAYER_PROGRESS_WIDTH / duration;
+  } else {
+    filled = (uint64_t)position * PLAYER_PROGRESS_WIDTH / duration;
   }
+
   ui_draw_fill(16U, 223U, PLAYER_PROGRESS_WIDTH, 5U, UI_THEME_PANEL);
   if (filled > 0U) {
     ui_draw_fill(16U, 223U, filled, 5U, PLAYER_ACCENT);
   }
   char time[16];
-  snprintf(time, sizeof(time), "%lu:%02lu", position / 60U, position % 60U);
-  ui_draw_text(16U, 236U, 100U, time, UI_THEME_TEXT, UI_THEME_BACKGROUND,
-               UI_ALIGN_LEFT);
+  snprintf(time, sizeof(time), "%u:%02u", position / 60U, position % 60U);
+  
+  ui_draw_text(16U, 236U, 100U, time, UI_THEME_TEXT, UI_THEME_BACKGROUND, UI_ALIGN_LEFT);
   if (duration > 0U || finished) {
-    snprintf(time, sizeof(time), "%s%lu:%02lu", finished ? "" : "~",
-             duration / 60U, duration % 60U);
+    snprintf(time, sizeof(time), "%u:%02u", duration / 60U, duration % 60U);
   } else {
     snprintf(time, sizeof(time), "--:--");
   }
@@ -385,11 +384,12 @@ static void music_player_progress_draw(void) {
 }
 
 static void music_eq_band_draw(size_t band) {
-  const char *name = band == 0U ? "BASS" : (band == 1U ? "MID" : "TREBLE");
-  const audio_eq_t equalizer = audio_get_eq();
-  const int32_t gains[3] = {equalizer.bass, equalizer.mid, equalizer.treble};
-  char text[24];
-  snprintf(text, sizeof(text), "%s: %+ld DB", name, (long)gains[band]);
+  static const char *const names[] = {"BASS", "MID", "TREBLE"};
+const audio_eq_t equalizer = audio_get_eq();
+const int gains[3] = {equalizer.bass, equalizer.mid, equalizer.treble};
+
+char text[24];
+snprintf(text, sizeof(text), "%s: %+d DB", names[band], gains[band]);
   ui_draw_text(0U, (uint16_t)(equalizer_bars[band].y - 24U),
                ILI9341_WIDTH, text, UI_THEME_TEXT, UI_THEME_BACKGROUND,
                UI_ALIGN_CENTER);
@@ -407,8 +407,7 @@ static void music_eq_draw(void) {
 
 static bool music_library_result_valid(void) {
   const storage_result_t *result = storage_result();
-  return !scan_pending && !scan_start_failed && result->page == page &&
-         !result->error && result->count > 0U;
+  return !scan_pending && !scan_start_failed && result->page == page && !result->error && result->count > 0U;
 }
 
 static void music_library_draw(void) {
@@ -452,8 +451,8 @@ static void music_library_draw(void) {
   ui_draw_button(library_previous_rect, "PREV");
   ui_draw_button(library_next_rect, "NEXT");
   char page_text[16];
-  snprintf(page_text, sizeof(page_text), "PAGE %lu",
-           (unsigned long)(page + 1UL));
+  snprintf(page_text, sizeof(page_text), "PAGE %u",
+           (unsigned)(page + 1U));
   ui_draw_text(72U, 280U, 96U, page_text, UI_THEME_MUTED,
                UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
 }
@@ -605,10 +604,6 @@ static void music_navigate(bool previous) {
   if ((previous && selected_index > 0U) ||
       (!previous && selected_index + 1U < selected_count)) {
     size_t index = previous ? selected_index - 1U : selected_index + 1U;
-    music_play_selection(selected_names[index], index);
-    music_player_name_draw();
-  } else if (selected_page == 0U && !selected_has_next) {
-    size_t index = previous ? selected_count - 1U : 0U;
     music_play_selection(selected_names[index], index);
     music_player_name_draw();
   } else {
