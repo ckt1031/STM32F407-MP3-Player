@@ -6,32 +6,34 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-/* Buttons are active low. Accept a change after 30 ms without a sampled
- * level change or a falling-edge interrupt; sample while a button is active. */
+/* Sample an active button every 5 ms so a release is detected without a
+ * rising-edge interrupt. A press or release must remain stable for 30 ms. */
 #define BUTTON_DEBOUNCE_MS 30U
 #define BUTTON_SAMPLE_MS 5U
 #define BUTTON_COUNT APP_ARRAY_COUNT(button_pins)
 
 static const uint16_t button_pins[] = {GPIO_BUTTON_PLAY, GPIO_BUTTON_SPEED,
                                        GPIO_BUTTON_PREV, GPIO_BUTTON_NEXT};
-/* Published by startup and read by EXTI; the ISR only wakes the Input task. */
+
+/* Set once at startup and read by the EXTI callback. The callback only wakes
+ * this Input task. */
 static _Atomic(osThreadId_t) input_task;
 
 void gpio_buttons_set_task(osThreadId_t task) {
   atomic_store(&input_task, task);
 }
 
-/*
- * EXTI only signals tasks; button debounce and touch SPI work stay in task
- * context.
- */
+/* EXTI only wakes the owning task. Button debounce and touch SPI access run in
+ * task context. */
 void HAL_GPIO_EXTI_Callback(uint16_t pin) {
   if ((pin & TOUCH_IRQ_Pin) != 0U) {
     xpt2046_irq_handler();
   }
+
   if ((pin & GPIO_BUTTONS_FLAGS) == 0U) {
     return;
   }
+
   osThreadId_t task = atomic_load(&input_task);
   if (task != NULL) {
     (void)osThreadFlagsSet(task, pin);
@@ -39,13 +41,15 @@ void HAL_GPIO_EXTI_Callback(uint16_t pin) {
 }
 
 void gpio_buttons_run(void *argument) {
-  osThreadId_t target = argument;
+  osThreadId_t ui_task = argument;
   struct button_state {
     bool sampled_down;
     bool pressed;
-    uint32_t changed_at;
+    uint32_t debounce_started_at;
   } buttons[BUTTON_COUNT];
-  uint32_t active = GPIO_BUTTONS_FLAGS;
+
+  uint32_t sampling_mask = GPIO_BUTTONS_FLAGS;
+
   const uint32_t debounce_ticks = APP_MS_TO_TICKS(BUTTON_DEBOUNCE_MS);
   const uint32_t sample_ticks = APP_MS_TO_TICKS(BUTTON_SAMPLE_MS);
   uint32_t now = osKernelGetTickCount();
@@ -55,49 +59,58 @@ void gpio_buttons_run(void *argument) {
     bool down = HAL_GPIO_ReadPin(GPIOE, button_pins[i]) == GPIO_PIN_RESET;
     buttons[i].sampled_down = down;
     buttons[i].pressed = down;
-    buttons[i].changed_at = now;
+    buttons[i].debounce_started_at = now;
   }
 
   for (;;) {
-    /* Sleep until an edge, or sample again while a button is active. */
-    uint32_t edges = osThreadFlagsWait(
-        GPIO_BUTTONS_FLAGS, osFlagsWaitAny,
-        active != 0U ? sample_ticks : osWaitForever);
-    if ((edges & osFlagsError) != 0U) {
-      edges = 0U;
+    /* Block until an EXTI wake-up, or sample again while a button is active. */
+    uint32_t woken_flags =
+        osThreadFlagsWait(GPIO_BUTTONS_FLAGS, osFlagsWaitAny,
+                          sampling_mask != 0U ? sample_ticks : osWaitForever);
+    if ((woken_flags & osFlagsError) != 0U) {
+      woken_flags = 0U;
     }
-    active |= edges;
+    sampling_mask |= woken_flags;
     now = osKernelGetTickCount();
-    uint32_t presses = 0U;
+    uint32_t press_flags = 0U;
 
     for (size_t i = 0; i < BUTTON_COUNT; ++i) {
       uint16_t pin = button_pins[i];
-      if ((active & pin) == 0U) {
+      if ((sampling_mask & pin) == 0U) {
         continue;
       }
+
       bool down = HAL_GPIO_ReadPin(GPIOE, pin) == GPIO_PIN_RESET;
-      /* Restart debounce on a level change or another falling edge. */
-      if (down != buttons[i].sampled_down || (edges & pin) != 0U) {
+
+      /* A new level or additional falling edge restarts debounce. */
+      if (down != buttons[i].sampled_down || (woken_flags & pin) != 0U) {
         buttons[i].sampled_down = down;
-        buttons[i].changed_at = now;
+        buttons[i].debounce_started_at = now;
         continue;
       }
-      if (now - buttons[i].changed_at < debounce_ticks) {
+
+      if (now - buttons[i].debounce_started_at < debounce_ticks) {
         continue;
       }
 
       if (down && !buttons[i].pressed) {
         buttons[i].pressed = true;
-        presses |= pin;
+        press_flags |= pin;
       } else if (!down) {
-        /* A stable release rearms the button and ends sampling. */
+        /* On a stable release, rearm the button and clear its sampling bit so
+         * the next wait blocks until another falling edge.
+         *
+         * sampling_mask: 00000011
+         * pin:           00000010
+         * result:        00000001
+         */
         buttons[i].pressed = false;
-        active &= ~(uint32_t)pin;
+        sampling_mask &= ~(uint32_t)pin;
       }
     }
 
-    if (presses != 0U) {
-      (void)osThreadFlagsSet(target, presses);
+    if (press_flags != 0U) {
+      (void)osThreadFlagsSet(ui_task, press_flags);
     }
   }
 }
