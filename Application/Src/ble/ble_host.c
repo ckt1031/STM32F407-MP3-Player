@@ -23,6 +23,7 @@ const btstack_uart_block_t *btstack_uart_block_freertos_instance(void);
 
 #define BLE_STATUS_PERIOD_MS 100U
 #define BLE_COMMAND_DEPTH 4U
+#define BLE_RANDOM_ADDRESS_UPDATE_MS (120U * 60U * 1000U)
 
 #define BLE_STATUS_READY (1UL << 0)
 #define BLE_STATUS_ADVERTISING (1UL << 1)
@@ -117,7 +118,7 @@ static void ble_host_configure_advertising(void) {
   length += name_length;
 
   gap_advertisements_set_data((uint8_t)length, adv_data);
-  /* ADV_IND, public address, all three advertising channels. */
+  /* ADV_IND, non-resolvable random address, all three advertising channels. */
   gap_advertisements_set_params(0x0030, 0x0030, 0, 0, NULL, 0x07, 0);
 }
 
@@ -168,6 +169,8 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
   switch (hci_event_packet_get_type(packet)) {
   case BTSTACK_EVENT_STATE:
     if (btstack_event_state_get_state(packet) == HCI_STATE_WORKING) {
+      gap_random_address_set_update_period(BLE_RANDOM_ADDRESS_UPDATE_MS);
+      gap_random_address_set_mode(GAP_RANDOM_ADDRESS_NON_RESOLVABLE);
       ble_host_configure_advertising();
       printf("BLE: ready as %s; advertising off\r\n", BLE_HOST_DEVICE_NAME);
       ble_host_status_publish();
