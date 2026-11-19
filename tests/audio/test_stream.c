@@ -21,6 +21,7 @@ static bool stop_ok = true;
 static unsigned int start_calls;
 static unsigned int read_calls;
 static uint32_t output_sample_rate;
+static size_t library_tracks;
 
 FRESULT f_open(FIL *file, const char *path, BYTE mode) {
   assert(filesystem_locked && mode == FA_READ);
@@ -59,13 +60,26 @@ FRESULT f_mount(FATFS *fs, const char *path, BYTE option) {
   return FR_OK;
 }
 FRESULT f_opendir(DIR *directory, const char *path) {
-  (void)directory;
-  (void)path;
-  return FR_NO_PATH;
+  assert(filesystem_locked && strcmp(path, "music") == 0);
+  directory->next = 0U;
+  return FR_OK;
 }
 FRESULT f_readdir(DIR *directory, FILINFO *entry) {
-  (void)directory;
-  entry->fname[0] = '\0';
+  assert(filesystem_locked);
+  size_t index = directory->next++;
+  entry->fattrib = 0U;
+  if (index == 0U) {
+    strcpy(entry->fname, "folder.mp3");
+    entry->fattrib = AM_DIR;
+  } else if (index == 1U) {
+    strcpy(entry->fname, "._hidden.mp3");
+  } else if (index == 2U) {
+    strcpy(entry->fname, "notes.txt");
+  } else if (index - 3U < library_tracks) {
+    snprintf(entry->fname, sizeof(entry->fname), "%zu.mp3", index - 3U);
+  } else {
+    entry->fname[0] = '\0';
+  }
   return FR_OK;
 }
 FRESULT f_closedir(DIR *directory) {
@@ -118,9 +132,7 @@ bool audio_output_pause(bool paused) {
   return true;
 }
 void audio_output_set_speaker_enabled(bool enabled) { (void)enabled; }
-bool audio_output_refill(uint8_t half, const int16_t *samples,
-                         audio_output_refill_status_t *status) {
-  (void)status;
+bool audio_output_refill(uint8_t half, const int16_t *samples) {
   (void)half;
   (void)samples;
   return true;
@@ -308,20 +320,25 @@ static void check_prepared_position(void) {
 int main(void) {
   check_prepared_position();
   assert(storage_init());
-  /* Keep the final complete or partial page, including exact page boundaries. */
-  for (size_t total = 1U; total <= 9U; ++total) {
-    storage_result_t last = {0};
-    char name[16];
-    for (size_t i = 0; i < total; ++i) {
-      snprintf(name, sizeof name, "%zu.mp3", i);
-      storage_add_last_file(name, &last);
+  assert(osMutexAcquire(filesystem_mutex, osWaitForever) == osOK);
+  for (library_tracks = 8U; library_tracks <= 9U; ++library_tracks) {
+    for (uint32_t page = 0U; page < 3U; ++page) {
+      assert(storage_request(page));
+      storage_scan_page();
+      const storage_result_t *result = storage_result();
+      size_t offset = page * STORAGE_PAGE_SIZE;
+      size_t count = library_tracks - offset;
+      assert(!result->error && result->page == page);
+      assert(result->has_next == (count > STORAGE_PAGE_SIZE));
+      assert(result->count == (result->has_next ? STORAGE_PAGE_SIZE : count));
+      for (size_t i = 0U; i < result->count; ++i) {
+        char name[16];
+        snprintf(name, sizeof(name), "%zu.mp3", offset + i);
+        assert(strcmp(result->names[i], name) == 0);
+      }
     }
-    assert(last.page == (total - 1U) / STORAGE_PAGE_SIZE);
-    assert(last.count == (total - 1U) % STORAGE_PAGE_SIZE + 1U);
-    snprintf(name, sizeof name, "%zu.mp3", total - 1U);
-    assert(strcmp(last.names[last.count - 1U], name) == 0);
-    assert(!last.has_next);
   }
+  assert(osMutexRelease(filesystem_mutex) == osOK);
   assert(audio_init());
   assert(audio_get_speed() == AUDIO_SPEED_1_0X);
   audio_set_speed(AUDIO_SPEED_0_75X);
@@ -455,7 +472,7 @@ int main(void) {
   assert(!storage_music_open("mono.mp3"));
   assert(read_calls == reads_after_failure);
   /* Simulate a fresh boot after the latched SD error. */
-  storage_state = STORAGE_STATE_UNPROBED;
+  filesystem_unavailable = false;
   assert(audio_start_song("mono.mp3"));
   assert(audio_get_state() == AUDIO_PLAYING);
   audio_finish(AUDIO_FINISHED);

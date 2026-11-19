@@ -68,9 +68,6 @@ static void home_draw(void) {
 }
 
 static void home_handle_input(const ui_input_t *input) {
-  if (XPT2046_REVERSED_DEFAULT) {
-    draw_footer();
-  }
   for (size_t i = 0U; i < APP_ARRAY_COUNT(entries); ++i) {
     if (ui_input_hit(input, entries[i].rect)) {
       entries[i].open();

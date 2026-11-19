@@ -15,7 +15,7 @@ typedef struct {
   DWORD csize;
 } FATFS;
 typedef struct {
-  int unused;
+  size_t next;
 } DIR;
 typedef struct {
   BYTE fattrib;

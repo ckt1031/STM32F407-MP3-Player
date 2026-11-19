@@ -4,7 +4,7 @@
 #include <stdint.h>
 typedef void *osMessageQueueId_t;
 typedef void *osThreadId_t;
-typedef enum { osOK, osErrorTimeout, osErrorResource } osStatus_t;
+typedef enum { osOK, osError, osErrorTimeout, osErrorResource } osStatus_t;
 typedef void *osMutexId_t;
 typedef struct {
   uint32_t attr_bits;

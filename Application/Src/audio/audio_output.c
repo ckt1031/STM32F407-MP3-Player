@@ -104,15 +104,10 @@ void audio_output_set_speaker_enabled(bool enabled) {
 
 osStatus_t audio_output_wait(uint8_t *half, uint32_t timeout) {
   osStatus_t result = osMessageQueueGet(completed_halves, half, NULL, timeout);
-  if (atomic_load(&dma_error)) {
-    *half = AUDIO_OUTPUT_ERROR;
-    return osOK;
-  }
-  return result;
+  return atomic_load(&dma_error) ? osError : result;
 }
 
-bool audio_output_refill(uint8_t half, const int16_t *samples,
-                         audio_output_refill_status_t *status) {
+bool audio_output_refill(uint8_t half, const int16_t *samples) {
   /* Prevent task preemption during the short check-and-copy. Interrupts stay
    * enabled, and DMA continues transmitting the other half. */
   int32_t lock = osKernelLock();
@@ -123,11 +118,9 @@ bool audio_output_refill(uint8_t half, const int16_t *samples,
   bool first_half_active = remaining > AUDIO_OUTPUT_HALF_SAMPLES;
   uint32_t until_boundary =
       first_half_active ? remaining - AUDIO_OUTPUT_HALF_SAMPLES : remaining;
-  uint32_t queued = osMessageQueueGetCount(completed_halves);
-  status->remaining_samples = remaining;
-  status->queued_halves = queued;
   bool safe =
-      !atomic_load(&dma_error) && queued == 0U &&
+      osMessageQueueGetCount(completed_halves) == 0U &&
+      !atomic_load(&dma_error) &&
       (output_paused || until_boundary > AUDIO_COPY_MARGIN_SAMPLES) &&
       ((half == 0U && !first_half_active) || (half == 1U && first_half_active));
   if (safe) {

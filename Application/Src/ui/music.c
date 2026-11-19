@@ -24,7 +24,6 @@
 #define MUSIC_ROW_HEIGHT 44U
 #define MUSIC_ROW_STEP 48U
 #define MUSIC_ROW_TOP 64U
-#define MUSIC_NAVIGATION_CAPACITY 8U
 #define MUSIC_STATUS_MS 100U
 #define PLAYER_CARD_COLOR ILI9341_RGB565(31, 48, 67)
 #define PLAYER_ACCENT ILI9341_RGB565(115, 250, 173)
@@ -118,13 +117,10 @@ static bool command_busy;
 static bool navigation_pending;
 static bool navigation_error;
 static bool navigation_previous;
-static bool navigation_queue[MUSIC_NAVIGATION_CAPACITY];
-static size_t navigation_head;
-static size_t navigation_count;
 static size_t selected_index;
 static size_t selected_count;
 static bool selected_has_next;
-static int32_t displayed_volume = -1;
+static int32_t displayed_volume;
 static char player_name_text[PLAYER_TITLE_WIDTH / UI_FONT8X16_WIDTH + 1U];
 static uint32_t last_player_tick;
 static audio_state_t displayed_status_state;
@@ -144,8 +140,6 @@ static void music_eq_draw(void);
 static void music_library_handle_input(const ui_input_t *input);
 static void music_player_handle_input(const ui_input_t *input);
 static void music_equalizer_handle_input(const ui_input_t *input);
-static void music_player_open_screen(void);
-static void music_equalizer_open(void);
 static void music_handle_storage_ready(void);
 
 static const ui_screen_t library_screen = {
@@ -415,7 +409,7 @@ static void music_eq_draw(void) {
 static bool music_library_result_valid(void) {
   const storage_result_t *result = storage_result();
   return !scan_pending && !scan_start_failed && result->page == page &&
-         !result->error && !result->folder_missing && result->count > 0U;
+         !result->error && result->count > 0U;
 }
 
 static void music_library_draw(void) {
@@ -497,9 +491,10 @@ static void music_play_selection(const char *filename, size_t index) {
   }
 }
 
-static void music_player_open(const char *filename, size_t index) {
+static void music_player_open(size_t index) {
   audio_state_t state = audio_get_state();
   const storage_result_t *result = storage_result();
+  const char *filename = result->names[index];
   bool current_track =
       strcmp(selected_filename, filename) == 0 &&
       (state == AUDIO_LOADING || state == AUDIO_PLAYING ||
@@ -514,48 +509,21 @@ static void music_player_open(const char *filename, size_t index) {
   ble_player_set_title(selected_filename);
   encoder_partial_counts = 0;
   gpio_rotatary_enc_snapshot();
-  displayed_volume = -1;
   if (!current_track) {
     command_busy = !audio_play(selected_filename);
   }
-  music_player_open_screen();
-}
-
-static void music_library_open(uint32_t requested_page) {
-  bool already_scanning = scan_pending;
-  music_view = MUSIC_VIEW_LIBRARY;
-  page = requested_page;
-  scan_start_failed = false;
-  scan_pending = true;
-  ui_set_screen(&library_screen);
-  /* Let the outstanding scan finish before requesting another page. */
-  if (already_scanning) {
-    return;
-  }
-  scan_page = requested_page;
-  if (!storage_request(requested_page)) {
-    scan_pending = false;
-    scan_start_failed = true;
-    music_library_draw();
-  }
-}
-
-static void music_player_open_screen(void) {
-  music_view = MUSIC_VIEW_PLAYER;
-  displayed_volume = -1;
   ui_set_screen(&player_screen);
 }
 
-static void music_equalizer_open(void) {
-  music_view = MUSIC_VIEW_EQUALIZER;
-  ui_set_screen(&equalizer_screen);
-}
-
-static void music_library_select(size_t index) {
-  if (!music_library_result_valid() || index >= storage_result()->count) {
-    return;
+static void music_library_open(uint32_t requested_page) {
+  page = requested_page;
+  scan_start_failed = false;
+  if (!scan_pending) {
+    scan_page = requested_page;
+    scan_pending = storage_request(requested_page);
+    scan_start_failed = !scan_pending;
   }
-  music_player_open(storage_result()->names[index], index);
+  ui_set_screen(&library_screen);
 }
 
 static void music_library_handle_input(const ui_input_t *input) {
@@ -582,7 +550,7 @@ static void music_library_handle_input(const ui_input_t *input) {
           .height = MUSIC_ROW_HEIGHT,
       };
       if (ui_input_hit(input, rect)) {
-        music_library_select(i);
+        music_player_open(i);
         return;
       }
     }
@@ -630,67 +598,23 @@ static void music_cycle_filter(void) {
   music_player_filter_draw();
 }
 
-static void music_navigate_start(bool previous) {
+static void music_navigate(bool previous) {
+  if (scan_pending || selected_count == 0U) {
+    return;
+  }
   navigation_error = false;
   if ((previous && selected_index > 0U) ||
       (!previous && selected_index + 1U < selected_count)) {
     size_t index = previous ? selected_index - 1U : selected_index + 1U;
     music_play_selection(selected_names[index], index);
     music_player_name_draw();
-    music_player_status_draw();
-    music_player_play_draw();
-    return;
-  }
-  if (selected_page == 0U && !selected_has_next && selected_count > 0U) {
-    size_t index = previous ? selected_count - 1U : 0U;
-    music_play_selection(selected_names[index], index);
-    music_player_name_draw();
-    music_player_status_draw();
-    music_player_play_draw();
-    return;
-  }
-
-  bool last = previous && selected_page == 0U;
-  if (!previous && selected_has_next && selected_page == UINT32_MAX - 1U) {
-    return;
-  }
-  scan_page = previous ? (last ? 0U : selected_page - 1U)
-                       : (selected_has_next ? selected_page + 1U : 0U);
-  scan_pending = last ? storage_request_last() : storage_request(scan_page);
-  if (scan_pending) {
-    navigation_pending = true;
+  } else if (previous ? selected_page > 0U
+                      : selected_has_next && selected_page < UINT32_MAX - 1U) {
+    scan_page = previous ? selected_page - 1U : selected_page + 1U;
+    scan_pending = storage_request(scan_page);
+    navigation_pending = scan_pending;
     navigation_previous = previous;
-  } else {
-    command_busy = true;
-  }
-}
-
-static void music_navigate_pending(void) {
-  while (!scan_pending && navigation_count > 0U) {
-    bool previous = navigation_queue[navigation_head];
-    navigation_head = (navigation_head + 1U) % MUSIC_NAVIGATION_CAPACITY;
-    --navigation_count;
-    music_navigate_start(previous);
-    if (command_busy) {
-      navigation_count = 0U;
-      break;
-    }
-  }
-}
-
-static void music_navigate(bool previous) {
-  if (selected_count == 0U) {
-    return;
-  }
-  if (navigation_count == MUSIC_NAVIGATION_CAPACITY) {
-    command_busy = true;
-  } else {
-    size_t tail =
-        (navigation_head + navigation_count) % MUSIC_NAVIGATION_CAPACITY;
-    navigation_queue[tail] = previous;
-    ++navigation_count;
-    command_busy = false;
-    music_navigate_pending();
+    command_busy = !scan_pending;
   }
   music_player_status_draw();
   music_player_play_draw();
@@ -745,7 +669,7 @@ static void music_player_handle_input(const ui_input_t *input) {
   } else if (ui_input_hit(input, player_filter_rect)) {
     music_cycle_filter();
   } else if (ui_input_hit(input, player_eq_rect)) {
-    music_equalizer_open();
+    ui_set_screen(&equalizer_screen);
     return;
   } else if (ui_input_hit(input, player_previous_rect)) {
     music_navigate(true);
@@ -789,7 +713,7 @@ static void music_eq_adjust(size_t band, int32_t value) {
 
 static void music_equalizer_handle_input(const ui_input_t *input) {
   if (ui_page_back_pressed(input)) {
-    music_player_open_screen();
+    ui_set_screen(&player_screen);
     return;
   }
   if (ui_input_hit(input, equalizer_reset_rect)) {
@@ -816,16 +740,14 @@ static void music_equalizer_handle_input(const ui_input_t *input) {
 }
 
 static void music_navigation_ready(const storage_result_t *result) {
-  if (result->error || result->folder_missing || result->count == 0U) {
+  if (result->error || result->count == 0U) {
     navigation_error = true;
-    navigation_count = 0U;
     music_player_status_draw();
     return;
   }
   size_t index = navigation_previous ? result->count - 1U : 0U;
   music_play_selection(result->names[index], index);
   if (command_busy) {
-    navigation_count = 0U;
     music_player_status_draw();
     return;
   }
@@ -836,11 +758,11 @@ static void music_navigation_ready(const storage_result_t *result) {
   music_player_name_draw();
   music_player_status_draw();
   music_player_play_draw();
-  music_navigate_pending();
 }
 
 void music_service(void) {
   ble_player_command_t command;
+  /* Keep remote play/pause in order with an in-flight track change. */
   while (!navigation_pending && ble_player_take_command(&command)) {
     switch (command.opcode) {
     case 1U:
@@ -882,20 +804,12 @@ void music_service(void) {
 
 static void music_handle_storage_ready(void) {
   scan_pending = false;
-  const storage_result_t *result = storage_result();
   if (navigation_pending) {
     navigation_pending = false;
-    if (navigation_previous && scan_page == 0U && !result->error) {
-      scan_page = result->page;
-    }
-    music_navigation_ready(result);
-    if (music_view == MUSIC_VIEW_LIBRARY && !scan_pending) {
+    music_navigation_ready(storage_result());
+    if (music_view == MUSIC_VIEW_LIBRARY) {
       music_library_open(page);
     }
-    return;
-  }
-  music_navigate_pending();
-  if (scan_pending) {
     return;
   }
   if (music_view == MUSIC_VIEW_LIBRARY) {
@@ -909,7 +823,7 @@ static void music_handle_storage_ready(void) {
 
 void ui_open_music(void) {
   if (selected_filename[0] != '\0') {
-    music_player_open_screen();
+    ui_set_screen(&player_screen);
     return;
   }
   music_library_open(0U);

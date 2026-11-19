@@ -14,8 +14,7 @@ typedef struct {
 } ui_rect_t;
 
 /* One UI-loop snapshot. touch_pressed is the transition into a press;
- * touch_active remains true while held. Raw and filtered values are touch
- * controller readings, while touch_x/y are mapped display coordinates. */
+ * touch_active remains true while held. touch_x/y are display coordinates. */
 typedef struct {
   bool play;
   bool previous;
@@ -25,12 +24,6 @@ typedef struct {
   int32_t encoder_delta;
   int16_t touch_x;
   int16_t touch_y;
-  uint16_t touch_raw_x;
-  uint16_t touch_raw_y;
-  uint16_t touch_filtered_x;
-  uint16_t touch_filtered_y;
-  bool touch_sampled;
-  bool touch_irq_active;
   bool touch_pressed;
   bool touch_active;
 } ui_input_t;

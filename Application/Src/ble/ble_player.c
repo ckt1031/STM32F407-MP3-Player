@@ -12,31 +12,6 @@ static uint8_t last_status[6];
 static bool status_valid;
 static char current_title[BLE_PLAYER_TITLE_SIZE];
 
-static void ble_player_command_log(const char *action, const uint8_t *value,
-                                   size_t length) {
-  switch (length) {
-  case 1U:
-    printf("BLE: %s remote command opcode 0x%02X\r\n", action,
-           (unsigned)value[0]);
-    break;
-  case 2U:
-    printf("BLE: %s remote command opcode 0x%02X payload 0x%02X\r\n", action,
-           (unsigned)value[0], (unsigned)value[1]);
-    break;
-  case 3U:
-    printf(
-        "BLE: %s remote command opcode 0x%02X payload 0x%02X 0x%02X\r\n",
-        action, (unsigned)value[0], (unsigned)value[1], (unsigned)value[2]);
-    break;
-  default:
-    printf("BLE: %s remote command opcode 0x%02X payload 0x%02X 0x%02X "
-           "0x%02X ... length %u\r\n",
-           action, (unsigned)value[0], (unsigned)value[1],
-           (unsigned)value[2], (unsigned)value[3], (unsigned)length);
-    break;
-  }
-}
-
 bool ble_player_init(void) {
   commands = osMessageQueueNew(8U, sizeof(ble_player_command_t), NULL);
   titles = osMessageQueueNew(1U, BLE_PLAYER_TITLE_SIZE, NULL);
@@ -55,10 +30,8 @@ void ble_player_write(const uint8_t *value, size_t length) {
          (int8_t)value[1] <= 12 && (int8_t)value[2] >= -12 &&
          (int8_t)value[2] <= 12 && (int8_t)value[3] >= -12 &&
          (int8_t)value[3] <= 12))) {
-    ble_player_command_log("ignored", value, length);
     return;
   }
-  ble_player_command_log("accepted", value, length);
   ble_player_command_t request = {opcode, {0, 0, 0}};
   if (length > 1U) {
     memcpy(request.value, &value[1], length - 1U);

@@ -68,12 +68,6 @@ _Noreturn void native_ui_run(void) {
                              : 0,
         .touch_x = sample.x,
         .touch_y = sample.y,
-        .touch_raw_x = sample.raw_x,
-        .touch_raw_y = sample.raw_y,
-        .touch_filtered_x = sample.filtered_x,
-        .touch_filtered_y = sample.filtered_y,
-        .touch_sampled = sample.sampled,
-        .touch_irq_active = sample.irq_active,
         .touch_pressed = pressed && !touch_down,
         .touch_active = pressed,
     };

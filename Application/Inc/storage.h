@@ -42,8 +42,6 @@ bool storage_music_close(void);
  * flag. The result remains valid until the UI task requests the next scan.
  * Scanning is ignored after an SD failure and requires a restart to retry. */
 bool storage_request(uint32_t page);
-/* Scan to the final page; result.page identifies it. */
-bool storage_request_last(void);
 const storage_result_t *storage_result(void);
 /* Run exclusively in the Storage task. */
 void storage_run(void);

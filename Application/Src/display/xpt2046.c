@@ -65,10 +65,9 @@ static HAL_StatusTypeDef read_axis(uint8_t command, uint16_t *raw) {
   return status;
 }
 
-static HAL_StatusTypeDef read_filtered_axis(uint8_t command, uint16_t *raw,
+static HAL_StatusTypeDef read_filtered_axis(uint8_t command,
                                             uint16_t *filtered) {
-  /* Discard the first conversion after selecting an axis, then retain the
-   * last raw reading and the median of the five subsequent readings. */
+  /* Discard the first conversion after selecting an axis. */
   uint16_t discarded;
   HAL_StatusTypeDef status = read_axis(command, &discarded);
   uint16_t samples[TOUCH_SAMPLES];
@@ -76,7 +75,6 @@ static HAL_StatusTypeDef read_filtered_axis(uint8_t command, uint16_t *raw,
     status = read_axis(command, &samples[i]);
   }
   if (status == HAL_OK) {
-    *raw = samples[TOUCH_SAMPLES - 1U];
     *filtered = median(samples);
   }
   return status;
@@ -109,10 +107,8 @@ void xpt2046_irq_handler(void) {
 }
 
 HAL_StatusTypeDef xpt2046_poll(xpt2046_sample_t *sample) {
-  sample->irq_active =
-      HAL_GPIO_ReadPin(TOUCH_IRQ_GPIO_Port, TOUCH_IRQ_Pin) == GPIO_PIN_RESET;
   sample->pressed = false;
-  if (!sample->irq_active) {
+  if (HAL_GPIO_ReadPin(TOUCH_IRQ_GPIO_Port, TOUCH_IRQ_Pin) == GPIO_PIN_SET) {
     return HAL_OK;
   }
 
@@ -125,10 +121,11 @@ HAL_StatusTypeDef xpt2046_poll(xpt2046_sample_t *sample) {
 
   HAL_GPIO_WritePin(LCD_CS_GPIO_Port, LCD_CS_Pin, GPIO_PIN_SET);
   HAL_GPIO_WritePin(TOUCH_CS_GPIO_Port, TOUCH_CS_Pin, GPIO_PIN_RESET);
-  status = read_filtered_axis(TOUCH_CMD_X, &sample->raw_x, &sample->filtered_x);
+  uint16_t x;
+  uint16_t y;
+  status = read_filtered_axis(TOUCH_CMD_X, &x);
   if (status == HAL_OK) {
-    status =
-        read_filtered_axis(TOUCH_CMD_Y, &sample->raw_y, &sample->filtered_y);
+    status = read_filtered_axis(TOUCH_CMD_Y, &y);
   }
   HAL_GPIO_WritePin(TOUCH_CS_GPIO_Port, TOUCH_CS_Pin, GPIO_PIN_SET);
   HAL_StatusTypeDef restore = spi1_bus_set_prescaler(SPI_BAUDRATEPRESCALER_8);
@@ -139,10 +136,8 @@ HAL_StatusTypeDef xpt2046_poll(xpt2046_sample_t *sample) {
     return status;
   }
 
-  sample->x =
-      scale_axis(sample->filtered_x, TOUCH_X_MIN, TOUCH_X_MAX, ILI9341_WIDTH);
-  sample->y =
-      scale_axis(sample->filtered_y, TOUCH_Y_MIN, TOUCH_Y_MAX, ILI9341_HEIGHT);
+  sample->x = scale_axis(x, TOUCH_X_MIN, TOUCH_X_MAX, ILI9341_WIDTH);
+  sample->y = scale_axis(y, TOUCH_Y_MIN, TOUCH_Y_MAX, ILI9341_HEIGHT);
 
   if (XPT2046_REVERSED_DEFAULT) {
     sample->x = (int16_t)(ILI9341_WIDTH - 1U - (uint16_t)sample->x);
@@ -150,9 +145,7 @@ HAL_StatusTypeDef xpt2046_poll(xpt2046_sample_t *sample) {
     sample->y = (int16_t)(ILI9341_HEIGHT - 1U - (uint16_t)sample->y);
   }
 
-  sample->sampled = true;
-  sample->irq_active =
+  sample->pressed =
       HAL_GPIO_ReadPin(TOUCH_IRQ_GPIO_Port, TOUCH_IRQ_Pin) == GPIO_PIN_RESET;
-  sample->pressed = sample->irq_active;
   return HAL_OK;
 }

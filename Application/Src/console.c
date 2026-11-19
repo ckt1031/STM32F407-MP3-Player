@@ -1,10 +1,8 @@
 #include "console.h"
 
 #include "FreeRTOS.h"
-#include "app_util.h"
 #include "cmsis_os2.h"
 #include "queue.h"
-#include "semphr.h"
 #include "stm32f4xx_hal.h"
 #include "task.h"
 
@@ -25,30 +23,19 @@ extern UART_HandleTypeDef huart1;
 
 static StaticQueue_t queue_control;
 static uint8_t queue_storage[CONSOLE_QUEUE_DEPTH * sizeof(console_chunk_t)];
-static StaticSemaphore_t completion_control;
 static StaticTask_t thread_control;
 static StackType_t thread_stack[CONSOLE_STACK_BYTES / sizeof(StackType_t)];
 static osMessageQueueId_t queue;
-static osSemaphoreId_t completion;
 
 static void console_task(void *argument) {
   (void)argument;
   console_chunk_t chunk;
 
   for (;;) {
-    // Wait forever until we get printf message to send.
-    if (osMessageQueueGet(queue, &chunk, NULL, osWaitForever) != osOK) {
-      continue;
-    }
-
-    /* Discard a completion that raced with the preceding timeout. */
-    (void)osSemaphoreAcquire(completion, 0U);
-
-    if (HAL_UART_Transmit_IT(&huart1, chunk.data, chunk.size) == HAL_OK &&
-        osSemaphoreAcquire(completion,
-                           APP_MS_TO_TICKS(CONSOLE_TX_TIMEOUT_MS)) != osOK) {
-      /* The stack buffer remains owned by HAL until abort has completed. */
-      (void)HAL_UART_AbortTransmit(&huart1);
+    if (osMessageQueueGet(queue, &chunk, NULL, osWaitForever) == osOK) {
+      /* Console output is best-effort. Only this task waits on the UART. */
+      (void)HAL_UART_Transmit(&huart1, chunk.data, chunk.size,
+                              CONSOLE_TX_TIMEOUT_MS);
     }
   }
 }
@@ -59,10 +46,6 @@ bool console_init(void) {
       .cb_size = sizeof(queue_control),
       .mq_mem = queue_storage,
       .mq_size = sizeof(queue_storage),
-  };
-  const osSemaphoreAttr_t completion_attributes = {
-      .cb_mem = &completion_control,
-      .cb_size = sizeof(completion_control),
   };
   const osThreadAttr_t thread_attributes = {
       .name = "Console",
@@ -75,18 +58,8 @@ bool console_init(void) {
 
   queue = osMessageQueueNew(CONSOLE_QUEUE_DEPTH, sizeof(console_chunk_t),
                             &queue_attributes);
-  completion = osSemaphoreNew(1U, 0U, &completion_attributes);
-  if (queue == NULL || completion == NULL) {
-    return false;
-  }
-  return osThreadNew(console_task, NULL, &thread_attributes) != NULL;
-}
-
-void HAL_UART_TxCpltCallback(UART_HandleTypeDef *uart) {
-  if (uart == &huart1) {
-    // Release the semaphore to signal that the transmission is completeZ
-    (void)osSemaphoreRelease(completion);
-  }
+  return queue != NULL &&
+         osThreadNew(console_task, NULL, &thread_attributes) != NULL;
 }
 
 int _write(int file, const char *ptr, int len) {

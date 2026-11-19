@@ -52,21 +52,6 @@ static uint8_t status_value[BLE_STATUS_LENGTH];
 static uint8_t track_value[BLE_PLAYER_TITLE_SIZE + 1U];
 static const uint8_t track_changed_value = BLE_TRACK_CHANGED_VALUE;
 
-static void ble_profile_notify_log(const char *name, uint8_t result,
-                                   const uint8_t *value, size_t length) {
-  if (length == 1U) {
-    printf("BLE: notify remote %s payload 0x%02X result 0x%02X\r\n", name,
-           (unsigned)value[0], (unsigned)result);
-    return;
-  }
-
-  printf("BLE: notify remote %s payload 0x%02X 0x%02X 0x%02X 0x%02X 0x%02X "
-         "0x%02X result 0x%02X\r\n",
-         name, (unsigned)value[0], (unsigned)value[1], (unsigned)value[2],
-         (unsigned)value[3], (unsigned)value[4], (unsigned)value[5],
-         (unsigned)result);
-}
-
 static ble_profile_connection_t *ble_profile_connection_for_handle(
     hci_con_handle_t handle) {
   return active_connection.connection == handle ? &active_connection : NULL;
@@ -221,17 +206,18 @@ static void ble_profile_notify_ready(void *context) {
   if (connection->connection == HCI_CON_HANDLE_INVALID) {
     return;
   }
+  uint8_t result = ERROR_CODE_SUCCESS;
   if (connection->status_pending && connection->status_subscribed) {
-    uint8_t result = att_server_notify(connection->connection, status_handle,
-                                       status_value, BLE_STATUS_LENGTH);
-    ble_profile_notify_log("status", result, status_value, BLE_STATUS_LENGTH);
+    result = att_server_notify(connection->connection, status_handle,
+                               status_value, BLE_STATUS_LENGTH);
     connection->status_pending = false;
   } else if (connection->track_pending && connection->track_subscribed) {
-    uint8_t result = att_server_notify(connection->connection,
-                                       track_changed_handle,
-                                       &track_changed_value, 1U);
-    ble_profile_notify_log("track changed", result, &track_changed_value, 1U);
+    result = att_server_notify(connection->connection, track_changed_handle,
+                               &track_changed_value, 1U);
     connection->track_pending = false;
+  }
+  if (result != ERROR_CODE_SUCCESS) {
+    printf("BLE: notification failed (0x%02X)\r\n", (unsigned)result);
   }
   ble_profile_request_notify(connection);
 }

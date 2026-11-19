@@ -10,7 +10,6 @@
  * duplicated to both channels; stereo input retains its left/right channels.
  */
 #define AUDIO_OUTPUT_HALF_SAMPLES 4608U
-#define AUDIO_OUTPUT_ERROR 2U
 
 /* All functions below belong exclusively to the Audio task. The callbacks
  * publish completed-half indices through a queue created by init. */
@@ -27,15 +26,9 @@ bool audio_output_pause(bool paused);
  * persists across pause, stop, and restart. Call from the Audio task. */
 void audio_output_set_speaker_enabled(bool enabled);
 osStatus_t audio_output_wait(uint8_t *half, uint32_t timeout);
-typedef struct {
-  uint32_t remaining_samples;
-  uint32_t queued_halves;
-} audio_output_refill_status_t;
 
 /* Copy staged PCM only into the inactive half, with a bounded copy margin.
- * Capture the DMA position and pending events for task-context diagnostics.
  * Returns false on a missed deadline; the caller must stop playback. */
-bool audio_output_refill(uint8_t half, const int16_t *samples,
-                         audio_output_refill_status_t *status);
+bool audio_output_refill(uint8_t half, const int16_t *samples);
 
 #endif

@@ -40,10 +40,7 @@ static uint64_t decoded_source_frames;
 static uint32_t half_position_seconds[2];
 static bool input_eof;
 static bool half_eof[2];
-static bool output_available = true;
 static uint32_t last_dma_tick;
-static uint32_t sd_read_ticks;
-static uint32_t decode_ticks;
 
 static atomic_int state = AUDIO_STOPPED;
 static atomic_uint position_seconds;
@@ -199,10 +196,8 @@ static bool audio_read_input(void) {
     return true;
   }
   size_t read_size = 0U;
-  uint32_t started = osKernelGetTickCount();
   bool read_ok = storage_music_read(
       input + input_size, sizeof(input) - input_size, &read_size, &input_eof);
-  sd_read_ticks += osKernelGetTickCount() - started;
   input_size += read_size;
   return read_ok;
 }
@@ -218,10 +213,8 @@ static int audio_decode_frame(void) {
       return 0;
     }
     mp3dec_frame_info_t info = {0};
-    uint32_t started = osKernelGetTickCount();
     int frames =
         mp3dec_decode_frame(&decoder, input, (int)input_size, decoded, &info);
-    decode_ticks += osKernelGetTickCount() - started;
     if (info.frame_bytes <= 0) {
       if (!input_eof) {
         printf("Audio: decoder could not advance through MP3 data\r\n");
@@ -264,8 +257,6 @@ static int audio_decode_frame(void) {
 
 static bool audio_fill_half(int16_t *samples, bool *last) {
   *last = false;
-  sd_read_ticks = 0U;
-  decode_ticks = 0U;
   const uint8_t gain = (uint8_t)atomic_load(&volume);
   const audio_speed_t playback_speed = audio_get_speed();
   const audio_filter_t playback_filter = audio_get_filter();
@@ -319,12 +310,10 @@ static uint32_t audio_prepared_seconds(bool last) {
          ((uint64_t)4U * (uint64_t)sample_rate);
 }
 
-static void audio_finish(audio_state_t final_state) {
-  if (!audio_output_stop()) {
-    /* DMA ownership is uncertain. Keep all buffers alive and never reuse them.
-     */
+static bool audio_finish(audio_state_t final_state) {
+  bool stopped = audio_output_stop();
+  if (!stopped) {
     printf("Audio: I2S stop failed; restart required\r\n");
-    output_available = false;
     final_state = AUDIO_ERROR;
   }
   if (!storage_music_close()) {
@@ -335,11 +324,12 @@ static void audio_finish(audio_state_t final_state) {
     atomic_store(&duration_seconds, 0U);
   }
   atomic_store(&state, final_state);
+  return stopped;
 }
 
 static bool audio_start_song(const char *filename) {
-  audio_finish(AUDIO_STOPPED);
-  if (!output_available) {
+  /* Do not prime the output buffers until I2S has released them. */
+  if (!audio_finish(AUDIO_STOPPED)) {
     return false;
   }
   atomic_store(&state, AUDIO_LOADING);
@@ -356,21 +346,9 @@ static bool audio_start_song(const char *filename) {
   sample_rate = 0U;
   input_eof = false;
 
-  printf("Audio: loading %s\r\n", filename);
-
   for (uint8_t half = 0U; half < 2U; ++half) {
-    uint32_t started = osKernelGetTickCount();
-    bool filled = audio_fill_half(output[half], &half_eof[half]);
-    uint32_t elapsed = osKernelGetTickCount() - started;
-
-    printf("Audio: initial half=%u fill=%lu SD=%lu decode=%lu ticks ok=%u eof=%u\r\n",
-           (unsigned)half, (unsigned long)elapsed, (unsigned long)sd_read_ticks,
-           (unsigned long)decode_ticks, (unsigned)filled,
-           (unsigned)half_eof[half]);
-
-    if (!filled) {
+    if (!audio_fill_half(output[half], &half_eof[half])) {
       printf("Audio: could not decode MP3 data\r\n");
-
       return false;
     }
     half_position_seconds[half] = audio_prepared_seconds(half_eof[half]);
@@ -384,9 +362,6 @@ static bool audio_start_song(const char *filename) {
     return false;
   }
   last_dma_tick = osKernelGetTickCount();
-
-  printf("Audio: playing rate=%lu Hz tick_rate=%lu Hz\r\n",
-         (unsigned long)sample_rate, (unsigned long)osKernelGetTickFreq());
 
   atomic_store(&state, AUDIO_PLAYING);
   return true;
@@ -442,7 +417,7 @@ void audio_run(void) {
       continue;
     }
     last_dma_tick = osKernelGetTickCount();
-    if (result != osOK || half == AUDIO_OUTPUT_ERROR) {
+    if (result != osOK) {
       printf("Audio: I2S DMA event error\r\n");
       audio_finish(AUDIO_ERROR);
       continue;
@@ -453,30 +428,15 @@ void audio_run(void) {
       audio_finish(AUDIO_FINISHED);
     } else {
       bool last;
-      audio_output_refill_status_t refill_status = {0};
-      uint32_t started = osKernelGetTickCount();
       if (!audio_fill_half(staged, &last)) {
-        printf("Audio: fill failed half=%u fill=%lu SD=%lu decode=%lu ticks\r\n",
-               (unsigned)half, (unsigned long)(osKernelGetTickCount() - started),
-               (unsigned long)sd_read_ticks, (unsigned long)decode_ticks);
-
         audio_finish(AUDIO_ERROR);
+        printf("Audio: fill failed\r\n");
+      } else if (!audio_output_refill(half, staged)) {
+        audio_finish(AUDIO_ERROR);
+        printf("Audio: refill missed\r\n");
       } else {
-        if (!audio_output_refill(half, staged, &refill_status)) {
-          uint32_t refill_ticks = osKernelGetTickCount() - started;
-          audio_finish(AUDIO_ERROR);
-          /* The CMSIS stack high-water mark is in bytes, not stack words. */
-          printf("Audio: refill missed: total=%lu SD=%lu decode=%lu ticks; "
-                 "DMA=%lu q=%lu; stack Audio=%lu B\r\n",
-                 (unsigned long)refill_ticks, (unsigned long)sd_read_ticks,
-                 (unsigned long)decode_ticks,
-                 (unsigned long)refill_status.remaining_samples,
-                 (unsigned long)refill_status.queued_halves,
-                 (unsigned long)osThreadGetStackSpace(osThreadGetId()));
-        } else {
-          half_eof[half] = last;
-          half_position_seconds[half] = audio_prepared_seconds(last);
-        }
+        half_eof[half] = last;
+        half_position_seconds[half] = audio_prepared_seconds(last);
       }
     }
   }

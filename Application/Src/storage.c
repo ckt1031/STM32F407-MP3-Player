@@ -12,19 +12,12 @@
 _Static_assert(STORAGE_NAME_SIZE == _MAX_LFN + 1U,
                "Storage filenames must match the FatFs long-name limit");
 
-typedef enum {
-  STORAGE_STATE_UNPROBED,
-  STORAGE_STATE_AVAILABLE,
-  STORAGE_STATE_UNAVAILABLE,
-} storage_state_t;
-
 extern SD_HandleTypeDef hsd;
 
 static storage_result_t scan_result;
-static storage_state_t storage_state = STORAGE_STATE_UNPROBED;
+static bool filesystem_unavailable;
 static osMutexId_t filesystem_mutex;
 static uint32_t requested_page;
-static bool requested_last;
 /* Only the Audio task uses this stream. SDIO DMA requires aligned main SRAM;
  * reads are copied into the caller's decoder buffer, which may be in CCM. */
 static FIL music_file;
@@ -65,7 +58,7 @@ bool storage_init(void) {
 static void storage_check_result(FRESULT operation_result) {
   if (operation_result == FR_DISK_ERR) {
     (void)HAL_SD_Abort(&hsd);
-    storage_state = STORAGE_STATE_UNAVAILABLE;
+    filesystem_unavailable = true;
   }
 }
 
@@ -75,7 +68,7 @@ bool storage_music_open(const char *filename) {
   if (osMutexAcquire(filesystem_mutex, osWaitForever) != osOK) {
     return false;
   }
-  FRESULT open_result = storage_state == STORAGE_STATE_UNAVAILABLE
+  FRESULT open_result = filesystem_unavailable
                             ? FR_NOT_READY
                             : f_open(&music_file, path, FA_READ);
   music_file_open = open_result == FR_OK;
@@ -96,8 +89,7 @@ bool storage_music_read(uint8_t *data, size_t capacity, size_t *read_size,
   if (osMutexAcquire(filesystem_mutex, osWaitForever) != osOK) {
     return false;
   }
-  FRESULT read_result =
-      storage_state == STORAGE_STATE_UNAVAILABLE ? FR_NOT_READY : FR_OK;
+  FRESULT read_result = filesystem_unavailable ? FR_NOT_READY : FR_OK;
   while (read_result == FR_OK && capacity >= STORAGE_SECTOR_BYTES && !*eof) {
     size_t request = capacity;
     if (request > sizeof(music_read_buffer)) {
@@ -106,7 +98,8 @@ bool storage_music_read(uint8_t *data, size_t capacity, size_t *read_size,
     request -= request % STORAGE_SECTOR_BYTES;
     UINT received = 0U;
     /* request is bounded by the 2048-byte buffer before narrowing to UINT. */
-    read_result = f_read(&music_file, music_read_buffer, (UINT)request, &received);
+    read_result =
+        f_read(&music_file, music_read_buffer, (UINT)request, &received);
     if (read_result == FR_OK) {
       memcpy(data + *read_size, music_read_buffer, received);
       *read_size += received;
@@ -141,23 +134,13 @@ bool storage_music_close(void) {
 
 bool storage_request(uint32_t page) {
   requested_page = page;
-  requested_last = false;
-  return (osThreadFlagsSet(StorageHandle, STORAGE_SCAN_FLAG) & osFlagsError) ==
-         0U;
-}
-
-bool storage_request_last(void) {
-  requested_last = true;
   return (osThreadFlagsSet(StorageHandle, STORAGE_SCAN_FLAG) & osFlagsError) ==
          0U;
 }
 
 const storage_result_t *storage_result(void) { return &scan_result; }
 
-typedef void (*storage_file_cb_t)(const char *filename, void *context);
-
-static FRESULT storage_scan(storage_file_cb_t callback, void *context,
-                            uint64_t offset, size_t limit) {
+static FRESULT storage_scan(uint64_t offset) {
   DIR dir;
   FILINFO fno;
 
@@ -171,13 +154,8 @@ static FRESULT storage_scan(storage_file_cb_t callback, void *context,
   }
 
   while ((res = f_readdir(&dir, &fno)) == FR_OK && fno.fname[0] != '\0') {
-    // Skip directories and non-MP3 files
-    if ((fno.fattrib & AM_DIR) != 0U || !is_filename_mp3(fno.fname)) {
-      continue;
-    }
-
-    // Ignore macOS hidden files (e.g., ".DS_Store", "._filename")
-    if (fno.fname[0] == '.') {
+    if ((fno.fattrib & AM_DIR) != 0U || fno.fname[0] == '.' ||
+        !is_filename_mp3(fno.fname)) {
       continue;
     }
 
@@ -186,15 +164,12 @@ static FRESULT storage_scan(storage_file_cb_t callback, void *context,
       continue;
     }
 
-    callback(fno.fname, context);
-
-    // Stop if we have reached the limit of files to process
-    if (limit > 0U) {
-      --limit;
-      if (limit == 0U) {
-        break;
-      }
+    if (scan_result.count == STORAGE_PAGE_SIZE) {
+      scan_result.has_next = true;
+      break;
     }
+    strcpy(scan_result.names[scan_result.count], fno.fname);
+    ++scan_result.count;
   }
 
   if (res != FR_DISK_ERR) {
@@ -206,64 +181,26 @@ static FRESULT storage_scan(storage_file_cb_t callback, void *context,
   return res;
 }
 
-static void storage_add_file(const char *filename, void *context) {
-  storage_result_t *page = context;
-  if (page->count == STORAGE_PAGE_SIZE) {
-    page->has_next = true;
-    return;
-  }
-
-  size_t length = strlen(filename);
-  if (length >= STORAGE_NAME_SIZE) {
-    length = STORAGE_NAME_SIZE - 1U;
-  }
-  memcpy(page->names[page->count], filename, length);
-  page->names[page->count][length] = '\0';
-  ++page->count;
-}
-
-static void storage_add_last_file(const char *filename, void *context) {
-  storage_result_t *page = context;
-  if (page->count == STORAGE_PAGE_SIZE) {
-    page->count = 0U;
-    ++page->page;
-  }
-  storage_add_file(filename, context);
-}
-
 static void storage_scan_page(void) {
   scan_result.count = 0;
-  scan_result.page = requested_last ? 0U : requested_page;
+  scan_result.page = requested_page;
   scan_result.has_next = false;
   scan_result.error = false;
   scan_result.folder_missing = false;
   scan_result.restart_required = false;
-  if (storage_state == STORAGE_STATE_UNAVAILABLE) {
+  if (filesystem_unavailable || retSD != 0U) {
     scan_result.error = true;
-    return;
-  }
-  if (retSD != 0U) {
-    scan_result.error = true;
-    storage_state = STORAGE_STATE_UNAVAILABLE;
+    filesystem_unavailable = true;
     return;
   }
 
   uint64_t offset = (uint64_t)requested_page * STORAGE_PAGE_SIZE;
-  FRESULT res = requested_last
-                    ? storage_scan(storage_add_last_file, &scan_result, 0U, 0U)
-                    : storage_scan(storage_add_file, &scan_result, offset,
-                                   STORAGE_PAGE_SIZE + 1U);
+  FRESULT res = storage_scan(offset);
   scan_result.folder_missing = res == FR_NO_PATH || res == FR_NO_FILE;
   scan_result.error = res != FR_OK;
-  storage_state =
-      scan_result.error ? STORAGE_STATE_UNAVAILABLE : STORAGE_STATE_AVAILABLE;
-  if (res == FR_DISK_ERR) {
-    /* The generated SD driver can time out without aborting DMA or draining
-     * its completion queue. Stop the transfer and do not reuse the volume.
-     */
-    scan_result.restart_required = true;
-    storage_check_result(res);
-  }
+  scan_result.restart_required = res == FR_DISK_ERR;
+  filesystem_unavailable = scan_result.error;
+  storage_check_result(res);
 }
 
 void storage_run(void) {
@@ -272,10 +209,8 @@ void storage_run(void) {
         osThreadFlagsWait(STORAGE_SCAN_FLAG, osFlagsWaitAny, osWaitForever);
     if ((flags & osFlagsError) == 0U &&
         osMutexAcquire(filesystem_mutex, osWaitForever) == osOK) {
-      if ((flags & STORAGE_SCAN_FLAG) != 0U) {
-        storage_scan_page();
-        (void)osThreadFlagsSet(UserInterfaceHandle, STORAGE_READY_FLAG);
-      }
+      storage_scan_page();
+      (void)osThreadFlagsSet(UserInterfaceHandle, STORAGE_READY_FLAG);
       (void)osMutexRelease(filesystem_mutex);
     }
   }

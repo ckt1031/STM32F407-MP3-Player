@@ -174,11 +174,6 @@ bool storage_request(uint32_t page) {
   return !reject_scan;
 }
 
-bool storage_request_last(void) {
-  requested[requests++] = UINT32_MAX;
-  return true;
-}
-
 const storage_result_t *storage_result(void) { return &result; }
 
 static void set_result(uint32_t result_page, size_t count, bool has_next) {
@@ -222,43 +217,19 @@ int main(void) {
   assert(scan_pending && requests == 1 && requested[0] == 0U);
   music_navigate(true);
   music_navigate(false);
-  assert(navigation_count == 2U);
+  assert(navigation_pending && requests == 1);
   set_result(0U, 4U, true);
   music_handle_storage_ready();
   assert(!scan_pending && selected_page == 0U && selected_index == 3U);
-  assert(navigation_count == 0U && strcmp(played, "0-3") == 0);
+  assert(!navigation_pending && strcmp(played, "0-3") == 0);
   assert(requests == 1);
 
   music_navigate(false);
   assert(scan_pending && requested[1] == 1U);
-  for (size_t i = 0U; i < MUSIC_NAVIGATION_CAPACITY; ++i) {
-    music_navigate(false);
-  }
-  music_navigate(false);
-  assert(navigation_count == MUSIC_NAVIGATION_CAPACITY && command_busy);
   set_result(1U, 4U, true);
   result.error = true;
   music_handle_storage_ready();
-  assert(!scan_pending && navigation_count == 0U && navigation_error);
-
-  page = 0U;
-  selected_page = 0U;
-  selected_index = 0U;
-  selected_count = 4U;
-  selected_has_next = true;
-  music_navigate(true);
-  assert(requested[requests - 1] == UINT32_MAX);
-  set_result(2U, 2U, false);
-  music_handle_storage_ready();
-  assert(selected_page == 2U && selected_index == 1U);
-  assert(strcmp(played, "2-1") == 0);
-
-  music_navigate(false);
-  assert(requested[requests - 1] == 0U);
-  set_result(0U, 4U, true);
-  music_handle_storage_ready();
-  assert(selected_page == 0U && selected_index == 0U);
-  assert(strcmp(played, "0-0") == 0);
+  assert(!scan_pending && !navigation_pending && navigation_error);
 
   selected_index = 3U;
   music_navigate(false);
@@ -278,6 +249,8 @@ int main(void) {
   assert(navigation_pending && remote_next == 1U && pauses == 0U);
   set_result(1U, 4U, true);
   music_handle_storage_ready();
+  assert(!navigation_pending && !scan_pending && selected_index == 0U);
+  assert(strcmp(played, "1-0") == 0);
   music_service();
   assert(remote_next == 2U && pauses == 1U);
 
@@ -290,25 +263,29 @@ int main(void) {
   snprintf(selected_names[1], sizeof(selected_names[1]), "%s", "last");
   int prior_requests = requests;
   music_navigate(true);
+  assert(requests == prior_requests && selected_index == 0U);
+  music_navigate(false);
   assert(requests == prior_requests && selected_index == 1U);
   assert(strcmp(played, "last") == 0);
   music_navigate(false);
-  assert(requests == prior_requests && selected_index == 0U);
-  assert(strcmp(played, "first") == 0);
+  assert(requests == prior_requests && selected_index == 1U);
+  assert(strcmp(played, "last") == 0);
 
   selected_count = 4U;
+  selected_index = 3U;
   selected_has_next = true;
-  music_navigate(true);
-  assert(requested[requests - 1] == UINT32_MAX);
+  music_navigate(false);
+  assert(requests == prior_requests + 1 && requested[requests - 1] == 1U);
   music_library_open(page);
   assert(navigation_pending && scan_pending);
-  assert(requested[requests - 1] == UINT32_MAX);
+  assert(requests == prior_requests + 1);
   assert(active_test_screen == &library_screen);
+  set_result(1U, 4U, true);
+  music_handle_storage_ready();
+  assert(scan_pending && requested[requests - 1] == 0U);
   set_result(0U, 4U, true);
   music_handle_storage_ready();
-  assert(scan_pending);
-  music_handle_storage_ready();
-  assert(!scan_pending);
+  assert(!scan_pending && music_library_result_valid());
 
   page = 0U;
   selected_page = 0U;
@@ -317,27 +294,18 @@ int main(void) {
   selected_has_next = true;
   music_view = MUSIC_VIEW_PLAYER;
   music_navigate(false);
-  music_navigate(false);
-  assert(navigation_pending && navigation_count == 1U);
-  remote_next = 0U;
-  remote_count = 1U;
-  remote_commands[0].opcode = 2U;
-  unsigned prior_pauses = pauses;
-  music_service();
-  assert(remote_next == 0U);
-  music_equalizer_open();
+  assert(navigation_pending);
+  ui_set_screen(&equalizer_screen);
   set_result(1U, 4U, true);
   unsigned before_completion = draw_calls;
   const ui_input_t ready = {.storage_ready = true};
   music_handle_controls(&ready);
   music_equalizer_handle_input(&ready);
-  assert(!navigation_pending && !scan_pending && navigation_count == 0U);
-  assert(strcmp(played, "1-1") == 0);
+  assert(!navigation_pending && !scan_pending);
+  assert(strcmp(played, "1-0") == 0);
   assert(draw_calls == before_completion);
-  music_service();
-  assert(remote_next == 1U && pauses == prior_pauses + 1U);
-  music_player_open_screen();
-  assert(strcmp(player_name_text, "1-1") == 0);
+  ui_set_screen(&player_screen);
+  assert(strcmp(player_name_text, "1-0") == 0);
 
   set_result(0U, 4U, true);
   reject_scan = true;

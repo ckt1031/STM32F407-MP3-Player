@@ -45,7 +45,7 @@ it every 100 ms. Reads return the current STM32 state rather than a cache.
 
 An opcode is followed by an exact-length payload. Invalid opcodes, lengths, and
 values are ignored. Play and pause are explicit. Select a track on the device
-first; previous and next require the player screen.
+before using previous or next.
 
 | Opcode | Payload | Meaning | Example |
 | --- | --- | --- | --- |
@@ -58,8 +58,10 @@ first; previous and next require the player screen.
 | `12` | Three `int8` EQ gains: bass, mid, treble, each −12 to +12 dB | Set EQ | `12FD0003` (−3/0/+3 dB) |
 
 Signed values use two's-complement encoding. Commands enter an eight-entry UI
-queue; a full queue drops the command. Up to eight skips may wait for a library
-scan, after which further skips are rejected as busy.
+queue that drops incoming commands when full. Remote commands wait for an
+in-flight track skip to finish so play and pause apply in order. Extra local
+skip presses are ignored while a library scan is pending. Previous has no
+effect on the first track, and next has no effect on the last track.
 
 ### Status value
 
