@@ -4,25 +4,12 @@
 #include "cmsis_os2.h"
 #include "display/spi1_bus.h"
 #include "main.h"
-#include <stdbool.h>
 #include <stdatomic.h>
+#include <stdbool.h>
 
 #define ILI9341_SPI_TIMEOUT_MS 100U
 #define ILI9341_DMA_TIMEOUT_MS 1000U
 #define ILI9341_FILL_PIXELS (ILI9341_WIDTH * 8U)
-
-/* ILI9341 command bytes from datasheet sections 8.2 to 8.4. */
-#define CMD_SOFT_RESET 0x01U
-#define CMD_ENTER_SLEEP 0x10U
-#define CMD_EXIT_SLEEP 0x11U
-#define CMD_ENTER_NORMAL 0x13U
-#define CMD_DISPLAY_ON 0x29U
-#define CMD_COLUMN_ADDRESS 0x2AU
-#define CMD_PAGE_ADDRESS 0x2BU
-#define CMD_MEMORY_WRITE 0x2CU
-#define CMD_MADCTL 0x36U
-#define CMD_PIXEL_FORMAT 0x3AU
-#define CMD_INTERFACE_CONTROL 0xF6U
 
 extern SPI_HandleTypeDef hspi1;
 
@@ -86,19 +73,17 @@ static HAL_StatusTypeDef set_window(uint16_t x, uint16_t y, uint16_t width,
   put_be16(columns + 2, (uint16_t)(x + width - 1U));
   put_be16(pages, y);
   put_be16(pages + 2, (uint16_t)(y + height - 1U));
-  HAL_StatusTypeDef status =
-      write_command(CMD_COLUMN_ADDRESS, columns, sizeof(columns));
+  HAL_StatusTypeDef status = write_command(0x2AU, columns, sizeof(columns));
   if (status == HAL_OK) {
-    status = write_command(CMD_PAGE_ADDRESS, pages, sizeof(pages));
+    status = write_command(0x2BU, pages, sizeof(pages));
   }
   return status;
 }
 
 static bool valid_rect(uint16_t x, uint16_t y, uint16_t width,
                        uint16_t height) {
-  return width > 0U && height > 0U && x < ILI9341_WIDTH &&
-         y < ILI9341_HEIGHT && x + width <= ILI9341_WIDTH &&
-         y + height <= ILI9341_HEIGHT;
+  return width > 0U && height > 0U && x < ILI9341_WIDTH && y < ILI9341_HEIGHT &&
+         x + width <= ILI9341_WIDTH && y + height <= ILI9341_HEIGHT;
 }
 
 /* Select the rectangle, issue MEMORY_WRITE, then leave CS low and DCX high
@@ -110,7 +95,7 @@ static HAL_StatusTypeDef begin_memory_write(uint16_t x, uint16_t y,
     return status;
   }
 
-  uint8_t command = CMD_MEMORY_WRITE;
+  uint8_t command = 0x2CU;
   HAL_GPIO_WritePin(LCD_DCX_GPIO_Port, LCD_DCX_Pin, GPIO_PIN_RESET);
   HAL_GPIO_WritePin(LCD_CS_GPIO_Port, LCD_CS_Pin, GPIO_PIN_RESET);
   status = HAL_SPI_Transmit(&hspi1, &command, 1U, ILI9341_SPI_TIMEOUT_MS);
@@ -137,44 +122,62 @@ static HAL_StatusTypeDef write_pixel_bytes(const uint8_t *pixels, size_t size) {
 }
 
 HAL_StatusTypeDef ili9341_init(void) {
-  /* Delays precede their command. Extended commands require EXTC high. */
+  /* Delays precede their command. Panel-specific power and gamma values are
+   * retained; the command flow follows the ILI9341 application note. */
   static const struct {
     uint8_t command;
     uint8_t parameter_count;
     uint16_t delay_before_ms;
     uint8_t parameters[15];
   } steps[] = {
-      /* Command, parameter count, delay in ms, parameters. */
-      {CMD_ENTER_SLEEP, 0U, 0U, {0}},
-      {CMD_SOFT_RESET, 0U, 10U, {0}},
-      {CMD_EXIT_SLEEP, 0U, 200U, {0}},
-      {CMD_ENTER_NORMAL, 0U, 300U, {0}},
-
-      {0xcfU, 3U, 0U, {0x00U, 0xc1U, 0x30U}},               /* Power control B */
-      {0xedU, 4U, 0U, {0x64U, 0x03U, 0x12U, 0x81U}},       /* Power-on sequence */
-      {0xe8U, 3U, 0U, {0x85U, 0x00U, 0x78U}},               /* Driver timing A */
-      {0xcbU, 5U, 0U, {0x39U, 0x2cU, 0x00U, 0x34U, 0x02U}}, /* Power control A */
-      {0xf7U, 1U, 0U, {0x20U}},                             /* Pump ratio */
-      {0xeaU, 2U, 0U, {0x00U, 0x00U}},                      /* Driver timing B */
-      {0xc0U, 1U, 0U, {0x23U}},                             /* Power control 1 */
-      {0xc1U, 1U, 0U, {0x10U}},                             /* Power control 2 */
-      {0xc5U, 2U, 0U, {0x3eU, 0x28U}},                      /* VCOM control 1 */
-      {0xc7U, 1U, 0U, {0x86U}},                             /* VCOM control 2 */
-      {0xb1U, 2U, 0U, {0x00U, 0x13U}},                      /* Frame rate */
-      {0xb6U, 2U, 0U, {0x0aU, 0xa2U}},                      /* Display function */
-      {CMD_INTERFACE_CONTROL, 3U, 0U, {0x09U, 0x30U, 0x00U}},
-      {0xf2U, 1U, 0U, {0x00U}}, /* Disable 3G */
-      {0x26U, 1U, 0U, {0x01U}}, /* Select gamma curve 1 */
-      {0xe0U, 15U, 0U,         /* Positive gamma correction */
-       {0x0fU, 0x31U, 0x2bU, 0x0cU, 0x0eU, 0x08U, 0x4eU, 0xf1U,
-        0x37U, 0x07U, 0x10U, 0x03U, 0x0eU, 0x09U, 0x00U}},
-      {0xe1U, 15U, 0U,         /* Negative gamma correction */
-       {0x00U, 0x0eU, 0x14U, 0x03U, 0x11U, 0x07U, 0x31U, 0xc1U,
-        0x48U, 0x08U, 0x0fU, 0x0cU, 0x31U, 0x36U, 0x0fU}},
-
-      {CMD_MADCTL, 1U, 0U, {0x00U}},       /* Portrait, RGB order */
-      {CMD_PIXEL_FORMAT, 1U, 0U, {0x55U}}, /* 16-bit RGB565 */
-      {CMD_DISPLAY_ON, 0U, 50U, {0}},
+      /* Power control B (CFh), datasheet 8.4.2. */
+      {0xCFU, 3U, 0U, {0x00U, 0xC1U, 0x30U}},
+      /* Power on sequence control (EDh), datasheet 8.4.6. */
+      {0xEDU, 4U, 0U, {0x64U, 0x03U, 0x12U, 0x81U}},
+      /* Driver timing control A (E8h), datasheet 8.4.3. */
+      {0xE8U, 3U, 0U, {0x85U, 0x00U, 0x78U}},
+      /* Power control A (CBh), datasheet 8.4.1. */
+      {0xCBU, 5U, 0U, {0x39U, 0x2CU, 0x00U, 0x34U, 0x02U}},
+      /* Pump ratio control (F7h), datasheet 8.4.8. */
+      {0xF7U, 1U, 0U, {0x20U}},
+      /* Driver timing control B (EAh), datasheet 8.4.5. */
+      {0xEAU, 2U, 0U, {0x00U, 0x00U}},
+      /* Power control 1 (C0h), datasheet 8.3.16. */
+      {0xC0U, 1U, 0U, {0x23U}},
+      /* Power control 2 (C1h), datasheet 8.3.17. */
+      {0xC1U, 1U, 0U, {0x10U}},
+      /* VCOM control 1 (C5h), datasheet 8.3.18. */
+      {0xC5U, 2U, 0U, {0x3EU, 0x28U}},
+      /* VCOM control 2 (C7h), datasheet 8.3.19. */
+      {0xC7U, 1U, 0U, {0x86U}},
+      /* Frame rate control 1 (B1h), datasheet 8.3.2. */
+      {0xB1U, 2U, 0U, {0x00U, 0x13U}},
+      /* Display function control (B6h), datasheet 8.3.7. */
+      {0xB6U, 2U, 0U, {0x0AU, 0xA2U}},
+      /* Memory access control (36h), datasheet 8.2.29: portrait, BGR order. */
+      {0x36U, 1U, 0U, {0x08U}},
+      /* Pixel format set (3Ah), datasheet 8.2.33: 16-bit RGB565. */
+      {0x3AU, 1U, 0U, {0x55U}},
+      /* Enable 3G (F2h), datasheet 8.4.7: parameter 00h disables 3-gamma. */
+      {0xF2U, 1U, 0U, {0x00U}},
+      /* Gamma set (26h), datasheet 8.2.17: gamma curve 1. */
+      {0x26U, 1U, 0U, {0x01U}},
+      /* Positive gamma correction (E0h), datasheet 8.3.24. */
+      {0xE0U,
+       15U,
+       0U,
+       {0x0FU, 0x31U, 0x2BU, 0x0CU, 0x0EU, 0x08U, 0x4EU, 0xF1U, 0x37U, 0x07U,
+        0x10U, 0x03U, 0x0EU, 0x09U, 0x00U}},
+      /* Negative gamma correction (E1h), datasheet 8.3.25. */
+      {0xE1U,
+       15U,
+       0U,
+       {0x00U, 0x0EU, 0x14U, 0x03U, 0x11U, 0x07U, 0x31U, 0xC1U, 0x48U, 0x08U,
+        0x0FU, 0x0CU, 0x31U, 0x36U, 0x0FU}},
+      /* Sleep out (11h), datasheet 8.2.12. */
+      {0x11U, 0U, 0U, {0}},
+      /* Display on (29h), datasheet 8.2.19; sleep out requires 120 ms. */
+      {0x29U, 0U, 120U, {0}},
   };
 
   dma_done = osSemaphoreNew(1U, 0U, NULL);
