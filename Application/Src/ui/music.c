@@ -73,12 +73,6 @@ static const ui_rect_t player_eq_rect = {
     .width = 64U,
     .height = 38U,
 };
-static const ui_rect_t player_volume_rect = {
-    .x = 108U,
-    .y = 8U,
-    .width = 120U,
-    .height = 44U,
-};
 static const ui_rect_t player_previous_rect = {
     .x = 24U,
     .y = 155U,
@@ -337,10 +331,6 @@ static void music_volume_draw(void) {
   snprintf(text, sizeof(text), "%u%%", (unsigned)value);
   ui_draw_text(172U, 16U, 56U, text,
                UI_THEME_TEXT, UI_THEME_BACKGROUND, UI_ALIGN_RIGHT);
-  ui_rect_t track = player_volume_rect;
-  track.y = 38U;
-  track.height = 6U;
-  music_bar_draw(track, value, 0, 100);
   displayed_volume = value;
 }
 
@@ -683,16 +673,6 @@ static void music_player_handle_input(const ui_input_t *input) {
   } else if (ui_input_hit(input, player_next_rect)) {
     music_navigate(false);
     return;
-  }
-  if (input->touch_active &&
-      input->touch_x >= (int16_t)player_volume_rect.x &&
-      input->touch_x < (int16_t)(player_volume_rect.x +
-                                 player_volume_rect.width) &&
-      input->touch_y >= (int16_t)player_volume_rect.y &&
-      input->touch_y < (int16_t)(player_volume_rect.y +
-                                 player_volume_rect.height)) {
-    music_set_volume(music_bar_value(player_volume_rect, input->touch_x, 0,
-                                     100));
   }
   if (osKernelGetTickCount() - last_player_tick >=
       APP_MS_TO_TICKS(MUSIC_STATUS_MS)) {
