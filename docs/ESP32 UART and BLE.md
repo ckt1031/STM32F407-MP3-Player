@@ -33,7 +33,7 @@ Service UUID: `4bbaba4d-45cf-4cfc-bbd0-c41d84b0216f`.
 | Characteristic | UUID | Properties | Value |
 | --- | --- | --- | --- |
 | Command | `c6ce06bb-6d21-4e13-9e1e-d91e1572b8a7` | Write | One command |
-| Status | `2475b3ef-ed40-40eb-8bb5-74779352d3ea` | Read, Notify | Applied state, 6 bytes |
+| Status | `2475b3ef-ed40-40eb-8bb5-74779352d3ea` | Read, Notify | Applied state, 7 bytes |
 | Current Track | `aa25c6b1-07d8-4158-872e-7c27a0f29cea` | Read | Availability and UTF-8 title |
 | Track Changed | `969a195c-e8a0-4f29-9c39-217f466b8d08` | Read, Notify | Change signal, one byte |
 
@@ -56,6 +56,7 @@ before using previous or next.
 | `10` | `uint8` volume, 0–100% | Set volume | `1032` (50%) |
 | `11` | `uint8` filter: `00` bypass, `01` low-pass, `02` high-pass | Select filter | `1101` |
 | `12` | Three `int8` EQ gains: bass, mid, treble, each −12 to +12 dB | Set EQ | `12FD0003` (−3/0/+3 dB) |
+| `13` | `uint8` speed: `00` 0.75x, `01` 1.0x, `02` 1.25x | Set playback speed | `1302` (1.25x) |
 
 Signed values use two's-complement encoding. Commands enter an eight-entry UI
 queue that drops incoming commands when full. Remote commands wait for an
@@ -73,11 +74,12 @@ the first track to the last, and next wraps from the last track to the first.
 | 3 | Bass | `int8`, −12 to +12 dB |
 | 4 | Mid | `int8`, −12 to +12 dB |
 | 5 | Treble | `int8`, −12 to +12 dB |
+| 6 | Speed | `00` 0.75x, `01` 1.0x, `02` 1.25x |
 
-For example, `013201FD0003` means playing, 50% volume, low-pass, and −3/0/+3 dB
-EQ. Status is the applied state. A BLE write confirms only GATT delivery, not
-application; there are no per-command acknowledgements or errors, and
-unchanged state does not notify.
+For example, `013201FD000302` means playing at 1.25x, 50% volume, low-pass,
+and −3/0/+3 dB EQ. Status is the applied state. A BLE write confirms only GATT
+delivery, not application; there are no per-command acknowledgements or
+errors, and unchanged state does not notify.
 
 ### Current track
 

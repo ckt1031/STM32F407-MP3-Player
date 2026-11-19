@@ -797,6 +797,12 @@ void music_service(void) {
       }
       break;
     }
+    case 0x13U:
+      audio_set_speed((audio_speed_t)command.value[0]);
+      if (music_view == MUSIC_VIEW_PLAYER) {
+        music_player_speed_draw();
+      }
+      break;
     default:
       break;
     }

@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #define BLE_PLAYER_TITLE_SIZE 65U
+#define BLE_PLAYER_STATUS_LENGTH 7U
 
 #define BLE_PLAYER_STATUS_CHANGED 0x01U
 #define BLE_PLAYER_TRACK_CHANGED 0x02U
@@ -27,7 +28,7 @@ void ble_player_reset(void);
 /* Refresh the published state and consume the latest title. BLE task only. */
 uint8_t ble_player_process(void);
 /* Snapshots for ATT reads and notifications. BLE task only. */
-void ble_player_status(uint8_t status[6]);
+void ble_player_status(uint8_t status[BLE_PLAYER_STATUS_LENGTH]);
 /* Returns the availability byte followed by the UTF-8 title. */
 uint16_t ble_player_track(uint8_t *value);
 

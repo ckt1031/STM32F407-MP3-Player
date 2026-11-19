@@ -268,6 +268,12 @@ int main(void) {
   assert(strcmp(played, "1-0") == 0);
   music_service();
   assert(remote_next == 2U && pauses == 1U);
+  remote_commands[0] =
+      (ble_player_command_t){.opcode = 0x13U, .value = {AUDIO_SPEED_0_75X}};
+  remote_count = 1U;
+  remote_next = 0U;
+  music_service();
+  assert(speed == AUDIO_SPEED_0_75X);
 
   set_result(0U, 4U, true);
   page = 0U;

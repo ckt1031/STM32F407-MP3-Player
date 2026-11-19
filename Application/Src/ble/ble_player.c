@@ -8,7 +8,7 @@
 
 static osMessageQueueId_t commands;
 static osMessageQueueId_t titles;
-static uint8_t last_status[6];
+static uint8_t last_status[BLE_PLAYER_STATUS_LENGTH];
 static bool status_valid;
 static char current_title[BLE_PLAYER_TITLE_SIZE];
 
@@ -29,7 +29,8 @@ void ble_player_write(const uint8_t *value, size_t length) {
         (opcode == 0x12U && length == 4U && (int8_t)value[1] >= -12 &&
          (int8_t)value[1] <= 12 && (int8_t)value[2] >= -12 &&
          (int8_t)value[2] <= 12 && (int8_t)value[3] >= -12 &&
-         (int8_t)value[3] <= 12))) {
+         (int8_t)value[3] <= 12) ||
+        (opcode == 0x13U && length == 2U && value[1] < AUDIO_SPEED_COUNT))) {
     return;
   }
   ble_player_command_t request = {opcode, {0, 0, 0}};
@@ -68,14 +69,14 @@ uint8_t ble_player_process(void) {
   uint8_t changes = 0U;
   audio_state_t state = audio_get_state();
   audio_eq_t eq = audio_get_eq();
-  uint8_t status[6] = {state == AUDIO_PLAYING  ? 1U
-                       : state == AUDIO_PAUSED ? 2U
-                                               : 0U,
-                       audio_get_volume(),
-                       (uint8_t)audio_get_filter(),
-                       (uint8_t)eq.bass,
-                       (uint8_t)eq.mid,
-                       (uint8_t)eq.treble};
+  uint8_t status[BLE_PLAYER_STATUS_LENGTH] = {
+      state == AUDIO_PLAYING  ? 1U : state == AUDIO_PAUSED ? 2U : 0U,
+      audio_get_volume(),
+      (uint8_t)audio_get_filter(),
+      (uint8_t)eq.bass,
+      (uint8_t)eq.mid,
+      (uint8_t)eq.treble,
+      (uint8_t)audio_get_speed()};
   if (!status_valid || memcmp(status, last_status, sizeof(status)) != 0) {
     memcpy(last_status, status, sizeof(status));
     status_valid = true;
@@ -90,7 +91,7 @@ uint8_t ble_player_process(void) {
   return changes;
 }
 
-void ble_player_status(uint8_t status[6]) {
+void ble_player_status(uint8_t status[BLE_PLAYER_STATUS_LENGTH]) {
   memcpy(status, last_status, sizeof(last_status));
 }
 

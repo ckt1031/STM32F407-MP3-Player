@@ -7,7 +7,7 @@ class Element {
   constructor(id = '') { this.id = id; this.disabled = false; this.dataset = {}; this.value = '0'; }
 }
 const ids = ['connect', 'disconnect', 'connection', 'message', 'controls', 'track', 'playback',
-  'volume', 'volume-value', 'filter', 'bass', 'bass-value', 'mid', 'mid-value', 'treble', 'treble-value'];
+  'volume', 'volume-value', 'speed', 'filter', 'bass', 'bass-value', 'mid', 'mid-value', 'treble', 'treble-value'];
 const elements = Object.fromEntries(ids.map(id => [id, new Element(id)]));
 const buttons = [1, 2, 3, 4].map(opcode => Object.assign(new Element(), {dataset: {command: String(opcode)}}));
 const listeners = {};
@@ -21,7 +21,7 @@ const chars = {
   },
   '2475b3ef-ed40-40eb-8bb5-74779352d3ea': {
     addEventListener(name, fn) { listeners.status = fn; }, async startNotifications() {},
-    async readValue() { return new DataView(Uint8Array.from([0, 50, 0, 0, 0, 0]).buffer); }
+    async readValue() { return new DataView(Uint8Array.from([0, 50, 0, 0, 0, 0, 2]).buffer); }
   },
   'aa25c6b1-07d8-4158-872e-7c27a0f29cea': { async readValue() { return currentTrack(); } },
   '969a195c-e8a0-4f29-9c39-217f466b8d08': {
@@ -52,14 +52,18 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 const previous = buttons[2], next = buttons[3];
 (async () => {
   await elements.connect.onclick();
+  assert(elements.speed.value === 2, 'status sets playback speed');
+  elements.speed.value = '0';
+  elements.speed.onchange(); await flush();
+  assert.deepEqual(writes, [[0x13, 0]], 'speed selector sends selected value');
   previous.onclick(); previous.onclick(); next.onclick();
   assert(previous.disabled && next.disabled);
   await flush();
-  assert.deepEqual(writes, [[3]], 'rapid clicks issue only one write');
+  assert.deepEqual(writes, [[0x13, 0], [3]], 'rapid clicks issue only one write');
   listeners.track(); await flush();
   assert(!previous.disabled && !next.disabled, 'track update unlocks controls');
   next.onclick(); await flush();
-  assert.deepEqual(writes, [[3], [4]]);
+  assert.deepEqual(writes, [[0x13, 0], [3], [4]]);
   [...timers.values()][0]();
   assert(!next.disabled && elements.message.textContent.includes('No track update'));
   failWrite = true; previous.onclick(); await flush();

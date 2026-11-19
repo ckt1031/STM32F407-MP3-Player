@@ -8,7 +8,6 @@
 #include <string.h>
 #include <stdio.h>
 
-#define BLE_STATUS_LENGTH 6U
 #define BLE_TRACK_CHANGED_VALUE 1U
 
 /* Player Control service and characteristics in canonical order. BTstack
@@ -48,7 +47,7 @@ static uint16_t track_handle;
 static uint16_t track_changed_handle;
 static uint16_t track_changed_cccd_handle;
 
-static uint8_t status_value[BLE_STATUS_LENGTH];
+static uint8_t status_value[BLE_PLAYER_STATUS_LENGTH];
 static uint8_t track_value[BLE_PLAYER_TITLE_SIZE + 1U];
 static const uint8_t track_changed_value = BLE_TRACK_CHANGED_VALUE;
 
@@ -74,7 +73,7 @@ static uint16_t ble_profile_read(hci_con_handle_t con_handle,
                                  uint8_t *buffer, uint16_t buffer_size) {
   (void)con_handle;
   if (att_handle == status_handle) {
-    return att_read_callback_handle_blob(status_value, BLE_STATUS_LENGTH,
+    return att_read_callback_handle_blob(status_value, BLE_PLAYER_STATUS_LENGTH,
                                          offset, buffer, buffer_size);
   }
   if (att_handle == track_handle) {
@@ -209,7 +208,7 @@ static void ble_profile_notify_ready(void *context) {
   uint8_t result = ERROR_CODE_SUCCESS;
   if (connection->status_pending && connection->status_subscribed) {
     result = att_server_notify(connection->connection, status_handle,
-                               status_value, BLE_STATUS_LENGTH);
+                               status_value, BLE_PLAYER_STATUS_LENGTH);
     connection->status_pending = false;
   } else if (connection->track_pending && connection->track_subscribed) {
     result = att_server_notify(connection->connection, track_changed_handle,

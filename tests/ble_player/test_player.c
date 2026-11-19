@@ -49,6 +49,7 @@ audio_state_t audio_get_state(void) { return AUDIO_PLAYING; }
 uint8_t audio_get_volume(void) { return 50; }
 audio_filter_t audio_get_filter(void) { return AUDIO_FILTER_LOW_PASS; }
 audio_eq_t audio_get_eq(void) { return (audio_eq_t){-3, 0, 3}; }
+audio_speed_t audio_get_speed(void) { return AUDIO_SPEED_1_25X; }
 
 static void write_command(uint8_t opcode, uint8_t a, uint8_t b, uint8_t c,
                           size_t length) {
@@ -66,17 +67,22 @@ int main(void) {
   write_command(0x11, 3, 0, 0, 2);
   write_command(0x12, 13, 0, 0, 4);
   write_command(0x12, 0, 0, 0, 3);
+  write_command(0x13, 3, 0, 0, 2);
+  write_command(0x13, 0, 0, 0, 1);
 
   ble_player_command_t request;
   assert(!ble_player_take_command(&request));
   write_command(1, 0, 0, 0, 1);
   write_command(0x10, 100, 0, 0, 2);
   write_command(0x12, 0xF4, 0, 12, 4);
+  write_command(0x13, 2, 0, 0, 2);
   assert(ble_player_take_command(&request) && request.opcode == 1);
   assert(ble_player_take_command(&request) && request.opcode == 0x10 &&
          request.value[0] == 100);
   assert(ble_player_take_command(&request) && request.opcode == 0x12 &&
          request.value[0] == 0xF4 && request.value[2] == 12);
+  assert(ble_player_take_command(&request) && request.opcode == 0x13 &&
+         request.value[0] == 2);
 
   /* The queue holds eight commands; the ninth is dropped. */
   for (int i = 0; i < 9; ++i)
@@ -86,9 +92,9 @@ int main(void) {
   assert(!ble_player_take_command(&request));
 
   assert(ble_player_process() & BLE_PLAYER_STATUS_CHANGED);
-  uint8_t status[6];
+  uint8_t status[BLE_PLAYER_STATUS_LENGTH];
   ble_player_status(status);
-  const uint8_t expected[] = {1, 50, 1, 0xFD, 0, 3};
+  const uint8_t expected[] = {1, 50, 1, 0xFD, 0, 3, 2};
   assert(memcmp(status, expected, sizeof(status)) == 0);
   assert(ble_player_process() == 0);
 

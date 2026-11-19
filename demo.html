@@ -30,6 +30,9 @@
       <label for="volume" class="col-2">Volume</label><input class="form-range flex-grow-1" id="volume" type="range" min="0" max="100" value="50"><output id="volume-value">50%</output>
     </div>
     <div class="d-flex align-items-center gap-3 mb-3">
+      <label for="speed" class="col-2">Speed</label><select class="form-select w-auto" id="speed"><option value="0">0.75x</option><option value="1">1.0x</option><option value="2">1.25x</option></select>
+    </div>
+    <div class="d-flex align-items-center gap-3 mb-3">
       <label for="filter" class="col-2">Filter</label><select class="form-select w-auto" id="filter"><option value="0">Bypass</option><option value="1">Low-pass</option><option value="2">High-pass</option></select>
     </div>
     <div class="d-flex align-items-center gap-3 mb-3">
@@ -107,13 +110,14 @@ function skip(opcode) {
   });
 }
 function showStatus(value) {
-  if (value.byteLength !== 6) { message('Invalid player status'); return; }
+  if (value.byteLength !== 7) { message('Invalid player status'); return; }
   $('playback').textContent = ['Stopped', 'Playing', 'Paused'][value.getUint8(0)] || 'Unknown';
   $('volume').value = value.getUint8(1); $('volume-value').textContent = `${value.getUint8(1)}%`;
   $('filter').value = value.getUint8(2);
   ['bass', 'mid', 'treble'].forEach((id, i) => {
     const gain = value.getInt8(i + 3); $(id).value = gain; $(`${id}-value`).textContent = `${gain} dB`;
   });
+  $('speed').value = value.getUint8(6);
 }
 async function readTrack() {
   if (!track) return;
@@ -170,6 +174,7 @@ document.querySelectorAll('[data-command]').forEach(button => button.onclick = (
 });
 $('volume').oninput = () => $('volume-value').textContent = `${$('volume').value}%`;
 $('volume').onchange = () => send(0x10, Number($('volume').value));
+$('speed').onchange = () => send(0x13, Number($('speed').value));
 $('filter').onchange = () => send(0x11, Number($('filter').value));
 ['bass', 'mid', 'treble'].forEach(id => {
   $(id).oninput = () => $(`${id}-value`).textContent = `${$(id).value} dB`;
