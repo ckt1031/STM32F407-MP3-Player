@@ -1,5 +1,6 @@
 #include "ble/ble_host.h"
 
+#include "app_util.h"
 #include "ble/ble_player.h"
 #include "ble/ble_profile.h"
 #include "ble/ble_uart.h"
@@ -19,6 +20,7 @@
 const btstack_uart_block_t *btstack_uart_block_freertos_instance(void);
 
 #define BLE_HOST_DEVICE_NAME "ELEC3300 Music 32"
+#define BLE_CONTROLLER_BOOT_GRACE_MS 500U
 #define BLE_POLL_PERIOD_MS 100U
 #define BLE_RANDOM_ADDRESS_UPDATE_MS (120U * 60U * 1000U)
 
@@ -142,6 +144,9 @@ static void ble_host_poll_timer(struct btstack_timer_source *timer) {
 
 void ble_host_task(void *argument) {
   (void)argument;
+
+  /* GPIO43 carries the ESP32-S3 ROM console before the HCI UART takes over. */
+  osDelay(APP_MS_TO_TICKS(BLE_CONTROLLER_BOOT_GRACE_MS));
 
   // Initialize the configured memory pools before starting the stack.
   btstack_memory_init();
