@@ -11,9 +11,6 @@
  */
 
 #define HAVE_FREERTOS_TASK_NOTIFICATIONS
-/* The STM32 UART can finish a block before returning, so the transport may
- * report synchronous completion. */
-#define HAVE_HAL_UART_BUFFERS
 
 #define ENABLE_BLE
 #define ENABLE_LE_PERIPHERAL

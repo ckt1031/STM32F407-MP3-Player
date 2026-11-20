@@ -33,6 +33,30 @@ add_executable(${CMAKE_PROJECT_NAME})
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
 
+# BlueKitchen's STM32F4 port preserves the byte waiting between H4 blocks
+# by skipping the receive-start overrun clear. Apply that fix to USART2 in
+# a build copy so the vendor HAL stays available for CubeMX regeneration.
+set(HAL_UART_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_uart.c")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${HAL_UART_SOURCE}")
+file(READ "${HAL_UART_SOURCE}" hal_uart_source)
+set(hal_uart_rx_clear [=[  /* Clear the Overrun flag just before enabling the DMA Rx request: can be mandatory for the second transfer */
+  __HAL_UART_CLEAR_OREFLAG(huart);]=])
+string(FIND "${hal_uart_source}" "${hal_uart_rx_clear}" hal_uart_rx_clear_position)
+if(hal_uart_rx_clear_position EQUAL -1)
+    message(FATAL_ERROR "Review the BTstack USART2 DMA workaround for this STM32F4 HAL version")
+endif()
+string(REPLACE "${hal_uart_rx_clear}" [=[  /* USART2 H4: DR may already contain the first byte of the next block. */
+  if (huart->Instance != USART2)
+  {
+    __HAL_UART_CLEAR_OREFLAG(huart);
+  }]=] hal_uart_source "${hal_uart_source}")
+set(patched_hal_uart "${CMAKE_CURRENT_BINARY_DIR}/stm32f4xx_hal_uart.c")
+file(CONFIGURE OUTPUT "${patched_hal_uart}" CONTENT "${hal_uart_source}" @ONLY)
+get_target_property(stm32_driver_sources STM32_Drivers SOURCES)
+list(FILTER stm32_driver_sources EXCLUDE REGEX "/stm32f4xx_hal_uart[.]c$")
+set_property(TARGET STM32_Drivers PROPERTY SOURCES "${stm32_driver_sources}")
+target_sources(STM32_Drivers PRIVATE "${patched_hal_uart}")
+
 # minimp3 is a source-only, single-header MP3 decoder. Keep it as an
 # interface target so the public header is available to application sources;
 # Application/Src/audio/minimp3.c provides the implementation translation unit.
