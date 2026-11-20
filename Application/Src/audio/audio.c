@@ -203,15 +203,21 @@ static bool audio_read_input(void) {
   return read_ok;
 }
 
-/* One frame, EOF, or failure. Consumed metadata/invalid bytes are discarded;
+typedef enum {
+  AUDIO_DECODE_ERROR,
+  AUDIO_DECODE_EOF,
+  AUDIO_DECODE_FRAME_READY
+} audio_decode_result_t;
+
+/* Consumed metadata/invalid bytes are discarded;
  * minimp3 retains Layer III's bit reservoir between valid frames. */
-static int audio_decode_frame(void) {
+static audio_decode_result_t audio_decode_frame(void) {
   for (;;) {
     if (!audio_read_input()) {
-      return -1;
+      return AUDIO_DECODE_ERROR;
     }
     if (input_size == 0U) {
-      return 0;
+      return AUDIO_DECODE_EOF;
     }
     mp3dec_frame_info_t info = {0};
     int frames =
@@ -220,7 +226,7 @@ static int audio_decode_frame(void) {
       if (!input_eof) {
         printf("Audio: decoder could not advance through MP3 data\r\n");
       }
-      return input_eof ? 0 : -1;
+      return input_eof ? AUDIO_DECODE_EOF : AUDIO_DECODE_ERROR;
     }
     size_t consumed = (size_t)info.frame_bytes;
     if (info.hz == 0 && !input_eof && consumed == input_size) {
@@ -236,11 +242,11 @@ static int audio_decode_frame(void) {
         printf("Audio: expected 44.1/48 kHz mono/stereo MP3; "
                "got %d Hz, %d channels, layer %d\r\n",
                info.hz, info.channels, info.layer);
-        return -1;
+        return AUDIO_DECODE_ERROR;
       }
       if (sample_rate != 0U && sample_rate != (uint32_t)info.hz) {
         printf("Audio: sample rate changed within the track\r\n");
-        return -1;
+        return AUDIO_DECODE_ERROR;
       }
       if (sample_rate == 0U && info.bitrate_kbps > 0) {
         uint32_t bytes_per_second = (uint32_t)info.bitrate_kbps * 125U;
@@ -251,7 +257,7 @@ static int audio_decode_frame(void) {
       decoded_frames = (size_t)frames;
       decoded_source_frames += decoded_frames;
       decoded_channels = (uint8_t)info.channels;
-      return 1;
+      return AUDIO_DECODE_FRAME_READY;
     }
   }
 }
@@ -278,11 +284,11 @@ static bool audio_fill_half(int16_t *samples, bool *last) {
     if (written == half_frames) {
       return true;
     }
-    int result = audio_decode_frame();
-    if (result < 0) {
+    audio_decode_result_t result = audio_decode_frame();
+    if (result == AUDIO_DECODE_ERROR) {
       return false;
     }
-    if (result == 0) {
+    if (result == AUDIO_DECODE_EOF) {
       written += audio_pcm_pipeline_write(
           &postprocess, playback_speed, playback_volume, samples + written * 2U,
           half_frames - written, true);
@@ -374,40 +380,42 @@ static bool audio_start_song(const char *filename) {
   return true;
 }
 
+static void audio_process_command(void) {
+  const audio_state_t current = audio_get_state();
+  const bool active = current == AUDIO_PLAYING || current == AUDIO_PAUSED;
+  audio_command_t command;
+  /* Wait for a command while idle. During playback, audio_run waits for
+   * DMA events between command checks. */
+  if (osMessageQueueGet(commands, &command, NULL,
+                        active ? 0U : osWaitForever) != osOK) {
+    return;
+  }
+  if (command.type == AUDIO_COMMAND_PLAY ||
+      (command.type == AUDIO_COMMAND_RESUME && !active)) {
+    if (!audio_start_song(command.filename)) {
+      audio_finish(AUDIO_ERROR);
+    }
+  } else if (command.type == AUDIO_COMMAND_STOP) {
+    audio_finish(AUDIO_STOPPED);
+  } else if (command.type == AUDIO_COMMAND_SPEAKER) {
+    audio_output_set_speaker_enabled(command.speaker_enabled);
+  } else if ((command.type == AUDIO_COMMAND_TOGGLE && active) ||
+             (command.type == AUDIO_COMMAND_PAUSE && current == AUDIO_PLAYING) ||
+             (command.type == AUDIO_COMMAND_RESUME && current == AUDIO_PAUSED)) {
+    const bool paused = current == AUDIO_PLAYING;
+    if (!audio_output_pause(paused)) {
+      audio_finish(AUDIO_ERROR);
+    } else {
+      last_dma_tick = osKernelGetTickCount();
+      atomic_store(&state, paused ? AUDIO_PAUSED : AUDIO_PLAYING);
+    }
+  }
+}
+
 void audio_run(void) {
   for (;;) {
-    audio_state_t current = audio_get_state();
-    bool active = current == AUDIO_PLAYING || current == AUDIO_PAUSED;
-    audio_command_t command;
-    /* Idle playback blocks without polling. During playback the DMA wait
-     * below bounds command latency; the queue owns copies of all filenames. */
-    if (osMessageQueueGet(commands, &command, NULL,
-                          active ? 0U : osWaitForever) == osOK) {
-      if (command.type == AUDIO_COMMAND_PLAY ||
-          (command.type == AUDIO_COMMAND_RESUME && !active)) {
-        if (!audio_start_song(command.filename)) {
-          audio_finish(AUDIO_ERROR);
-        }
-      } else if (command.type == AUDIO_COMMAND_STOP) {
-        audio_finish(AUDIO_STOPPED);
-      } else if (command.type == AUDIO_COMMAND_SPEAKER) {
-        audio_output_set_speaker_enabled(command.speaker_enabled);
-      } else if (active &&
-                 (command.type == AUDIO_COMMAND_TOGGLE ||
-                  (command.type == AUDIO_COMMAND_PAUSE &&
-                   current == AUDIO_PLAYING) ||
-                  (command.type == AUDIO_COMMAND_RESUME &&
-                   current == AUDIO_PAUSED))) {
-        bool paused = current == AUDIO_PLAYING;
-        if (!audio_output_pause(paused)) {
-          audio_finish(AUDIO_ERROR);
-        } else {
-          last_dma_tick = osKernelGetTickCount();
-          atomic_store(&state, paused ? AUDIO_PAUSED : AUDIO_PLAYING);
-        }
-      }
-    }
-    current = audio_get_state();
+    audio_process_command();
+    const audio_state_t current = audio_get_state();
     if (current != AUDIO_PLAYING && current != AUDIO_PAUSED) {
       continue;
     }
