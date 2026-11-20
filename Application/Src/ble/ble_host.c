@@ -135,10 +135,6 @@ static void ble_host_poll_timer(struct btstack_timer_source *timer) {
   if (error != 0U) {
     printf("BLE: UART error 0x%lX\r\n", (unsigned long)error);
   }
-  uint32_t overruns = ble_uart_overruns_take();
-  if (overruns != 0U) {
-    printf("BLE: %lu UART receive overruns\r\n", (unsigned long)overruns);
-  }
 
   btstack_run_loop_set_timer(timer, BLE_POLL_PERIOD_MS);
   btstack_run_loop_add_timer(timer);

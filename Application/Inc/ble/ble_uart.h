@@ -3,9 +3,7 @@
 
 #include <stdint.h>
 
-/* Receive failures recorded by the USART2 interrupt path. The BLE task reads
- * and clears them from its status timer. */
+/* Read and clear the accumulated USART2 error flags. */
 uint32_t ble_uart_error_take(void);
-uint32_t ble_uart_overruns_take(void);
 
 #endif
