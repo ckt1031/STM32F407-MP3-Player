@@ -53,7 +53,7 @@ before using previous or next.
 | `02` | none | Pause | `02` |
 | `03` | none | Previous track | `03` |
 | `04` | none | Next track | `04` |
-| `10` | `uint8` volume, 0–100% | Set volume | `1032` (50%) |
+| `10` | `uint8` volume, 0–200% | Set volume | `1032` (50%) |
 | `11` | `uint8` filter: `00` bypass, `01` low-pass, `02` high-pass | Select filter | `1101` |
 | `12` | Three `int8` EQ gains: bass, mid, treble, each −12 to +12 dB | Set EQ | `12FD0003` (−3/0/+3 dB) |
 | `13` | `uint8` speed: `00` 0.75x, `01` 1.0x, `02` 1.25x, `03` 0.5x, `04` 1.5x, `05` 2.0x | Set playback speed | `1302` (1.25x) |
@@ -69,7 +69,7 @@ the first track to the last, and next wraps from the last track to the first.
 | Byte | Field | Encoding |
 | --- | --- | --- |
 | 0 | Playback | `00` stopped, `01` playing, `02` paused |
-| 1 | Volume | `uint8`, 0–100% |
+| 1 | Volume | `uint8`, 0–200% |
 | 2 | Filter | `00` bypass, `01` low-pass, `02` high-pass |
 | 3 | Bass | `int8`, −12 to +12 dB |
 | 4 | Mid | `int8`, −12 to +12 dB |

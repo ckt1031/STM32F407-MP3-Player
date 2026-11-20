@@ -377,6 +377,10 @@ int main(void) {
   music_handle_controls(&background);
   assert(audio_state == AUDIO_PAUSED && speed == AUDIO_SPEED_1_25X);
   assert(volume == 51U && draw_calls == before_background);
+  volume = 199U;
+  const ui_input_t raise_volume = {.encoder_delta = 8};
+  music_handle_controls(&raise_volume);
+  assert(volume == 200U && draw_calls == before_background);
   const ui_input_t next_track = {.next = true};
   music_handle_controls(&next_track);
   assert(strcmp(played, "second") == 0 && selected_index == 1U);

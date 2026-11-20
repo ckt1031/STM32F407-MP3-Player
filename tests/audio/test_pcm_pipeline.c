@@ -62,6 +62,14 @@ int main(void) {
   static const int16_t saturated[] = {INT16_MAX, INT16_MIN};
   check_block(overrange, 1U, 2U, AUDIO_SPEED_1_0X, false, saturated, 1U);
 
+  static const float boost[] = {0.25f, -0.25f, 0.75f, -0.75f};
+  audio_pcm_pipeline_reset(&process);
+  audio_pcm_pipeline_begin_frame(&process, boost, 2U, 2U);
+  assert(audio_pcm_pipeline_write(&process, AUDIO_SPEED_1_0X, 200U, output,
+                                 2U, false) == 2U);
+  assert(output[0] == 16384 && output[1] == -16384 &&
+         output[2] == INT16_MAX && output[3] == INT16_MIN);
+
   /* Linear interpolation crosses the decoder-frame boundary using the held
    * last sample. Global positions 0, 0.75, ..., 7.5 produce this sequence. */
   static const float second[] = {PCM(16), PCM(20), PCM(24), PCM(28)};

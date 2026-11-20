@@ -63,7 +63,7 @@ int main(void) {
   write_command(0, 0, 0, 0, 1);
   write_command(5, 0, 0, 0, 1);
   write_command(1, 0, 0, 0, 2);
-  write_command(0x10, 101, 0, 0, 2);
+  write_command(0x10, 201, 0, 0, 2);
   write_command(0x11, 3, 0, 0, 2);
   write_command(0x12, 13, 0, 0, 4);
   write_command(0x12, 0, 0, 0, 3);
@@ -73,12 +73,12 @@ int main(void) {
   ble_player_command_t request;
   assert(!ble_player_take_command(&request));
   write_command(1, 0, 0, 0, 1);
-  write_command(0x10, 100, 0, 0, 2);
+  write_command(0x10, 200, 0, 0, 2);
   write_command(0x12, 0xF4, 0, 12, 4);
   write_command(0x13, 2, 0, 0, 2);
   assert(ble_player_take_command(&request) && request.opcode == 1);
   assert(ble_player_take_command(&request) && request.opcode == 0x10 &&
-         request.value[0] == 100);
+         request.value[0] == 200);
   assert(ble_player_take_command(&request) && request.opcode == 0x12 &&
          request.value[0] == 0xF4 && request.value[2] == 12);
   assert(ble_player_take_command(&request) && request.opcode == 0x13 &&

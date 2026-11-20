@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #define AUDIO_DEFAULT_VOLUME 50U
+#define AUDIO_MAX_VOLUME 200U
 #define AUDIO_EQ_GAIN_MIN_DB (-12)
 #define AUDIO_EQ_GAIN_MAX_DB 12
 
@@ -54,7 +55,8 @@ bool audio_toggle_pause(void);
 /* Explicit remote play/pause; play starts filename if no track is active. */
 bool audio_set_playing(bool playing, const char *filename);
 bool audio_stop(void);
-/* Linear PCM amplitude, 0..100 percent; applies to newly prepared audio. */
+/* Linear PCM amplitude, up to AUDIO_MAX_VOLUME percent. Applies to newly
+ * prepared audio. */
 void audio_set_volume(uint8_t volume);
 uint8_t audio_get_volume(void);
 /* Enable or mute the MAX98357A through SD_MODE. The PCM5102A headphone stream

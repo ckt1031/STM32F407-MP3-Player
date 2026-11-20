@@ -641,8 +641,8 @@ static void music_navigate(bool previous) {
 static void music_set_volume(int32_t value) {
   if (value < 0) {
     value = 0;
-  } else if (value > 100) {
-    value = 100;
+  } else if (value > (int32_t)AUDIO_MAX_VOLUME) {
+    value = AUDIO_MAX_VOLUME;
   }
   audio_set_volume((uint8_t)value);
   if (value != displayed_volume && music_view == MUSIC_VIEW_PLAYER) {
@@ -675,7 +675,7 @@ void music_handle_controls(const ui_input_t *input) {
   if (input->encoder_delta != 0) {
     int32_t value = gpio_rotatary_enc_adjust(
         audio_get_volume(), input->encoder_delta, &encoder_partial_counts,
-        0, 100);
+        0, AUDIO_MAX_VOLUME);
     music_set_volume(value);
   }
 }
