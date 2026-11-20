@@ -94,17 +94,16 @@ Only the latest value is guaranteed. The separate read avoids the default
 
 For example, the title `Hello` has the value `0148656c6c6f`; `00` clears it.
 
-## Bluetooth page
+## Advertising
 
-The **Bluetooth** page shows the device name and connection status. Advertising
-is off at startup; tap **ADVERTISE** to enable it. Advertising stops when a
-device connects and resumes when it disconnects. Tap **DISCONNECT** to end the
-connection. UART errors and overruns are logged to the console.
+The player starts advertising as `ELEC3300 Music 32` when the BLE controller is
+ready. Advertising pauses while a client is connected and resumes when it
+disconnects. UART errors and overruns are logged to the console.
 
 ## BLE limits
 
 - One LE client at a time, legacy advertising, using a BTstack-generated
-  non-resolvable random address that rotates every 15 minutes.
+  non-resolvable random address that rotates every two hours.
 - BTstack pools are sized for one connection.
 - The link is unencrypted by default. Pairing with Just Works is accepted if a
   client initiates it, but there is no bonding database and no persisted keys.
