@@ -120,44 +120,30 @@ eim shell              # Enter ESP-IDF shell
 
 # Copy the ESP32-S3 HCI UART example to a clean local directory.
 cp -R "$IDF_PATH/examples/bluetooth/hci/controller_hci_uart_esp32c3_and_esp32s3" ./esp-hci-s3
+python scripts/configure-esp-hci-s3.py
 cd esp-hci-s3
-
-# Modify configuration.
-idf.py set-target esp32s3
-idf.py menuconfig
-```
-
-Modify these configuration options in `menuconfig`:
-
-1. Example Configuration → UART Baudrate for HCI: `921600`
-2. Example Configuration → Enable HCI UART flow control: **enabled**
-3. Compiler options → Optimization Level: `Optimize for performance (-O2)`
-4. Component config → ESP System Settings → CPU frequency: `240 MHz`
-5. Component config → ESP System Settings → Channel for console output: `None`
-
-In `esp-hci-s3/main/main.c`, set the four pins:
-
-```c
-#define GPIO_UART_TXD_OUT  (43)
-#define GPIO_UART_RXD_IN   (44)
-#define GPIO_UART_RTS_OUT  (6)
-#define GPIO_UART_CTS_IN   (7)
-```
-
-Leave `uart_set_pin()` as provided; it already passes all four defines. Do not
-replace the RTS/CTS arguments with `UART_PIN_NO_CHANGE` while flow control is
-enabled.
-
-Flash firmware:
-
-```bash
 idf.py build
 idf.py flash
 ```
 
-`esp-hci-s3/` is ignored by Git. If it already exists, copy the example
-elsewhere or merge the pin and `sdkconfig` changes; copying into the existing
-directory nests a second copy.
+The script applies these settings.
+
+- `main/main.c`
+  - TX on GPIO43 and RX on GPIO44
+  - RTS on GPIO6 and CTS on GPIO7
+- `sdkconfig`
+  - ESP32-S3 target
+  - 921600 baud with RTS/CTS flow control
+  - Performance optimization (`-O2`)
+  - 240 MHz CPU frequency
+  - Console output disabled
+
+The build fills in the remaining settings from ESP-IDF and the example's
+`sdkconfig.defaults`.
+
+If the ignored `esp-hci-s3/` directory already contains the example, skip the
+copy and run the script on the existing directory. To configure a copy elsewhere,
+pass its path to the script.
 
 The ESP32-S3 ROM prints boot text on GPIO43 at reset. The H4 transport discards
 bytes that are not a valid packet type and resynchronises.
