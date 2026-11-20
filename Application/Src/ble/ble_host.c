@@ -117,8 +117,10 @@ static void ble_host_configure_advertising(void) {
 
   length += name_length;
 
+  // BTstack holds a pointer to the payload, so adv_data must stay valid.
   gap_advertisements_set_data((uint8_t)length, adv_data);
-  /* ADV_IND, non-resolvable random address, all three advertising channels. */
+  // Send connectable, undirected advertisements (ADV_IND) on all three
+  // advertising channels with a 30 ms base interval (0x0030 in 0.625 ms units).
   gap_advertisements_set_params(0x0030, 0x0030, 0, 0, NULL, 0x07, 0);
 }
 
@@ -127,6 +129,7 @@ static void ble_host_update_advertising(void) {
     advertising = false;
     return;
   }
+  // Accept new connections only while the single connection slot is free.
   if (!connected) {
     gap_advertisements_enable(1);
     advertising = true;
@@ -142,6 +145,7 @@ static void ble_host_handle_commands(void) {
     switch (command.type) {
     case BLE_HOST_COMMAND_DISCONNECT:
       if (connected && command.connection_handle == link.handle) {
+        // Request a disconnect. The completion event marks the link disconnected.
         uint8_t status = gap_disconnect(command.connection_handle);
         printf("BLE: disconnect request status 0x%02X\r\n", status);
       }
@@ -169,6 +173,8 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
   switch (hci_event_packet_get_type(packet)) {
   case BTSTACK_EVENT_STATE:
     if (btstack_event_state_get_state(packet) == HCI_STATE_WORKING) {
+      // Rotate the local advertising address every two hours. Peers cannot
+      // resolve a non-resolvable address to the device's identity.
       gap_random_address_set_update_period(BLE_RANDOM_ADDRESS_UPDATE_MS);
       gap_random_address_set_mode(GAP_RANDOM_ADDRESS_NON_RESOLVABLE);
       ble_host_configure_advertising();
@@ -210,6 +216,7 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
     break;
   }
   case SM_EVENT_JUST_WORKS_REQUEST:
+    // Accept Just Works pairing automatically without prompting the user.
     sm_just_works_confirm(sm_event_just_works_request_get_handle(packet));
     break;
   default:
@@ -231,6 +238,7 @@ static void ble_host_status_timer(struct btstack_timer_source *timer) {
   }
   ble_host_status_publish();
 
+  // Re-arm the one-shot timer to keep processing commands and publishing status.
   btstack_run_loop_set_timer(timer, BLE_STATUS_PERIOD_MS);
   btstack_run_loop_add_timer(timer);
 }
@@ -238,29 +246,41 @@ static void ble_host_status_timer(struct btstack_timer_source *timer) {
 void ble_host_task(void *argument) {
   (void)argument;
 
+  // Initialize the configured memory pools before starting the stack.
   btstack_memory_init();
+  // Process Bluetooth events and timers in this FreeRTOS task.
   btstack_run_loop_init(btstack_run_loop_freertos_get_instance());
+  // Use the H4 UART transport to exchange HCI packets with the ESP32-S3.
   hci_init(hci_transport_h4_instance(btstack_uart_block_freertos_instance()),
            &transport_config);
+  // The host tracks one peripheral connection at a time.
   gap_set_max_number_peripheral_connections(1);
 
+  // Set up logical channels for GATT traffic and Security Manager pairing.
   l2cap_init();
   sm_init();
+  // Report no pairing input or display, so pairing uses Just Works.
+  // It requires no passkey and provides no man-in-the-middle protection.
   sm_set_io_capabilities(IO_CAPABILITY_NO_INPUT_NO_OUTPUT);
+  // Leave the bonding and man-in-the-middle protection request flags clear.
   sm_set_authentication_requirements(0);
   ble_profile_init();
 
   hci_event_registration.callback =
       (btstack_packet_handler_t)&ble_host_event_handler;
+  // Receive stack readiness and link events from HCI.
   hci_add_event_handler(&hci_event_registration);
   sm_event_registration.callback =
       (btstack_packet_handler_t)&ble_host_event_handler;
+  // Receive pairing requests from the Security Manager.
   sm_add_event_handler(&sm_event_registration);
 
+  // Schedule the first pass for player updates, commands, and status.
   btstack_run_loop_set_timer_handler(&status_timer, ble_host_status_timer);
   btstack_run_loop_set_timer(&status_timer, BLE_STATUS_PERIOD_MS);
   btstack_run_loop_add_timer(&status_timer);
 
+  // Start controller initialization. HCI_STATE_WORKING signals readiness.
   hci_power_control(HCI_POWER_ON);
   btstack_run_loop_execute();
 }
