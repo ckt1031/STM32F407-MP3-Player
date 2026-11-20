@@ -3,6 +3,7 @@
  * test inspect exact PCM continuity and EOF padding without a new public API.
  */
 #include <assert.h>
+#include <math.h>
 #include <stdlib.h>
 #define AUDIO_CPU_RAM
 #include "../../Application/Src/audio/audio.c"
@@ -183,7 +184,7 @@ uint32_t osThreadGetStackSpace(osThreadId_t thread) {
   return 8192U;
 }
 
-static int16_t reference[200000];
+static float reference[200000];
 static size_t reference_samples;
 static size_t reference_channels;
 
@@ -205,7 +206,7 @@ static void decode_reference(const char *path) {
   reference_channels = 0U;
   while (offset < (size_t)length) {
     mp3dec_frame_info_t info = {0};
-    int16_t pcm[MINIMP3_MAX_SAMPLES_PER_FRAME];
+    mp3d_sample_t pcm[MINIMP3_MAX_SAMPLES_PER_FRAME];
     int count = mp3dec_decode_frame(&reference_decoder, bytes + offset,
                                     (int)((size_t)length - offset), pcm, &info);
     if (info.frame_bytes == 0)
@@ -244,11 +245,18 @@ static int32_t speed_step(audio_speed_t speed) {
   }
 }
 
-static int16_t interpolate(int16_t first, int16_t second, int32_t fraction,
+static int16_t interpolate(float first, float second, int32_t fraction,
                            uint8_t gain) {
-  int32_t sample =
-      first + ((int32_t)second - (int32_t)first) * fraction / 4;
-  return (int16_t)(sample * (int32_t)gain / 100);
+  const double blend = fraction / 4.0;
+  const double sample = first * (1.0 - blend) + second * blend;
+  const long scaled = lround(sample * 32768.0 * gain / 100.0);
+  if (scaled > INT16_MAX) {
+    return INT16_MAX;
+  }
+  if (scaled < INT16_MIN) {
+    return INT16_MIN;
+  }
+  return (int16_t)scaled;
 }
 
 static void check_stream_at(const char *path, uint8_t gain,
@@ -277,11 +285,10 @@ static void check_stream_at(const char *path, uint8_t gain,
         size_t index = position_q4 / 4U;
         int32_t fraction = (int32_t)(position_q4 % 4U);
         size_t sample = index * reference_channels;
-        int16_t left_first = reference[sample];
-        int16_t right_first =
-            reference[sample + reference_channels - 1U];
-        int16_t left_second = left_first;
-        int16_t right_second = right_first;
+        float left_first = reference[sample];
+        float right_first = reference[sample + reference_channels - 1U];
+        float left_second = left_first;
+        float right_second = right_first;
         if (index + 1U < reference_frames) {
           left_second = reference[sample + reference_channels];
           right_second =
@@ -292,8 +299,9 @@ static void check_stream_at(const char *path, uint8_t gain,
         right = interpolate(right_first, right_second, fraction, gain);
         position_q4 += (size_t)step;
       }
-      assert(staged[i] == left);
-      assert(staged[i + 1U] == right);
+      /* Single-precision interpolation can round a tie one count apart. */
+      assert(abs(staged[i] - left) <= 1);
+      assert(abs(staged[i + 1U] - right) <= 1);
     }
   }
   assert(position_q4 >= reference_frames * 4U);

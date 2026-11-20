@@ -3,7 +3,6 @@
 
 #include "audio/audio.h"
 #include <stdbool.h>
-#include <stddef.h>
 #include <stdint.h>
 
 /* Coefficient design follows Robert Bristow-Johnson's "Audio EQ Cookbook":
@@ -69,8 +68,7 @@ void audio_filter_bank_reset(audio_filter_bank_t *bank);
 void audio_filter_bank_configure(audio_filter_bank_t *bank,
                                  uint32_t sample_rate, audio_filter_t filter,
                                  audio_eq_t equalizer);
-/* Filter interleaved stereo 16-bit PCM in place, clipping after each stage. */
-void audio_filter_bank_process(audio_filter_bank_t *bank, int16_t *samples,
-                               size_t frames);
+/* Filter one stereo frame in place, retaining out-of-range peaks. */
+void audio_filter_bank_process(audio_filter_bank_t *bank, float samples[2]);
 
 #endif

@@ -219,33 +219,21 @@ void audio_filter_bank_configure(audio_filter_bank_t *bank,
   bank->configured = true;
 }
 
-void audio_filter_bank_process(audio_filter_bank_t *bank, int16_t *samples,
-                               size_t frames) {
+void audio_filter_bank_process(audio_filter_bank_t *bank, float samples[2]) {
   for (size_t i = 0U; i < AUDIO_FILTER_STAGE_COUNT; ++i) {
     audio_filter_bank_biquad_t *stage = &bank->stages[i];
     if (!stage->enabled) {
       continue;
     }
-    for (size_t frame = 0U; frame < frames; ++frame) {
-      for (size_t channel = 0U; channel < 2U; ++channel) {
-        audio_biquad_history_t *history = &stage->history[channel];
-        const size_t index = frame * 2U + channel;
-        const float input = (float)samples[index];
-        const float output = stage->coefficients.b0 * input + history->z1;
-        history->z1 =
-            stage->coefficients.b1 * input -
-            stage->coefficients.a1 * output + history->z2;
-        history->z2 =
-            stage->coefficients.b2 * input - stage->coefficients.a2 * output;
-
-        float rounded = output >= 0.0f ? output + 0.5f : output - 0.5f;
-        if (rounded > (float)INT16_MAX) {
-          rounded = (float)INT16_MAX;
-        } else if (rounded < (float)INT16_MIN) {
-          rounded = (float)INT16_MIN;
-        }
-        samples[index] = (int16_t)rounded;
-      }
+    for (size_t channel = 0U; channel < 2U; ++channel) {
+      audio_biquad_history_t *history = &stage->history[channel];
+      const float input = samples[channel];
+      const float output = stage->coefficients.b0 * input + history->z1;
+      history->z1 = stage->coefficients.b1 * input -
+                    stage->coefficients.a1 * output + history->z2;
+      history->z2 = stage->coefficients.b2 * input -
+                    stage->coefficients.a2 * output;
+      samples[channel] = output;
     }
   }
 }

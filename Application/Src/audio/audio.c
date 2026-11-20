@@ -4,7 +4,7 @@
 
 #include "app_util.h"
 #include "cmsis_os2.h"
-#include "minimp3.h"
+#include "mp3_decoder.h"
 #include "storage.h"
 #include <stdatomic.h>
 #include <stdio.h>
@@ -26,7 +26,7 @@
 
 static AUDIO_CPU_RAM mp3dec_t decoder;
 static AUDIO_CPU_RAM uint8_t input[AUDIO_INPUT_BYTES];
-static AUDIO_CPU_RAM int16_t decoded[MINIMP3_MAX_SAMPLES_PER_FRAME];
+static AUDIO_CPU_RAM mp3d_sample_t decoded[MINIMP3_MAX_SAMPLES_PER_FRAME];
 /* I2S DMA requires main SRAM, never CCM. */
 static int16_t output[2][AUDIO_OUTPUT_HALF_SAMPLES];
 static int16_t staged[AUDIO_OUTPUT_HALF_SAMPLES];

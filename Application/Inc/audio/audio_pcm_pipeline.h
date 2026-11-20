@@ -10,14 +10,14 @@
 #define AUDIO_PCM_QUARTERS_PER_FRAME 4
 
 typedef struct {
-  int16_t left;
-  int16_t right;
+  float left;
+  float right;
 } audio_pcm_stereo_frame_t;
 
 /* The Audio task feeds each block of decoded mono or stereo PCM into this
  * pipeline, which writes interleaved stereo PCM for I2S. */
 typedef struct {
-  const int16_t *input;
+  const float *input;
   size_t input_frames;
   /* Relative to the current block. A negative position interpolates from
    * the last frame of the previous block to the first of the current one. */
@@ -34,10 +34,11 @@ void audio_pcm_pipeline_reset(audio_pcm_pipeline_t *pipeline);
 void audio_pcm_pipeline_configure(audio_pcm_pipeline_t *pipeline,
                                   uint32_t sample_rate, audio_filter_t filter,
                                   audio_eq_t equalizer);
-/* Borrow a nonempty decoded block until write needs more input. The pipeline
- * saves its last frame here so the decoder can reuse its buffer. */
+/* Borrow a nonempty block of normalized float PCM until write needs more
+ * input. Full scale is 1.0, and decoded peaks can exceed it. Save the last
+ * frame so the decoder can reuse its buffer. */
 void audio_pcm_pipeline_begin_frame(audio_pcm_pipeline_t *pipeline,
-                                    const int16_t *samples, size_t frames,
+                                    const float *samples, size_t frames,
                                     uint8_t channels);
 /* Convert up to output_frames stereo frames. Returns early when the current
  * block needs more input. At EOF, end_of_stream lets interpolation hold the

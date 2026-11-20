@@ -21,23 +21,28 @@ static int32_t audio_pcm_pipeline_step_quarters(audio_speed_t speed) {
   }
 }
 
-static audio_pcm_stereo_frame_t audio_pcm_read_stereo(const int16_t *samples,
-                                                      uint8_t channels) {
+static audio_pcm_stereo_frame_t audio_pcm_read_stereo(const float *samples,
+                                                     uint8_t channels) {
   return (audio_pcm_stereo_frame_t){
       .left = samples[0],
       .right = samples[channels == 2U ? 1U : 0U],
   };
 }
 
-/* Interpolate x = first + (second - first) * fraction_quarters / 4.
- * Then scale x by volume / 100. Both divisions truncate toward zero. */
-static int16_t audio_pcm_interpolate_and_scale(int16_t first, int16_t second,
-                                               int32_t fraction_quarters,
-                                               uint8_t volume) {
-  const int32_t difference = (int32_t)second - (int32_t)first;
-  const int32_t sample =
-      first + difference * fraction_quarters / AUDIO_PCM_QUARTERS_PER_FRAME;
-  return (int16_t)(sample * (int32_t)volume / 100);
+static float audio_pcm_interpolate(float first, float second, float fraction) {
+  return first + (second - first) * fraction;
+}
+
+static int16_t audio_pcm_quantize(float sample) {
+  const float scaled = sample * 32768.0f;
+  const float rounded = scaled >= 0.0f ? scaled + 0.5f : scaled - 0.5f;
+  if (rounded >= (float)INT16_MAX) {
+    return INT16_MAX;
+  }
+  if (rounded <= (float)INT16_MIN) {
+    return INT16_MIN;
+  }
+  return (int16_t)rounded;
 }
 
 void audio_pcm_pipeline_reset(audio_pcm_pipeline_t *pipeline) {
@@ -52,7 +57,7 @@ void audio_pcm_pipeline_configure(audio_pcm_pipeline_t *pipeline,
 }
 
 void audio_pcm_pipeline_begin_frame(audio_pcm_pipeline_t *pipeline,
-                                    const int16_t *samples, size_t frames,
+                                    const float *samples, size_t frames,
                                     uint8_t channels) {
   if (pipeline->input != NULL) {
     /* Rebase the cursor to the new block while preserving its fraction. */
@@ -77,6 +82,7 @@ size_t audio_pcm_pipeline_write(audio_pcm_pipeline_t *pipeline,
   }
 
   const uint8_t channels = pipeline->channels;
+  const float gain = (float)volume / 100.0f;
   const int32_t step = audio_pcm_pipeline_step_quarters(speed);
   const int32_t end_quarters =
       (int32_t)(pipeline->input_frames * AUDIO_PCM_QUARTERS_PER_FRAME);
@@ -94,7 +100,7 @@ size_t audio_pcm_pipeline_write(audio_pcm_pipeline_t *pipeline,
     } else {
       const size_t index = (size_t)(position / AUDIO_PCM_QUARTERS_PER_FRAME);
       fraction_quarters = position % AUDIO_PCM_QUARTERS_PER_FRAME;
-      const int16_t *samples = pipeline->input + index * channels;
+      const float *samples = pipeline->input + index * channels;
       first = audio_pcm_read_stereo(samples, channels);
       if (index + 1U < pipeline->input_frames) {
         second = audio_pcm_read_stereo(samples + channels, channels);
@@ -106,16 +112,19 @@ size_t audio_pcm_pipeline_write(audio_pcm_pipeline_t *pipeline,
       }
     }
 
-    output[2U * written] = audio_pcm_interpolate_and_scale(
-        first.left, second.left, fraction_quarters, volume);
-    output[2U * written + 1U] = audio_pcm_interpolate_and_scale(
-        first.right, second.right, fraction_quarters, volume);
+    const float fraction =
+        (float)fraction_quarters / AUDIO_PCM_QUARTERS_PER_FRAME;
+    float samples[2] = {
+        gain * audio_pcm_interpolate(first.left, second.left, fraction),
+        gain * audio_pcm_interpolate(first.right, second.right, fraction),
+    };
+    audio_filter_bank_process(&pipeline->filter_bank, samples);
+    /* Quantize after volume and the full EQ cascade, at the I2S boundary. */
+    output[2U * written] = audio_pcm_quantize(samples[0]);
+    output[2U * written + 1U] = audio_pcm_quantize(samples[1]);
     ++written;
     pipeline->position_quarters += step;
   }
 
-  if (written > 0U) {
-    audio_filter_bank_process(&pipeline->filter_bank, output, written);
-  }
   return written;
 }
