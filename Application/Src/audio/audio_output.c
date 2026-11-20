@@ -110,25 +110,20 @@ osStatus_t audio_output_wait(uint8_t *half, uint32_t timeout) {
 bool audio_output_refill(uint8_t half, const int16_t *samples) {
   /* Prevent task preemption during the short check-and-copy. Interrupts stay
    * enabled, and DMA continues transmitting the other half. */
-  int32_t lock = osKernelLock();
-  if (lock < 0) {
-    return false;
-  }
-  uint32_t remaining = __HAL_DMA_GET_COUNTER(hi2s2.hdmatx);
-  bool first_half_active = remaining > AUDIO_OUTPUT_HALF_SAMPLES;
-  uint32_t until_boundary =
-      first_half_active ? remaining - AUDIO_OUTPUT_HALF_SAMPLES : remaining;
-  bool safe =
+  const int32_t lock = osKernelLock();
+  const uint32_t remaining = __HAL_DMA_GET_COUNTER(hi2s2.hdmatx);
+  const uint8_t active_half = remaining > AUDIO_OUTPUT_HALF_SAMPLES ? 0U : 1U;
+  const uint32_t until_boundary =
+      remaining - (active_half == 0U ? AUDIO_OUTPUT_HALF_SAMPLES : 0U);
+  const bool safe =
+      half != active_half &&
       osMessageQueueGetCount(completed_halves) == 0U &&
       !atomic_load(&dma_error) &&
-      (output_paused || until_boundary > AUDIO_COPY_MARGIN_SAMPLES) &&
-      ((half == 0U && !first_half_active) || (half == 1U && first_half_active));
+      (output_paused || until_boundary > AUDIO_COPY_MARGIN_SAMPLES);
   if (safe) {
     memcpy(output[half], samples, AUDIO_OUTPUT_HALF_SAMPLES * sizeof(*samples));
   }
-  if (osKernelRestoreLock(lock) < 0) {
-    return false;
-  }
+  (void)osKernelRestoreLock(lock);
   return safe;
 }
 

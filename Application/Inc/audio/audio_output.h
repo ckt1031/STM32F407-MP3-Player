@@ -28,6 +28,7 @@ void audio_output_set_speaker_enabled(bool enabled);
 osStatus_t audio_output_wait(uint8_t *half, uint32_t timeout);
 
 /* Copy staged PCM only into the inactive half, with a bounded copy margin.
+ * Use the half returned by audio_output_wait with the scheduler unlocked.
  * Returns false on a missed deadline; the caller must stop playback. */
 bool audio_output_refill(uint8_t half, const int16_t *samples);
 

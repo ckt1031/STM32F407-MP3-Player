@@ -220,7 +220,7 @@ static audio_decode_result_t audio_decode_frame(void) {
       return AUDIO_DECODE_EOF;
     }
     mp3dec_frame_info_t info = {0};
-    int frames =
+    const int frames =
         mp3dec_decode_frame(&decoder, input, (int)input_size, decoded, &info);
     if (info.frame_bytes <= 0) {
       if (!input_eof) {
@@ -236,29 +236,30 @@ static audio_decode_result_t audio_decode_frame(void) {
     }
     input_size -= consumed;
     memmove(input, input + consumed, input_size);
-    if (frames > 0) {
-      if ((info.hz != 44100 && info.hz != 48000) ||
-          (info.channels != 1 && info.channels != 2) || info.layer != 3) {
-        printf("Audio: expected 44.1/48 kHz mono/stereo MP3; "
-               "got %d Hz, %d channels, layer %d\r\n",
-               info.hz, info.channels, info.layer);
+    if (frames == 0) {
+      continue;
+    }
+
+    /* minimp3 only produces Layer III PCM with one or two channels. */
+    if (sample_rate == 0U) {
+      if (info.hz != 44100 && info.hz != 48000) {
+        printf("Audio: expected 44.1/48 kHz MP3; got %d Hz\r\n", info.hz);
         return AUDIO_DECODE_ERROR;
       }
-      if (sample_rate != 0U && sample_rate != (uint32_t)info.hz) {
-        printf("Audio: sample rate changed within the track\r\n");
-        return AUDIO_DECODE_ERROR;
-      }
-      if (sample_rate == 0U && info.bitrate_kbps > 0) {
+      if (info.bitrate_kbps > 0) {
         uint32_t bytes_per_second = (uint32_t)info.bitrate_kbps * 125U;
         atomic_store(&duration_seconds,
                      (track_bytes + bytes_per_second - 1U) / bytes_per_second);
       }
       sample_rate = (uint32_t)info.hz;
-      decoded_frames = (size_t)frames;
-      decoded_source_frames += decoded_frames;
-      decoded_channels = (uint8_t)info.channels;
-      return AUDIO_DECODE_FRAME_READY;
+    } else if (sample_rate != (uint32_t)info.hz) {
+      printf("Audio: sample rate changed within the track\r\n");
+      return AUDIO_DECODE_ERROR;
     }
+    decoded_frames = (size_t)frames;
+    decoded_source_frames += decoded_frames;
+    decoded_channels = (uint8_t)info.channels;
+    return AUDIO_DECODE_FRAME_READY;
   }
 }
 
@@ -351,11 +352,9 @@ static bool audio_start_song(const char *filename) {
   }
   track_bytes = storage_music_size();
   decoded_source_frames = 0U;
-  memset(&decoder, 0, sizeof(decoder));
   mp3dec_init(&decoder);
   audio_pcm_pipeline_reset(&postprocess);
   input_size = decoded_frames = 0U;
-  decoded_channels = 0U;
   sample_rate = 0U;
   input_eof = false;
 
