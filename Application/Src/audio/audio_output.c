@@ -51,13 +51,11 @@ bool audio_output_start(int16_t samples[2][AUDIO_OUTPUT_HALF_SAMPLES],
     (void)audio_output_stop();
     return false;
   }
+  const bool failed = atomic_load(&dma_error);
   HAL_GPIO_WritePin(AMP_SD_MODE_GPIO_Port, AMP_SD_MODE_Pin,
-                    speaker_enabled ? GPIO_PIN_SET : GPIO_PIN_RESET);
-  if (atomic_load(&dma_error)) {
-    HAL_GPIO_WritePin(AMP_SD_MODE_GPIO_Port, AMP_SD_MODE_Pin, GPIO_PIN_RESET);
-    return false;
-  }
-  return true;
+                    speaker_enabled && !failed ? GPIO_PIN_SET
+                                               : GPIO_PIN_RESET);
+  return !failed;
 }
 
 bool audio_output_stop(void) {
@@ -83,9 +81,6 @@ bool audio_output_pause(bool paused) {
                             !atomic_load(&dma_error)
                         ? GPIO_PIN_SET
                         : GPIO_PIN_RESET);
-  if (atomic_load(&dma_error)) {
-    HAL_GPIO_WritePin(AMP_SD_MODE_GPIO_Port, AMP_SD_MODE_Pin, GPIO_PIN_RESET);
-  }
   output_paused = paused;
   return result == HAL_OK;
 }
@@ -97,9 +92,6 @@ void audio_output_set_speaker_enabled(bool enabled) {
                             !atomic_load(&dma_error)
                         ? GPIO_PIN_SET
                         : GPIO_PIN_RESET);
-  if (atomic_load(&dma_error)) {
-    HAL_GPIO_WritePin(AMP_SD_MODE_GPIO_Port, AMP_SD_MODE_Pin, GPIO_PIN_RESET);
-  }
 }
 
 osStatus_t audio_output_wait(uint8_t *half, uint32_t timeout) {

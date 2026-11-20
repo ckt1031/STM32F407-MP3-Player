@@ -24,9 +24,9 @@ static bool touch_down;
 bool ui_input_hit(const ui_input_t *input, ui_rect_t rect) {
   int16_t x = input->touch_x;
   int16_t y = input->touch_y;
-  return x >= 0 && y >= 0 && (uint16_t)x >= rect.x &&
+  return input->touch_pressed && (uint16_t)x >= rect.x &&
          (uint16_t)x < rect.x + rect.width && (uint16_t)y >= rect.y &&
-         (uint16_t)y < rect.y + rect.height && input->touch_pressed;
+         (uint16_t)y < rect.y + rect.height;
 }
 
 void ui_set_screen(const ui_screen_t *screen) {

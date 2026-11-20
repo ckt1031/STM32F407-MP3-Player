@@ -64,10 +64,6 @@ bool console_init(void) {
 
 int _write(int file, const char *ptr, int len) {
   (void)file;
-  if (queue == NULL) {
-    return len;
-  }
-
   int offset = 0;
   while (offset < len) {
     console_chunk_t chunk;

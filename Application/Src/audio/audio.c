@@ -89,9 +89,7 @@ uint32_t audio_get_duration_seconds(void) {
 
 uint8_t audio_get_volume(void) { return (uint8_t)atomic_load(&volume); }
 
-void audio_set_volume(uint8_t value) {
-  atomic_store(&volume, value <= AUDIO_MAX_VOLUME ? value : AUDIO_MAX_VOLUME);
-}
+void audio_set_volume(uint8_t value) { atomic_store(&volume, value); }
 
 bool audio_set_speaker_enabled(bool enabled) {
   const audio_command_t command = {

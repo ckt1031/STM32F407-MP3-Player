@@ -25,7 +25,7 @@ HAL_StatusTypeDef ili9341_fill_rect(uint16_t x, uint16_t y, uint16_t width,
                                     uint16_t height, uint16_t color);
 /* pixels contains exactly width * height * 2 bytes, in row-major order,
  * with each RGB565 pixel high byte first. Keep it valid and unchanged until
- * this blocking call returns. Invalid rectangles or sizes return HAL_ERROR. */
+ * this blocking call returns. */
 HAL_StatusTypeDef ili9341_write_rgb565(uint16_t x, uint16_t y, uint16_t width,
                                        uint16_t height, const uint8_t *pixels,
                                        size_t size);

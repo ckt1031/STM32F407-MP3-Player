@@ -59,12 +59,10 @@ void audio_pcm_pipeline_configure(audio_pcm_pipeline_t *pipeline,
 void audio_pcm_pipeline_begin_frame(audio_pcm_pipeline_t *pipeline,
                                     const float *samples, size_t frames,
                                     uint8_t channels) {
-  if (pipeline->input != NULL) {
-    /* Rebase the cursor to the new block while preserving its fraction. */
-    pipeline->previous_last_frame = pipeline->last_frame;
-    pipeline->position_quarters -=
-        (int32_t)(pipeline->input_frames * AUDIO_PCM_QUARTERS_PER_FRAME);
-  }
+  /* Rebase the cursor to the new block while preserving its fraction. */
+  pipeline->previous_last_frame = pipeline->last_frame;
+  pipeline->position_quarters -=
+      (int32_t)(pipeline->input_frames * AUDIO_PCM_QUARTERS_PER_FRAME);
 
   pipeline->input = samples;
   pipeline->input_frames = frames;
@@ -77,10 +75,6 @@ size_t audio_pcm_pipeline_write(audio_pcm_pipeline_t *pipeline,
                                 audio_speed_t speed, uint8_t volume,
                                 int16_t *output, size_t output_frames,
                                 bool end_of_stream) {
-  if (pipeline->input == NULL) {
-    return 0U;
-  }
-
   const uint8_t channels = pipeline->channels;
   const float gain = (float)volume / 100.0f;
   const int32_t step = audio_pcm_pipeline_step_quarters(speed);

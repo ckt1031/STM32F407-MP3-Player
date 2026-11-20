@@ -5,7 +5,6 @@
 #include "display/spi1_bus.h"
 #include "main.h"
 #include <stdatomic.h>
-#include <stdbool.h>
 
 #define ILI9341_SPI_TIMEOUT_MS 100U
 #define ILI9341_DMA_TIMEOUT_MS 1000U
@@ -78,12 +77,6 @@ static HAL_StatusTypeDef set_window(uint16_t x, uint16_t y, uint16_t width,
     status = write_command(0x2BU, pages, sizeof(pages));
   }
   return status;
-}
-
-static bool valid_rect(uint16_t x, uint16_t y, uint16_t width,
-                       uint16_t height) {
-  return width > 0U && height > 0U && x < ILI9341_WIDTH && y < ILI9341_HEIGHT &&
-         x + width <= ILI9341_WIDTH && y + height <= ILI9341_HEIGHT;
 }
 
 /* Select the rectangle, issue MEMORY_WRITE, then leave CS low and DCX high
@@ -209,11 +202,6 @@ HAL_StatusTypeDef ili9341_init(void) {
 HAL_StatusTypeDef ili9341_write_rgb565(uint16_t x, uint16_t y, uint16_t width,
                                        uint16_t height, const uint8_t *pixels,
                                        size_t size) {
-  if (!valid_rect(x, y, width, height) || pixels == NULL ||
-      size != (size_t)width * height * 2U) {
-    return HAL_ERROR;
-  }
-
   HAL_StatusTypeDef status = begin_memory_write(x, y, width, height);
   if (status == HAL_OK) {
     status = write_pixel_bytes(pixels, size);
@@ -224,10 +212,6 @@ HAL_StatusTypeDef ili9341_write_rgb565(uint16_t x, uint16_t y, uint16_t width,
 
 HAL_StatusTypeDef ili9341_fill_rect(uint16_t x, uint16_t y, uint16_t width,
                                     uint16_t height, uint16_t color) {
-  if (!valid_rect(x, y, width, height)) {
-    return HAL_ERROR;
-  }
-
   /* Reuse eight rows of one color instead of allocating a full-screen
    * framebuffer. Repeated DMA transfers fill the selected display window. */
   size_t pixels = (size_t)width * height;

@@ -387,11 +387,11 @@ static void music_player_progress_draw(void) {
 
 static void music_eq_band_draw(size_t band) {
   static const char *const names[] = {"BASS", "MID", "TREBLE"};
-const audio_eq_t equalizer = audio_get_eq();
-const int gains[3] = {equalizer.bass, equalizer.mid, equalizer.treble};
+  const audio_eq_t equalizer = audio_get_eq();
+  const int gains[3] = {equalizer.bass, equalizer.mid, equalizer.treble};
 
-char text[24];
-snprintf(text, sizeof(text), "%s: %+d DB", names[band], gains[band]);
+  char text[24];
+  snprintf(text, sizeof(text), "%s: %+d DB", names[band], gains[band]);
   ui_draw_text(0U, (uint16_t)(equalizer_bars[band].y - 24U),
                ILI9341_WIDTH, text, UI_THEME_TEXT, UI_THEME_BACKGROUND,
                UI_ALIGN_CENTER);

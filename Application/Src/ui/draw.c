@@ -28,12 +28,6 @@ void ui_draw_fill(uint16_t x, uint16_t y, uint16_t width, uint16_t height,
 void ui_draw_text(uint16_t x, uint16_t y, uint16_t width, const char *text,
                   uint16_t foreground, uint16_t background,
                   ui_align_t alignment) {
-  if (width == 0U || width > ILI9341_WIDTH || x > ILI9341_WIDTH - width ||
-      y > ILI9341_HEIGHT - UI_FONT8X16_HEIGHT) {
-    Error_Handler();
-    return;
-  }
-
   /* Alignment uses the full text width. Overlong text starts at the left
    * edge and is clipped by the strip surfaces rather than wrapped. */
   int32_t text_width = (int32_t)strlen(text) * (int32_t)UI_FONT8X16_WIDTH;

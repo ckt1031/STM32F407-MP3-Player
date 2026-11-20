@@ -23,10 +23,7 @@
 #define TOUCH_CMD_X 0xd0U
 #define TOUCH_CMD_Y 0x90U
 #define TOUCH_SAMPLES 5U
-#define TOUCH_X_MIN 0U
-#define TOUCH_X_MAX 4095U
-#define TOUCH_Y_MIN 0U
-#define TOUCH_Y_MAX 4095U
+#define TOUCH_ADC_MAX 4095U
 
 extern SPI_HandleTypeDef hspi1;
 
@@ -80,17 +77,10 @@ static HAL_StatusTypeDef read_filtered_axis(uint8_t command,
   return status;
 }
 
-static int16_t scale_axis(uint16_t raw, uint16_t minimum, uint16_t maximum,
-                          int16_t pixels) {
-  /* Clamp to the configured calibration endpoints, then map them to
-   * pixel coordinates 0 through pixels - 1 using integer arithmetic. */
-  if (raw < minimum) {
-    raw = minimum;
-  } else if (raw > maximum) {
-    raw = maximum;
-  }
-  return (int16_t)((uint32_t)(raw - minimum) * (uint32_t)(pixels - 1) /
-                   (maximum - minimum));
+static int16_t scale_axis(uint16_t raw, uint16_t pixels) {
+  /* Map the full 12-bit conversion range to pixel coordinates 0 through
+   * pixels - 1 using integer arithmetic. */
+  return (int16_t)((uint32_t)raw * (pixels - 1U) / TOUCH_ADC_MAX);
 }
 
 void xpt2046_init(void) {
@@ -136,8 +126,8 @@ HAL_StatusTypeDef xpt2046_poll(xpt2046_sample_t *sample) {
     return status;
   }
 
-  sample->x = scale_axis(x, TOUCH_X_MIN, TOUCH_X_MAX, ILI9341_WIDTH);
-  sample->y = scale_axis(y, TOUCH_Y_MIN, TOUCH_Y_MAX, ILI9341_HEIGHT);
+  sample->x = scale_axis(x, ILI9341_WIDTH);
+  sample->y = scale_axis(y, ILI9341_HEIGHT);
 
   if (XPT2046_REVERSED_DEFAULT) {
     sample->x = (int16_t)(ILI9341_WIDTH - 1U - (uint16_t)sample->x);
