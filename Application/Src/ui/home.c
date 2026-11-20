@@ -47,7 +47,6 @@ static void draw_tile(const home_entry_t *entry) {
   uint16_t text_y = rect.y + (rect.height - text_height) / 2U;
 
   ui_draw_fill(rect.x, rect.y, rect.width, rect.height, UI_THEME_PANEL);
-  ui_draw_border(rect.x, rect.y, rect.width, rect.height, 2U, UI_THEME_BORDER);
   ui_draw_text(rect.x, text_y, rect.width, entry->line1, UI_THEME_TEXT,
                UI_THEME_PANEL, UI_ALIGN_CENTER);
   if (entry->line2 != NULL) {

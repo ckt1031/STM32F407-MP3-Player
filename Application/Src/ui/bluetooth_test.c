@@ -25,8 +25,6 @@ static bool bt_disconnect_enabled;
 
 static void bt_button_draw(ui_rect_t rect, const char *label, bool enabled) {
   ui_draw_fill(rect.x, rect.y, rect.width, rect.height, UI_THEME_PANEL);
-  ui_draw_border(rect.x, rect.y, rect.width, rect.height, 2U,
-                 enabled ? UI_THEME_BORDER : UI_THEME_PANEL);
   ui_draw_text(rect.x, (uint16_t)(rect.y + 14U), rect.width, label,
                enabled ? UI_THEME_TEXT : UI_THEME_MUTED, UI_THEME_PANEL,
                UI_ALIGN_CENTER);

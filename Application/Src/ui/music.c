@@ -173,8 +173,6 @@ static void music_bar_draw(ui_rect_t rect, int32_t value, int32_t minimum,
   if (filled > 0U) {
     ui_draw_fill(rect.x, rect.y, filled, rect.height, UI_THEME_FOCUS);
   }
-  ui_draw_border(rect.x, rect.y, rect.width, rect.height, 1U,
-                 UI_THEME_BORDER);
 }
 
 static int32_t music_bar_value(ui_rect_t rect, int16_t x, int32_t minimum,
@@ -376,7 +374,7 @@ static void music_player_progress_draw(void) {
   }
   char time[16];
   snprintf(time, sizeof(time), "%u:%02u", position / 60U, position % 60U);
-  
+
   ui_draw_text(16U, 236U, 100U, time, UI_THEME_TEXT, UI_THEME_BACKGROUND, UI_ALIGN_LEFT);
   if (duration > 0U || finished) {
     snprintf(time, sizeof(time), "%u:%02u", duration / 60U, duration % 60U);
@@ -434,8 +432,6 @@ static void music_library_draw(void) {
   if (message != NULL) {
     ui_draw_fill(MUSIC_ROW_X, MUSIC_ROW_TOP, MUSIC_ROW_WIDTH, MUSIC_ROW_HEIGHT,
                  UI_THEME_PANEL);
-    ui_draw_border(MUSIC_ROW_X, MUSIC_ROW_TOP, MUSIC_ROW_WIDTH, MUSIC_ROW_HEIGHT,
-                   2U, UI_THEME_BORDER);
     ui_draw_text(MUSIC_ROW_X, MUSIC_ROW_TOP + 14U, MUSIC_ROW_WIDTH,
                  message, UI_THEME_TEXT, UI_THEME_PANEL,
                  UI_ALIGN_CENTER);
@@ -444,8 +440,6 @@ static void music_library_draw(void) {
       uint16_t y = (uint16_t)(MUSIC_ROW_TOP + i * MUSIC_ROW_STEP);
       ui_draw_fill(MUSIC_ROW_X, y, MUSIC_ROW_WIDTH, MUSIC_ROW_HEIGHT,
                    UI_THEME_PANEL);
-      ui_draw_border(MUSIC_ROW_X, y, MUSIC_ROW_WIDTH, MUSIC_ROW_HEIGHT, 2U,
-                     UI_THEME_BORDER);
       ui_draw_text(MUSIC_ROW_X + 6U, (uint16_t)(y + 14U),
                    MUSIC_ROW_WIDTH - 12U, result->names[i], UI_THEME_TEXT,
                    UI_THEME_PANEL, UI_ALIGN_LEFT);

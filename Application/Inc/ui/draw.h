@@ -16,9 +16,6 @@ typedef enum {
 
 void ui_draw_fill(uint16_t x, uint16_t y, uint16_t width, uint16_t height,
                   uint16_t color);
-/* Border lies inside the rectangle; if too thick, the rectangle is filled. */
-void ui_draw_border(uint16_t x, uint16_t y, uint16_t width, uint16_t height,
-                    uint16_t thickness, uint16_t color);
 /* Draw one 16-pixel-high line in the given width, painting its background.
  * Alignment is within that width; text that does not fit is clipped. The
  * rectangle must fit on the display and text must be NUL-terminated. */

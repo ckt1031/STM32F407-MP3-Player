@@ -12,8 +12,6 @@ typedef enum {
 
 void ui_draw_fill(uint16_t x, uint16_t y, uint16_t width, uint16_t height,
                   uint16_t color);
-void ui_draw_border(uint16_t x, uint16_t y, uint16_t width, uint16_t height,
-                    uint16_t thickness, uint16_t color);
 void ui_draw_text(uint16_t x, uint16_t y, uint16_t width, const char *text,
                   uint16_t foreground, uint16_t background,
                   ui_align_t alignment);

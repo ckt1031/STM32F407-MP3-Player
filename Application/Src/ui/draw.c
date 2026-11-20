@@ -25,23 +25,6 @@ void ui_draw_fill(uint16_t x, uint16_t y, uint16_t width, uint16_t height,
   check(ili9341_fill_rect(x, y, width, height, color));
 }
 
-void ui_draw_border(uint16_t x, uint16_t y, uint16_t width, uint16_t height,
-                    uint16_t thickness, uint16_t color) {
-  /* Top and bottom span the width; the side strips cover only the space
-   * between them. A border with no interior becomes a solid rectangle. */
-  if (thickness * 2U >= width || thickness * 2U >= height) {
-    ui_draw_fill(x, y, width, height, color);
-    return;
-  }
-
-  ui_draw_fill(x, y, width, thickness, color);
-  ui_draw_fill(x, (uint16_t)(y + height - thickness), width, thickness, color);
-  ui_draw_fill(x, (uint16_t)(y + thickness), thickness,
-               (uint16_t)(height - 2U * thickness), color);
-  ui_draw_fill((uint16_t)(x + width - thickness), (uint16_t)(y + thickness),
-               thickness, (uint16_t)(height - 2U * thickness), color);
-}
-
 void ui_draw_text(uint16_t x, uint16_t y, uint16_t width, const char *text,
                   uint16_t foreground, uint16_t background,
                   ui_align_t alignment) {
@@ -88,7 +71,6 @@ void ui_draw_text(uint16_t x, uint16_t y, uint16_t width, const char *text,
 void ui_draw_button(ui_rect_t rect, const char *label) {
   uint16_t label_y = rect.y + (rect.height - UI_FONT8X16_HEIGHT) / 2U;
   ui_draw_fill(rect.x, rect.y, rect.width, rect.height, UI_THEME_PANEL);
-  ui_draw_border(rect.x, rect.y, rect.width, rect.height, 2U, UI_THEME_BORDER);
   ui_draw_text(rect.x, label_y, rect.width, label, UI_THEME_TEXT,
                UI_THEME_PANEL, UI_ALIGN_CENTER);
 }
