@@ -16,7 +16,7 @@ The STM32F407ZGTx project uses STM32CubeMX 6.18.1 and STM32CubeF4 1.28.3. [`ELEC
 | SDIO / FatFs | Rising edge, `ClockDiv=118`, clock bypass, power save and hardware flow control disabled. The card driver initializes in one-bit mode, then selects four-bit mode. FatFs mutexes are enabled. |
 | I2S2 | Master transmit, Philips standard, 16-bit, 48 kHz requested, MCLK off, low clock polarity and full duplex off. CubeMX reports 48.165 kHz. |
 | USART1 | 115200 baud, 8-N-1, TX/RX, no flow control. PA9 supplies console output; RX is unused. |
-| USART2 | 921600 baud, 8-N-1, TX/RX with RTS/CTS hardware flow control on PA1/PA0. RX uses circular DMA for the ESP32-S3 HCI H4 link. |
+| USART2 | 921600 baud, 8-N-1, TX/RX with RTS/CTS hardware flow control on PA1/PA0. RX and TX transfer BTstack blocks directly using normal DMA for the ESP32-S3 HCI H4 link. |
 | TIM4 | Quadrature encoder on PB6/PB7, with pull-ups and input filters set to 15. |
 | TIM1 | HAL 1 ms time base, separate from the FreeRTOS SysTick. |
 
@@ -31,9 +31,10 @@ FreeRTOS uses a 1 kHz tick and a 64 KiB heap. Application task stacks are dynami
 | SPI1 TX | DMA2 Stream 5, Channel 3 | Normal, byte |
 | I2S2 TX | DMA1 Stream 4, Channel 0 | Circular, halfword |
 | SDIO | DMA2 Stream 3, Channel 4 | Peripheral flow control, word |
-| USART2 RX | DMA1 Stream 5, Channel 4 | Circular, byte |
+| USART2 RX | DMA1 Stream 5, Channel 4 | Normal, byte |
+| USART2 TX | DMA1 Stream 6, Channel 4 | Normal, byte |
 
-The DMA, SPI1, SDIO, USART1, USART2, TIM4, button and touch interrupts use priority 5, subpriority 0. TIM1 and SysTick use priority 15. USART2 IDLE events delimit received DMA bursts.
+The DMA, SPI1, SDIO, USART1, USART2, TIM4, button and touch interrupts use priority 5, subpriority 0. TIM1 and SysTick use priority 15.
 
 ## Music sample rates
 
