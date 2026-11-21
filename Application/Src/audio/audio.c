@@ -1,4 +1,5 @@
 #include "audio/audio.h"
+#include "audio/audio_duration.h"
 #include "audio/audio_output.h"
 #include "audio/audio_pcm_pipeline.h"
 
@@ -103,9 +104,7 @@ bool audio_set_speaker_enabled(bool enabled) {
   return true;
 }
 
-bool audio_get_speaker_enabled(void) {
-  return atomic_load(&speaker_enabled);
-}
+bool audio_get_speaker_enabled(void) { return atomic_load(&speaker_enabled); }
 
 audio_speed_t audio_get_speed(void) {
   return (audio_speed_t)atomic_load(&speed);
@@ -130,8 +129,8 @@ void audio_set_filter(audio_filter_t value) {
 audio_eq_t audio_get_eq(void) {
   uint32_t value = atomic_load(&equalizer);
   return (audio_eq_t){
-      .bass = (int8_t)((int32_t)(value & 0xFFU) -
-                       (int32_t)AUDIO_EQ_STORAGE_BIAS),
+      .bass =
+          (int8_t)((int32_t)(value & 0xFFU) - (int32_t)AUDIO_EQ_STORAGE_BIAS),
       .mid = (int8_t)((int32_t)((value >> 8U) & 0xFFU) -
                       (int32_t)AUDIO_EQ_STORAGE_BIAS),
       .treble = (int8_t)((int32_t)((value >> 16U) & 0xFFU) -
@@ -140,17 +139,15 @@ audio_eq_t audio_get_eq(void) {
 }
 
 bool audio_set_eq(audio_eq_t value) {
-  if (value.bass < AUDIO_EQ_GAIN_MIN_DB ||
-      value.bass > AUDIO_EQ_GAIN_MAX_DB ||
+  if (value.bass < AUDIO_EQ_GAIN_MIN_DB || value.bass > AUDIO_EQ_GAIN_MAX_DB ||
       value.mid < AUDIO_EQ_GAIN_MIN_DB || value.mid > AUDIO_EQ_GAIN_MAX_DB ||
       value.treble < AUDIO_EQ_GAIN_MIN_DB ||
       value.treble > AUDIO_EQ_GAIN_MAX_DB) {
     return false;
   }
-  uint32_t packed =
-      (uint32_t)(value.bass + AUDIO_EQ_STORAGE_BIAS) |
-      ((uint32_t)(value.mid + AUDIO_EQ_STORAGE_BIAS) << 8U) |
-      ((uint32_t)(value.treble + AUDIO_EQ_STORAGE_BIAS) << 16U);
+  uint32_t packed = (uint32_t)(value.bass + AUDIO_EQ_STORAGE_BIAS) |
+                    ((uint32_t)(value.mid + AUDIO_EQ_STORAGE_BIAS) << 8U) |
+                    ((uint32_t)(value.treble + AUDIO_EQ_STORAGE_BIAS) << 16U);
   atomic_store(&equalizer, packed);
   return true;
 }
@@ -172,8 +169,8 @@ bool audio_toggle_pause(void) {
 }
 
 bool audio_set_playing(bool playing, const char *filename) {
-  audio_command_t command = {
-      .type = playing ? AUDIO_COMMAND_RESUME : AUDIO_COMMAND_PAUSE};
+  audio_command_t command = {.type = playing ? AUDIO_COMMAND_RESUME
+                                             : AUDIO_COMMAND_PAUSE};
   if (playing) {
     size_t length = strlen(filename);
     if (length == 0U || length >= sizeof(command.filename)) {
@@ -226,6 +223,18 @@ static audio_decode_result_t audio_decode_frame(void) {
       }
       return input_eof ? AUDIO_DECODE_EOF : AUDIO_DECODE_ERROR;
     }
+
+    uint32_t header_duration_seconds = 0U;
+    bool header_duration_known = false;
+    if (sample_rate == 0U && frames != 0 &&
+        (info.hz == 44100 || info.hz == 48000)) {
+      header_duration_known = audio_duration_parse_vbr_header(
+          input + info.frame_offset,
+          (size_t)info.frame_bytes - (size_t)info.frame_offset,
+          (uint8_t)info.channels, (uint32_t)frames, (uint32_t)info.hz,
+          &header_duration_seconds);
+    }
+
     size_t consumed = (size_t)info.frame_bytes;
     if (info.hz == 0 && !input_eof && consumed == input_size) {
       /* A tag or unsynchronized block can end partway through a frame. Keep
@@ -244,10 +253,13 @@ static audio_decode_result_t audio_decode_frame(void) {
         printf("Audio: expected 44.1/48 kHz MP3; got %d Hz\r\n", info.hz);
         return AUDIO_DECODE_ERROR;
       }
-      if (info.bitrate_kbps > 0) {
-        uint32_t bytes_per_second = (uint32_t)info.bitrate_kbps * 125U;
+      if (header_duration_known) {
+        atomic_store(&duration_seconds, header_duration_seconds);
+      } else if (info.bitrate_kbps > 0) {
+        const uint64_t bytes_per_second =
+            (uint64_t)(uint32_t)info.bitrate_kbps * 125U;
         atomic_store(&duration_seconds,
-                     (track_bytes + bytes_per_second - 1U) / bytes_per_second);
+                     audio_duration_from_bytes(track_bytes, bytes_per_second));
       }
       sample_rate = (uint32_t)info.hz;
     } else if (sample_rate != (uint32_t)info.hz) {
@@ -262,7 +274,8 @@ static audio_decode_result_t audio_decode_frame(void) {
 }
 
 /* Drain the current PCM block before decoding another. At EOF, finish
- * interpolation using the last decoded frame, then pad the half with silence. */
+ * interpolation using the last decoded frame, then pad the half with silence.
+ */
 static bool audio_fill_half(int16_t *samples, bool *last) {
   *last = false;
   /* Use one set of playback controls for this entire output half. */
@@ -275,11 +288,11 @@ static bool audio_fill_half(int16_t *samples, bool *last) {
   for (;;) {
     if (sample_rate != 0U) {
       audio_pcm_pipeline_configure(&postprocess, sample_rate, playback_filter,
-                                  playback_equalizer);
+                                   playback_equalizer);
     }
-    written += audio_pcm_pipeline_write(
-        &postprocess, playback_speed, playback_volume, samples + written * 2U,
-        half_frames - written, false);
+    written += audio_pcm_pipeline_write(&postprocess, playback_speed,
+                                        playback_volume, samples + written * 2U,
+                                        half_frames - written, false);
     if (written == half_frames) {
       return true;
     }
@@ -297,7 +310,7 @@ static bool audio_fill_half(int16_t *samples, bool *last) {
       return true;
     }
     audio_pcm_pipeline_begin_frame(&postprocess, decoded, decoded_frames,
-                                  decoded_channels);
+                                   decoded_channels);
   }
 }
 
@@ -308,7 +321,7 @@ static uint32_t audio_prepared_seconds(bool last) {
     return 0U;
   }
   if (last) {
-    return decoded_source_frames / sample_rate;
+    return audio_duration_from_frames(decoded_source_frames, sample_rate);
   }
   const uint64_t block_start = decoded_source_frames - postprocess.input_frames;
   const int64_t position_quarters =
@@ -397,8 +410,10 @@ static void audio_process_command(void) {
   } else if (command.type == AUDIO_COMMAND_SPEAKER) {
     audio_output_set_speaker_enabled(command.speaker_enabled);
   } else if ((command.type == AUDIO_COMMAND_TOGGLE && active) ||
-             (command.type == AUDIO_COMMAND_PAUSE && current == AUDIO_PLAYING) ||
-             (command.type == AUDIO_COMMAND_RESUME && current == AUDIO_PAUSED)) {
+             (command.type == AUDIO_COMMAND_PAUSE &&
+              current == AUDIO_PLAYING) ||
+             (command.type == AUDIO_COMMAND_RESUME &&
+              current == AUDIO_PAUSED)) {
     const bool paused = current == AUDIO_PLAYING;
     if (!audio_output_pause(paused)) {
       audio_finish(AUDIO_ERROR);
