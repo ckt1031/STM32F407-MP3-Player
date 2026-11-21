@@ -102,9 +102,15 @@ HAL_StatusTypeDef xpt2046_poll(xpt2046_sample_t *sample) {
     return HAL_OK;
   }
 
-  /* The UI task has finished any LCD transfer before switching SPI speed.
-   * Select only touch while reading, then deselect it and restore LCD speed. */
-  HAL_StatusTypeDef status = spi1_bus_set_prescaler(SPI_BAUDRATEPRESCALER_64);
+  /*
+   * The UI task has finished any LCD transfer before switching SPI speed.
+   * Select only touch while reading, then deselect it and restore LCD speed.
+   *
+   * PCLK2 MAX = 84 MHz, SPI1 prescaler = 32, so SPI1 SCK = 2.625 MHz.
+   * Data sheet specifies 2.5 MHz max for XPT2046, so this is slightly above the
+   * recommended limit.
+   */
+  HAL_StatusTypeDef status = spi1_bus_set_prescaler(SPI_BAUDRATEPRESCALER_32);
   if (status != HAL_OK) {
     return status;
   }
