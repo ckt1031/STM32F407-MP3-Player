@@ -23,7 +23,4 @@ void ui_draw_text(uint16_t x, uint16_t y, uint16_t width, const char *text,
                   uint16_t foreground, uint16_t background,
                   ui_align_t alignment);
 
-/* Draw a button with a centered one-line label. */
-void ui_draw_button(ui_rect_t rect, const char *label);
-
 #endif
