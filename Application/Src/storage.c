@@ -198,6 +198,7 @@ static void storage_scan_page(void) {
   scan_result.restart_required = false;
   if (filesystem_unavailable || retSD != 0U) {
     scan_result.error = true;
+    scan_result.restart_required = true;
     filesystem_unavailable = true;
     return;
   }
@@ -207,7 +208,6 @@ static void storage_scan_page(void) {
   scan_result.folder_missing = res == FR_NO_PATH || res == FR_NO_FILE;
   scan_result.error = res != FR_OK;
   scan_result.restart_required = res == FR_DISK_ERR;
-  filesystem_unavailable = scan_result.error;
   storage_check_result(res);
 }
 

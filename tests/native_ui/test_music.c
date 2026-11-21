@@ -1,6 +1,6 @@
 #include "../../Application/Src/ui/music.c"
 
-#include <assert.h>
+#include "unity.h"
 #include <stdio.h>
 
 static uint32_t requested[32];
@@ -23,14 +23,33 @@ static bool speaker_enabled = true;
 static bool displayed_speaker_enabled;
 static const ui_screen_t *active_test_screen;
 static unsigned draw_calls;
+const uint8_t test_tim4 = 0U;
+TIM_HandleTypeDef htim4 = {.Instance = TIM4};
+osThreadId_t UserInterfaceHandle = &htim4;
+static osKernelState_t kernel_state;
+static uint32_t encoder_flags;
 
 uint32_t osKernelGetTickCount(void) { return 0U; }
 uint32_t osKernelGetTickFreq(void) { return 1000U; }
+osKernelState_t osKernelGetState(void) { return kernel_state; }
+
+uint32_t osThreadFlagsSet(osThreadId_t thread, uint32_t flags) {
+  TEST_ASSERT_EQUAL_PTR(UserInterfaceHandle, thread);
+  encoder_flags |= flags;
+  return encoder_flags;
+}
+
+HAL_StatusTypeDef HAL_TIM_Encoder_Start_IT(TIM_HandleTypeDef *timer,
+                                           uint32_t channel) {
+  TEST_ASSERT_EQUAL_PTR(&htim4, timer);
+  TEST_ASSERT_EQUAL_UINT(TIM_CHANNEL_ALL, channel);
+  return HAL_OK;
+}
 
 void ui_draw_fill(uint16_t x, uint16_t y, uint16_t width, uint16_t height,
                   uint16_t color) {
-  assert((uint32_t)x + width <= ILI9341_WIDTH);
-  assert((uint32_t)y + height <= ILI9341_HEIGHT);
+  TEST_ASSERT_TRUE((uint32_t)x + width <= ILI9341_WIDTH);
+  TEST_ASSERT_TRUE((uint32_t)y + height <= ILI9341_HEIGHT);
   ++draw_calls;
   (void)x;
   (void)y;
@@ -76,22 +95,6 @@ void ui_page_draw_back(void) { ++draw_calls; }
 
 static void home_test_draw(void) {}
 const ui_screen_t home_screen = {.draw = home_test_draw};
-
-void gpio_rotatary_enc_snapshot(void) {}
-
-int32_t gpio_rotatary_enc_adjust(int32_t value, int32_t delta,
-                                 int32_t *partial_counts, int32_t min,
-                                 int32_t max) {
-  *partial_counts += delta;
-  value += *partial_counts / 4;
-  *partial_counts %= 4;
-  if (value < min) {
-    value = min;
-  } else if (value > max) {
-    value = max;
-  }
-  return value;
-}
 
 bool audio_play(const char *filename) {
   if (reject_play) {
@@ -180,7 +183,61 @@ static void set_result(uint32_t result_page, size_t count, bool has_next) {
   }
 }
 
-int main(void) {
+void setUp(void) {
+  set_result(0U, 0U, false);
+  requests = draw_calls = pauses = 0;
+  remote_count = remote_next = 0U;
+  active_test_screen = NULL;
+  played[0] = selected_filename[0] = '\0';
+  reject_play = reject_scan = saw_scan_error = false;
+  scan_pending = scan_start_failed = false;
+  command_busy = navigation_pending = navigation_error = false;
+  selected_count = selected_index = 0U;
+  selected_page = page = 0U;
+  encoder_partial_counts = 0;
+  speed = AUDIO_SPEED_1_0X;
+  volume = 50U;
+  speaker_enabled = true;
+  displayed_speaker_enabled = false;
+  audio_state = AUDIO_STOPPED;
+  music_view = MUSIC_VIEW_NONE;
+  htim4.counter = 0U;
+  gpio_rotatary_enc_snapshot();
+  kernel_state = osKernelReady;
+  encoder_flags = 0U;
+}
+void tearDown(void) {}
+
+static void test_encoder_counter_wraps_in_both_directions(void) {
+  TEST_ASSERT_EQUAL_INT(HAL_OK, gpio_rotatary_enc_init());
+  htim4.counter = UINT16_MAX - 1U;
+  gpio_rotatary_enc_snapshot();
+  htim4.counter = 2U;
+  TEST_ASSERT_EQUAL_INT32(4, gpio_rotatary_enc_read_delta());
+  htim4.counter = UINT16_MAX - 2U;
+  TEST_ASSERT_EQUAL_INT32(-5, gpio_rotatary_enc_read_delta());
+  TEST_ASSERT_EQUAL_INT32(0, gpio_rotatary_enc_read_delta());
+}
+
+static void test_encoder_discards_outward_counts_at_volume_limit(void) {
+  int32_t partial = 0;
+  TEST_ASSERT_EQUAL_INT32(200, gpio_rotatary_enc_adjust(199, 7, &partial, 0, 200));
+  TEST_ASSERT_EQUAL_INT32(0, partial);
+  TEST_ASSERT_EQUAL_INT32(199, gpio_rotatary_enc_adjust(200, -4, &partial, 0, 200));
+}
+
+static void test_encoder_interrupt_only_notifies_ui_when_kernel_is_active(void) {
+  HAL_TIM_IC_CaptureCallback(&htim4);
+  TEST_ASSERT_EQUAL_UINT32(0U, encoder_flags);
+  kernel_state = osKernelRunning;
+  TIM_HandleTypeDef other = {0};
+  HAL_TIM_IC_CaptureCallback(&other);
+  TEST_ASSERT_EQUAL_UINT32(0U, encoder_flags);
+  HAL_TIM_IC_CaptureCallback(&htim4);
+  TEST_ASSERT_EQUAL_UINT32(GPIO_ROTATARY_ENC_FLAG, encoder_flags);
+}
+
+static void test_navigation_handles_page_boundaries_busy_and_scan_errors(void) {
   set_result(1U, 4U, true);
   page = 1U;
   selected_page = 1U;
@@ -191,46 +248,46 @@ int main(void) {
   memcpy(selected_names, result.names, sizeof(selected_names));
 
   music_navigate(true);
-  assert(requests == 0 && selected_index == 0U);
-  assert(strcmp(played, "1-0") == 0);
-  assert(strcmp(player_name_text, "1-0") == 0);
+  TEST_ASSERT_TRUE(requests == 0 && selected_index == 0U);
+  TEST_ASSERT_EQUAL_STRING("1-0", played);
+  TEST_ASSERT_EQUAL_STRING("1-0", player_name_text);
 
   music_navigate(false);
-  assert(requests == 0 && selected_index == 1U);
-  assert(strcmp(played, "1-1") == 0);
+  TEST_ASSERT_TRUE(requests == 0 && selected_index == 1U);
+  TEST_ASSERT_EQUAL_STRING("1-1", played);
 
   reject_play = true;
   music_navigate(false);
-  assert(command_busy && selected_index == 1U);
-  assert(strcmp(player_name_text, "1-1") == 0);
+  TEST_ASSERT_TRUE(command_busy && selected_index == 1U);
+  TEST_ASSERT_EQUAL_STRING("1-1", player_name_text);
   reject_play = false;
 
   selected_index = 0U;
   music_navigate(true);
-  assert(scan_pending && requests == 1 && requested[0] == 0U);
+  TEST_ASSERT_TRUE(scan_pending && requests == 1 && requested[0] == 0U);
   music_navigate(true);
   music_navigate(false);
-  assert(navigation_pending && requests == 1);
+  TEST_ASSERT_TRUE(navigation_pending && requests == 1);
   set_result(0U, 4U, true);
   music_handle_storage_ready();
-  assert(!scan_pending && selected_page == 0U && selected_index == 3U);
-  assert(!navigation_pending && strcmp(played, "0-3") == 0);
-  assert(requests == 1);
+  TEST_ASSERT_TRUE(!scan_pending && selected_page == 0U && selected_index == 3U);
+  TEST_ASSERT_TRUE(!navigation_pending && strcmp(played, "0-3") == 0);
+  TEST_ASSERT_TRUE(requests == 1);
 
   music_navigate(false);
-  assert(scan_pending && requested[1] == 1U);
+  TEST_ASSERT_TRUE(scan_pending && requested[1] == 1U);
   set_result(1U, 4U, true);
   result.error = true;
   music_handle_storage_ready();
-  assert(!scan_pending && !navigation_pending && navigation_error);
+  TEST_ASSERT_TRUE(!scan_pending && !navigation_pending && navigation_error);
 
   selected_index = 3U;
   music_navigate(false);
   set_result(1U, 4U, true);
   reject_play = true;
   music_handle_storage_ready();
-  assert(command_busy && selected_page == 0U && selected_index == 3U);
-  assert(strcmp(selected_names[3], "0-3") == 0);
+  TEST_ASSERT_TRUE(command_busy && selected_page == 0U && selected_index == 3U);
+  TEST_ASSERT_EQUAL_STRING("0-3", selected_names[3]);
   reject_play = false;
 
   selected_index = 3U;
@@ -239,20 +296,22 @@ int main(void) {
   remote_count = 2U;
   remote_next = 0U;
   music_service();
-  assert(navigation_pending && remote_next == 1U && pauses == 0U);
+  TEST_ASSERT_TRUE(navigation_pending && remote_next == 1U && pauses == 0U);
   set_result(1U, 4U, true);
   music_handle_storage_ready();
-  assert(!navigation_pending && !scan_pending && selected_index == 0U);
-  assert(strcmp(played, "1-0") == 0);
+  TEST_ASSERT_TRUE(!navigation_pending && !scan_pending && selected_index == 0U);
+  TEST_ASSERT_EQUAL_STRING("1-0", played);
   music_service();
-  assert(remote_next == 2U && pauses == 1U);
+  TEST_ASSERT_TRUE(remote_next == 2U && pauses == 1U);
   remote_commands[0] =
       (ble_player_command_t){.opcode = 0x13U, .value = {AUDIO_SPEED_0_75X}};
   remote_count = 1U;
   remote_next = 0U;
   music_service();
-  assert(speed == AUDIO_SPEED_0_75X);
+  TEST_ASSERT_TRUE(speed == AUDIO_SPEED_0_75X);
+}
 
+static void test_navigation_wraps_and_preserves_library_scan(void) {
   set_result(0U, 4U, true);
   page = 0U;
   music_player_open(0U);
@@ -260,19 +319,19 @@ int main(void) {
   remote_count = 1U;
   remote_next = 0U;
   music_service();
-  assert(navigation_pending && requested[requests - 1] == UINT32_MAX);
+  TEST_ASSERT_TRUE(navigation_pending && requested[requests - 1] == UINT32_MAX);
   set_result(2U, 2U, false);
   music_handle_storage_ready();
-  assert(!navigation_pending && selected_page == 2U && selected_index == 1U);
-  assert(strcmp(played, "2-1") == 0);
+  TEST_ASSERT_TRUE(!navigation_pending && selected_page == 2U && selected_index == 1U);
+  TEST_ASSERT_EQUAL_STRING("2-1", played);
 
   const ui_input_t next_button = {.next = true};
   music_handle_controls(&next_button);
-  assert(navigation_pending && requested[requests - 1] == 0U);
+  TEST_ASSERT_TRUE(navigation_pending && requested[requests - 1] == 0U);
   set_result(0U, 4U, true);
   music_handle_storage_ready();
-  assert(!navigation_pending && selected_page == 0U && selected_index == 0U);
-  assert(strcmp(played, "0-0") == 0);
+  TEST_ASSERT_TRUE(!navigation_pending && selected_page == 0U && selected_index == 0U);
+  TEST_ASSERT_EQUAL_STRING("0-0", played);
 
   page = 0U;
   selected_page = 0U;
@@ -283,28 +342,30 @@ int main(void) {
   snprintf(selected_names[1], sizeof(selected_names[1]), "%s", "last");
   int prior_requests = requests;
   music_navigate(true);
-  assert(requests == prior_requests && selected_index == 1U);
-  assert(strcmp(played, "last") == 0);
+  TEST_ASSERT_TRUE(requests == prior_requests && selected_index == 1U);
+  TEST_ASSERT_EQUAL_STRING("last", played);
   music_navigate(false);
-  assert(requests == prior_requests && selected_index == 0U);
-  assert(strcmp(played, "first") == 0);
+  TEST_ASSERT_TRUE(requests == prior_requests && selected_index == 0U);
+  TEST_ASSERT_EQUAL_STRING("first", played);
 
   selected_count = 4U;
   selected_index = 3U;
   selected_has_next = true;
   music_navigate(false);
-  assert(requests == prior_requests + 1 && requested[requests - 1] == 1U);
+  TEST_ASSERT_TRUE(requests == prior_requests + 1 && requested[requests - 1] == 1U);
   music_library_open(page);
-  assert(navigation_pending && scan_pending);
-  assert(requests == prior_requests + 1);
-  assert(active_test_screen == &library_screen);
+  TEST_ASSERT_TRUE(navigation_pending && scan_pending);
+  TEST_ASSERT_TRUE(requests == prior_requests + 1);
+  TEST_ASSERT_TRUE(active_test_screen == &library_screen);
   set_result(1U, 4U, true);
   music_handle_storage_ready();
-  assert(scan_pending && requested[requests - 1] == 0U);
+  TEST_ASSERT_TRUE(scan_pending && requested[requests - 1] == 0U);
   set_result(0U, 4U, true);
   music_handle_storage_ready();
-  assert(!scan_pending && music_library_result_valid());
+  TEST_ASSERT_TRUE(!scan_pending && music_library_result_valid());
+}
 
+static void test_background_navigation_completes_while_equalizer_visible(void) {
   page = 0U;
   selected_page = 0U;
   selected_index = 3U;
@@ -312,42 +373,45 @@ int main(void) {
   selected_has_next = true;
   music_view = MUSIC_VIEW_PLAYER;
   music_navigate(false);
-  assert(navigation_pending);
+  TEST_ASSERT_TRUE(navigation_pending);
   ui_set_screen(&equalizer_screen);
   set_result(1U, 4U, true);
   unsigned before_completion = draw_calls;
   const ui_input_t ready = {.storage_ready = true};
   music_handle_controls(&ready);
   music_equalizer_handle_input(&ready);
-  assert(!navigation_pending && !scan_pending);
-  assert(strcmp(played, "1-0") == 0);
-  assert(draw_calls == before_completion);
+  TEST_ASSERT_TRUE(!navigation_pending && !scan_pending);
+  TEST_ASSERT_EQUAL_STRING("1-0", played);
+  TEST_ASSERT_TRUE(draw_calls == before_completion);
   ui_set_screen(&player_screen);
-  assert(strcmp(player_name_text, "1-0") == 0);
+  TEST_ASSERT_EQUAL_STRING("1-0", player_name_text);
+}
 
+static void test_background_playback_keeps_controls_and_library_independent(void) {
   set_result(0U, 4U, true);
   reject_scan = true;
   music_library_open(0U);
-  assert(saw_scan_error && scan_start_failed && !music_library_result_valid());
+  TEST_ASSERT_TRUE(saw_scan_error && scan_start_failed && !music_library_result_valid());
   reject_scan = false;
   music_library_open(1U);
-  assert(scan_pending && !scan_start_failed);
-  assert(page == 1U && scan_page == 1U && requested[requests - 1] == 1U);
+  TEST_ASSERT_TRUE(scan_pending && !scan_start_failed);
+  TEST_ASSERT_TRUE(page == 1U && scan_page == 1U && requested[requests - 1] == 1U);
 
   /* A scan finishing on Home must not paint a hidden music page. */
   ui_set_screen(&home_screen);
+  const ui_input_t ready = {.storage_ready = true};
   unsigned before_background = draw_calls;
   set_result(1U, 4U, true);
   music_handle_controls(&ready);
-  assert(!scan_pending && draw_calls == before_background);
+  TEST_ASSERT_TRUE(!scan_pending && draw_calls == before_background);
 
   /* Hardware controls also work before selecting a track. */
   selected_filename[0] = '\0';
   selected_count = 0U;
   const ui_input_t no_track = {.play = true, .previous = true, .next = true};
-  prior_requests = requests;
+  int prior_requests = requests;
   music_handle_controls(&no_track);
-  assert(requests == prior_requests && !scan_pending);
+  TEST_ASSERT_TRUE(requests == prior_requests && !scan_pending);
 
   /* Background playback keeps its own page while the user browses another. */
   selected_page = 0U;
@@ -364,35 +428,35 @@ int main(void) {
   const ui_input_t background = {
       .play = true, .speed = true, .encoder_delta = 4};
   music_handle_controls(&background);
-  assert(audio_state == AUDIO_PAUSED && speed == AUDIO_SPEED_1_25X);
-  assert(volume == 51U && draw_calls == before_background);
+  TEST_ASSERT_TRUE(audio_state == AUDIO_PAUSED && speed == AUDIO_SPEED_1_25X);
+  TEST_ASSERT_TRUE(volume == 51U && draw_calls == before_background);
   volume = 199U;
   const ui_input_t raise_volume = {.encoder_delta = 8};
   music_handle_controls(&raise_volume);
-  assert(volume == 200U && draw_calls == before_background);
+  TEST_ASSERT_TRUE(volume == 200U && draw_calls == before_background);
   const ui_input_t next_track = {.next = true};
   music_handle_controls(&next_track);
-  assert(strcmp(played, "second") == 0 && selected_index == 1U);
-  assert(requests == prior_requests && draw_calls == before_background);
+  TEST_ASSERT_TRUE(strcmp(played, "second") == 0 && selected_index == 1U);
+  TEST_ASSERT_TRUE(requests == prior_requests && draw_calls == before_background);
 
   /* Complete a cross-page skip while another screen is visible. */
   selected_count = 4U;
   selected_index = 3U;
   selected_has_next = true;
   music_handle_controls(&next_track);
-  assert(navigation_pending && requested[requests - 1] == 1U);
+  TEST_ASSERT_TRUE(navigation_pending && requested[requests - 1] == 1U);
   set_result(1U, 4U, true);
   music_handle_controls(&ready);
-  assert(strcmp(played, "1-0") == 0 && selected_page == 1U);
-  assert(active_test_screen == &home_screen && draw_calls == before_background);
+  TEST_ASSERT_TRUE(strcmp(played, "1-0") == 0 && selected_page == 1U);
+  TEST_ASSERT_TRUE(active_test_screen == &home_screen && draw_calls == before_background);
 
   ui_open_music();
-  assert(active_test_screen == &player_screen);
-  assert(strcmp(player_name_text, "1-0") == 0);
+  TEST_ASSERT_TRUE(active_test_screen == &player_screen);
+  TEST_ASSERT_EQUAL_STRING("1-0", player_name_text);
   const ui_input_t play_button = {.play = true};
   music_handle_controls(&play_button);
   music_player_handle_input(&play_button);
-  assert(audio_state == AUDIO_PAUSED); /* One press must toggle only once. */
+  TEST_ASSERT_TRUE(audio_state == AUDIO_PAUSED); /* One press must toggle only once. */
 
   /* A touch press only shows feedback; the click lands on release. */
   audio_state = AUDIO_PLAYING;
@@ -407,13 +471,13 @@ int main(void) {
       .touch_active = true,
   };
   music_player_handle_input(&press);
-  assert(player_play_button.pressed && audio_state == AUDIO_PLAYING);
+  TEST_ASSERT_TRUE(player_play_button.pressed && audio_state == AUDIO_PLAYING);
   const ui_input_t release = {
       .touch_x = touch_x,
       .touch_y = touch_y,
   };
   music_player_handle_input(&release);
-  assert(!player_play_button.pressed && audio_state == AUDIO_PAUSED);
+  TEST_ASSERT_TRUE(!player_play_button.pressed && audio_state == AUDIO_PAUSED);
 
   /* The release is the click; lift-off coordinates are not required. */
   audio_state = AUDIO_PLAYING;
@@ -423,16 +487,18 @@ int main(void) {
       .touch_y = touch_y,
   };
   music_player_handle_input(&release_outside);
-  assert(!player_play_button.pressed && audio_state == AUDIO_PAUSED);
+  TEST_ASSERT_TRUE(!player_play_button.pressed && audio_state == AUDIO_PAUSED);
 
   const ui_input_t speaker_button = {.speaker_toggle = true};
-  assert(speaker_enabled && displayed_speaker_enabled);
+  TEST_ASSERT_TRUE(speaker_enabled && displayed_speaker_enabled);
   music_handle_controls(&speaker_button);
-  assert(!speaker_enabled && !displayed_speaker_enabled);
-  assert(speed == AUDIO_SPEED_1_25X && audio_state == AUDIO_PAUSED);
+  TEST_ASSERT_TRUE(!speaker_enabled && !displayed_speaker_enabled);
+  TEST_ASSERT_TRUE(speed == AUDIO_SPEED_1_25X && audio_state == AUDIO_PAUSED);
   music_handle_controls(&speaker_button);
-  assert(speaker_enabled && displayed_speaker_enabled);
+  TEST_ASSERT_TRUE(speaker_enabled && displayed_speaker_enabled);
+}
 
+static void test_speed_button_cycles_all_speeds(void) {
   speed = AUDIO_SPEED_1_0X;
   const audio_speed_t expected_speeds[] = {
       AUDIO_SPEED_1_25X, AUDIO_SPEED_1_5X,  AUDIO_SPEED_2_0X,
@@ -440,9 +506,11 @@ int main(void) {
   for (size_t i = 0U; i < sizeof(expected_speeds) / sizeof(expected_speeds[0]);
        ++i) {
     music_cycle_speed();
-    assert(speed == expected_speeds[i]);
+    TEST_ASSERT_TRUE(speed == expected_speeds[i]);
   }
+}
 
+static void test_touch_buttons_activate_on_release(void) {
   /* Equalizer bands use release-activated minus and plus buttons. */
   equalizer = (audio_eq_t){0};
   ui_set_screen(&equalizer_screen);
@@ -458,7 +526,8 @@ int main(void) {
       .touch_y = 108,
   };
   music_equalizer_handle_input(&slider_release);
-  assert(equalizer.bass == 0 && equalizer.mid == 0 && equalizer.treble == 0);
+  TEST_ASSERT_TRUE(equalizer.bass == 0 && equalizer.mid == 0 &&
+                   equalizer.treble == 0);
 
   const int16_t plus_x =
       (int16_t)(equalizer_plus_buttons[0].rect.x +
@@ -473,13 +542,13 @@ int main(void) {
       .touch_active = true,
   };
   music_equalizer_handle_input(&bass_plus_press);
-  assert(equalizer_plus_buttons[0].pressed && equalizer.bass == 0);
+  TEST_ASSERT_TRUE(equalizer_plus_buttons[0].pressed && equalizer.bass == 0);
   const ui_input_t bass_plus_release = {
       .touch_x = plus_x,
       .touch_y = plus_y,
   };
   music_equalizer_handle_input(&bass_plus_release);
-  assert(!equalizer_plus_buttons[0].pressed && equalizer.bass == 1);
+  TEST_ASSERT_TRUE(!equalizer_plus_buttons[0].pressed && equalizer.bass == 1);
 
   const int16_t minus_x =
       (int16_t)(equalizer_minus_buttons[1].rect.x +
@@ -499,12 +568,12 @@ int main(void) {
       .touch_y = minus_y,
   };
   music_equalizer_handle_input(&mid_minus_release);
-  assert(equalizer.mid == -1);
+  TEST_ASSERT_TRUE(equalizer.mid == -1);
 
   equalizer = (audio_eq_t){.bass = AUDIO_EQ_GAIN_MAX_DB};
   music_equalizer_handle_input(&bass_plus_press);
   music_equalizer_handle_input(&bass_plus_release);
-  assert(equalizer.bass == AUDIO_EQ_GAIN_MAX_DB);
+  TEST_ASSERT_TRUE(equalizer.bass == AUDIO_EQ_GAIN_MAX_DB);
 
   /* List rows use the same press feedback and release activation. */
   set_result(0U, 2U, false);
@@ -520,15 +589,28 @@ int main(void) {
       .touch_active = true,
   };
   music_library_handle_input(&row_press);
-  assert(library_row_buttons[0].pressed && selected_filename[0] == '\0');
+  TEST_ASSERT_TRUE(library_row_buttons[0].pressed &&
+                   selected_filename[0] == '\0');
   const ui_input_t row_release = {
       .touch_x = MUSIC_ROW_X + 10,
       .touch_y = MUSIC_ROW_TOP + 10,
   };
   music_library_handle_input(&row_release);
-  assert(!library_row_buttons[0].pressed && active_test_screen == &player_screen);
-  assert(strcmp(selected_filename, "0-0") == 0);
+  TEST_ASSERT_TRUE(!library_row_buttons[0].pressed &&
+                   active_test_screen == &player_screen);
+  TEST_ASSERT_EQUAL_STRING("0-0", selected_filename);
+}
 
-  puts("Native music navigation tests passed");
-  return 0;
+int main(void) {
+  UNITY_BEGIN();
+  RUN_TEST(test_encoder_counter_wraps_in_both_directions);
+  RUN_TEST(test_encoder_discards_outward_counts_at_volume_limit);
+  RUN_TEST(test_encoder_interrupt_only_notifies_ui_when_kernel_is_active);
+  RUN_TEST(test_navigation_handles_page_boundaries_busy_and_scan_errors);
+  RUN_TEST(test_navigation_wraps_and_preserves_library_scan);
+  RUN_TEST(test_background_navigation_completes_while_equalizer_visible);
+  RUN_TEST(test_background_playback_keeps_controls_and_library_independent);
+  RUN_TEST(test_speed_button_cycles_all_speeds);
+  RUN_TEST(test_touch_buttons_activate_on_release);
+  return UNITY_END();
 }

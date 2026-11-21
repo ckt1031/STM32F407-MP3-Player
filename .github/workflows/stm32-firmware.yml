@@ -9,8 +9,8 @@ on:
       - 'Drivers/**'
       - 'Middlewares/**'
       - 'FATFS/**'
-      - 'tests/audio/**'
-      - 'tests/native_ui/**'
+      - 'tests/**'
+      - 'demo.html'
       - 'cmake/**'
       - 'CMakeLists.txt'
       - 'CMakePresets.json'
@@ -28,8 +28,8 @@ on:
       - 'Drivers/**'
       - 'Middlewares/**'
       - 'FATFS/**'
-      - 'tests/audio/**'
-      - 'tests/native_ui/**'
+      - 'tests/**'
+      - 'demo.html'
       - 'cmake/**'
       - 'CMakeLists.txt'
       - 'CMakePresets.json'
@@ -46,6 +46,26 @@ permissions:
   contents: read
 
 jobs:
+  host-tests:
+    name: Host tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install host test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y cmake ffmpeg ninja-build python3
+      - name: Build and run host tests
+        run: |
+          cmake -S tests -B build/host-tests -G Ninja -DHOST_TEST_SANITIZERS=ON
+          cmake --build build/host-tests --parallel
+          ctest --test-dir build/host-tests --output-on-failure --parallel 2
+
   build:
     name: Build STM32 firmware (${{ matrix.config }})
     runs-on: ubuntu-latest
@@ -104,12 +124,6 @@ jobs:
           printf '#include <stdio.h>\n' \
             | arm-none-eabi-gcc -E -x c -o /dev/null -
 
-      - name: Install host audio test dependencies
-        if: matrix.config == 'Debug'
-        run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y ffmpeg
-
       - name: Configure and build ${{ matrix.config }}
         run: |
           cmake --preset ${{ matrix.config }} \
@@ -123,16 +137,6 @@ jobs:
         run: |
           arm-none-eabi-size "build/${{ matrix.config }}/ELEC3300-Project.elf"
           test -s "build/${{ matrix.config }}/ELEC3300-Project.elf"
-
-      - name: Run host audio tests
-        if: matrix.config == 'Debug'
-        env:
-          MINIMP3_SOURCE_DIR: ${{ github.workspace }}/build/_fc/Debug/minimp3-src
-        run: ./tests/audio/run.sh
-
-      - name: Run host native UI tests
-        if: matrix.config == 'Debug'
-        run: ./tests/native_ui/run.sh
 
       - name: Check patch whitespace
         if: matrix.config == 'Debug'

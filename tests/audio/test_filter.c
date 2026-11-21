@@ -1,8 +1,7 @@
 #include "audio/audio_filter.h"
-#include <assert.h>
+#include "unity.h"
 #include <math.h>
 #include <stdint.h>
-#include <stdio.h>
 
 #define TEST_RATE 48000U
 
@@ -32,11 +31,11 @@ static void check_filter(audio_filter_t filter, float passed_hz,
   const audio_eq_t flat = {0};
   float passed = dsp_rms(filter, flat, passed_hz);
   float blocked = dsp_rms(filter, flat, blocked_hz);
-  assert(passed > 0.069f);
-  assert(blocked < 0.028f);
+  TEST_ASSERT_TRUE(passed > 0.069f);
+  TEST_ASSERT_TRUE(blocked < 0.028f);
 }
 
-static void check_history_lifecycle(void) {
+static void test_coefficient_changes_preserve_and_clear_history(void) {
   audio_filter_bank_t dsp;
   audio_filter_bank_reset(&dsp);
   audio_filter_bank_configure(&dsp, TEST_RATE, AUDIO_FILTER_LOW_PASS,
@@ -49,35 +48,41 @@ static void check_history_lifecycle(void) {
 
   const audio_biquad_history_t retained =
       dsp.stages[AUDIO_FILTER_STAGE_TONE].history[0];
-  assert(retained.z1 != 0.0f || retained.z2 != 0.0f);
+  TEST_ASSERT_TRUE(retained.z1 != 0.0f || retained.z2 != 0.0f);
   audio_filter_bank_configure(&dsp, TEST_RATE, AUDIO_FILTER_LOW_PASS,
                               (audio_eq_t){.bass = 12});
-  assert(dsp.stages[AUDIO_FILTER_STAGE_TONE].enabled);
-  assert(dsp.stages[AUDIO_FILTER_STAGE_TONE].history[0].z1 == retained.z1);
-  assert(dsp.stages[AUDIO_FILTER_STAGE_TONE].history[0].z2 == retained.z2);
+  TEST_ASSERT_TRUE(dsp.stages[AUDIO_FILTER_STAGE_TONE].enabled);
+  TEST_ASSERT_TRUE(dsp.stages[AUDIO_FILTER_STAGE_TONE].history[0].z1 == retained.z1);
+  TEST_ASSERT_TRUE(dsp.stages[AUDIO_FILTER_STAGE_TONE].history[0].z2 == retained.z2);
 
   audio_filter_bank_configure(&dsp, TEST_RATE, AUDIO_FILTER_BYPASS,
                               (audio_eq_t){0});
   for (size_t i = 0U; i < AUDIO_FILTER_STAGE_COUNT; ++i) {
-    assert(!dsp.stages[i].enabled);
-    assert(dsp.stages[i].history[0].z1 == 0.0f);
-    assert(dsp.stages[i].history[0].z2 == 0.0f);
-    assert(dsp.stages[i].history[1].z1 == 0.0f);
-    assert(dsp.stages[i].history[1].z2 == 0.0f);
+    TEST_ASSERT_FALSE(dsp.stages[i].enabled);
+    TEST_ASSERT_TRUE(dsp.stages[i].history[0].z1 == 0.0f);
+    TEST_ASSERT_TRUE(dsp.stages[i].history[0].z2 == 0.0f);
+    TEST_ASSERT_TRUE(dsp.stages[i].history[1].z1 == 0.0f);
+    TEST_ASSERT_TRUE(dsp.stages[i].history[1].z2 == 0.0f);
   }
 }
 
-int main(void) {
+void setUp(void) {}
+void tearDown(void) {}
+
+static void test_bypass_preserves_overrange_samples(void) {
   audio_filter_bank_t dsp;
   audio_filter_bank_reset(&dsp);
   float bypass[2] = {-1.25f, 1.25f};
   audio_filter_bank_process(&dsp, bypass);
-  assert(bypass[0] == -1.25f && bypass[1] == 1.25f);
+  TEST_ASSERT_TRUE(bypass[0] == -1.25f && bypass[1] == 1.25f);
+}
 
+static void test_low_and_high_pass_response(void) {
   check_filter(AUDIO_FILTER_LOW_PASS, 500.0f, 10000.0f);
   check_filter(AUDIO_FILTER_HIGH_PASS, 5000.0f, 60.0f);
-  check_history_lifecycle();
+}
 
+static void test_eq_response_by_band(void) {
   const audio_eq_t flat = {0};
   const audio_eq_t bass = {.bass = 12};
   const audio_eq_t bass_cut = {.bass = -12};
@@ -86,17 +91,20 @@ int main(void) {
   float baseline_low = dsp_rms(AUDIO_FILTER_BYPASS, flat, 100.0f);
   float baseline_mid = dsp_rms(AUDIO_FILTER_BYPASS, flat, 1000.0f);
   float baseline_high = dsp_rms(AUDIO_FILTER_BYPASS, flat, 8000.0f);
-  assert(dsp_rms(AUDIO_FILTER_BYPASS, bass, 100.0f) > 2.0f * baseline_low);
-  assert(dsp_rms(AUDIO_FILTER_BYPASS, bass_cut, 100.0f) <
+  TEST_ASSERT_TRUE(dsp_rms(AUDIO_FILTER_BYPASS, bass, 100.0f) > 2.0f * baseline_low);
+  TEST_ASSERT_TRUE(dsp_rms(AUDIO_FILTER_BYPASS, bass_cut, 100.0f) <
          0.6f * baseline_low);
-  assert(dsp_rms(AUDIO_FILTER_BYPASS, mid, 1000.0f) > 2.0f * baseline_mid);
-  assert(dsp_rms(AUDIO_FILTER_BYPASS, treble, 8000.0f) >
+  TEST_ASSERT_TRUE(dsp_rms(AUDIO_FILTER_BYPASS, mid, 1000.0f) > 2.0f * baseline_mid);
+  TEST_ASSERT_TRUE(dsp_rms(AUDIO_FILTER_BYPASS, treble, 8000.0f) >
          2.0f * baseline_high);
-  assert(dsp_rms(AUDIO_FILTER_BYPASS, bass, 1000.0f) >
+  TEST_ASSERT_TRUE(dsp_rms(AUDIO_FILTER_BYPASS, bass, 1000.0f) >
          0.85f * baseline_mid);
-  assert(dsp_rms(AUDIO_FILTER_BYPASS, treble, 1000.0f) >
+  TEST_ASSERT_TRUE(dsp_rms(AUDIO_FILTER_BYPASS, treble, 1000.0f) >
          0.85f * baseline_mid);
+}
 
+static void test_eq_preserves_headroom_before_final_saturation(void) {
+  audio_filter_bank_t dsp;
   const audio_eq_t full_boost = {.bass = 12, .mid = 12, .treble = 12};
   audio_filter_bank_reset(&dsp);
   audio_filter_bank_configure(&dsp, TEST_RATE, AUDIO_FILTER_BYPASS, full_boost);
@@ -106,6 +114,15 @@ int main(void) {
     boosted[1] = -0.5f;
     audio_filter_bank_process(&dsp, boosted);
   }
-  assert(boosted[0] > 1.9f && boosted[1] < -1.9f);
-  puts("Audio DSP: bypass, filters, EQ, history and headroom checks passed");
+  TEST_ASSERT_TRUE(boosted[0] > 1.9f && boosted[1] < -1.9f);
+}
+
+int main(void) {
+  UNITY_BEGIN();
+  RUN_TEST(test_bypass_preserves_overrange_samples);
+  RUN_TEST(test_low_and_high_pass_response);
+  RUN_TEST(test_coefficient_changes_preserve_and_clear_history);
+  RUN_TEST(test_eq_response_by_band);
+  RUN_TEST(test_eq_preserves_headroom_before_final_saturation);
+  return UNITY_END();
 }
