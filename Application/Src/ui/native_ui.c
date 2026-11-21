@@ -19,16 +19,6 @@
 static const ui_screen_t *active_screen;
 static bool touch_down;
 
-/* Use a press edge so a held finger does not repeatedly activate a button.
- * Half-open bounds let adjacent rectangles share an edge without overlap. */
-bool ui_input_hit(const ui_input_t *input, ui_rect_t rect) {
-  int16_t x = input->touch_x;
-  int16_t y = input->touch_y;
-  return input->touch_pressed && (uint16_t)x >= rect.x &&
-         (uint16_t)x < rect.x + rect.width && (uint16_t)y >= rect.y &&
-         (uint16_t)y < rect.y + rect.height;
-}
-
 void ui_set_screen(const ui_screen_t *screen) {
   active_screen = screen;
   music_screen_changed(screen);
