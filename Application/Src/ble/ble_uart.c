@@ -89,18 +89,12 @@ int hal_uart_dma_set_baud(uint32_t baud) {
 void hal_uart_dma_send_block(const uint8_t *buffer, uint16_t length) {
   if (HAL_UART_Transmit_DMA(&huart2, buffer, length) != HAL_OK) {
     atomic_fetch_or(&uart_error, HAL_UART_ERROR_DMA);
-    if (block_sent != NULL) {
-      block_sent();
-    }
   }
 }
 
 void hal_uart_dma_receive_block(uint8_t *buffer, uint16_t length) {
   if (HAL_UART_Receive_DMA(&huart2, buffer, length) != HAL_OK) {
     atomic_fetch_or(&uart_error, HAL_UART_ERROR_DMA);
-    if (block_received != NULL) {
-      block_received();
-    }
   }
 }
 
