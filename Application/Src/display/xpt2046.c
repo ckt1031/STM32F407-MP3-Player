@@ -5,6 +5,7 @@
 #include "display/spi1_bus.h"
 #include "main.h"
 #include <stdatomic.h>
+#include <stdio.h>
 
 /* The touch controller is separate from the LCD: it measures touch positions
  * and shares the serial clock/data wires, but has its own chip select. */
@@ -22,6 +23,7 @@
  * disabled, so the final pin read happens after the transfer completes. */
 #define TOUCH_CMD_X 0xd0U
 #define TOUCH_CMD_Y 0x90U
+#define TOUCH_KEEP_POWERED 0x01U
 #define TOUCH_SAMPLES 5U
 #define TOUCH_X_MIN 0U
 #define TOUCH_X_MAX 4095U
@@ -65,14 +67,19 @@ static HAL_StatusTypeDef read_axis(uint8_t command, uint16_t *raw) {
   return status;
 }
 
-static HAL_StatusTypeDef read_filtered_axis(uint8_t command,
+static HAL_StatusTypeDef read_filtered_axis(uint8_t command, bool last_axis,
                                             uint16_t *filtered) {
-  /* Discard the first conversion after selecting an axis. */
+  /* Keep the panel drive on while the selected axis settles. Discard the
+   * first conversion after switching axes and power down on the final Y
+   * conversion so PENIRQ is valid again before checking for release. */
+  uint8_t powered_command = command | TOUCH_KEEP_POWERED;
   uint16_t discarded;
-  HAL_StatusTypeDef status = read_axis(command, &discarded);
+  HAL_StatusTypeDef status = read_axis(powered_command, &discarded);
   uint16_t samples[TOUCH_SAMPLES];
   for (size_t i = 0; status == HAL_OK && i < TOUCH_SAMPLES; ++i) {
-    status = read_axis(command, &samples[i]);
+    uint8_t sample_command =
+        last_axis && i == TOUCH_SAMPLES - 1U ? command : powered_command;
+    status = read_axis(sample_command, &samples[i]);
   }
   if (status == HAL_OK) {
     *filtered = median(samples);
@@ -116,11 +123,10 @@ HAL_StatusTypeDef xpt2046_poll(xpt2046_sample_t *sample) {
    * The UI task has finished any LCD transfer before switching SPI speed.
    * Select only touch while reading, then deselect it and restore LCD speed.
    *
-   * PCLK2 MAX = 84 MHz, SPI1 prescaler = 32, so SPI1 SCK = 2.625 MHz.
-   * Data sheet specifies 2.5 MHz max for XPT2046, so this is slightly above the
-   * recommended limit.
+   * At 84 MHz PCLK2, /64 gives a 1.3125 MHz clock and meets the
+   * XPT2046's 200 ns minimum DCLK high and low times.
    */
-  HAL_StatusTypeDef status = spi1_bus_set_prescaler(SPI_BAUDRATEPRESCALER_32);
+  HAL_StatusTypeDef status = spi1_bus_set_prescaler(SPI_BAUDRATEPRESCALER_64);
   if (status != HAL_OK) {
     return status;
   }
@@ -129,9 +135,9 @@ HAL_StatusTypeDef xpt2046_poll(xpt2046_sample_t *sample) {
   HAL_GPIO_WritePin(TOUCH_CS_GPIO_Port, TOUCH_CS_Pin, GPIO_PIN_RESET);
   uint16_t x;
   uint16_t y;
-  status = read_filtered_axis(TOUCH_CMD_X, &x);
+  status = read_filtered_axis(TOUCH_CMD_X, false, &x);
   if (status == HAL_OK) {
-    status = read_filtered_axis(TOUCH_CMD_Y, &y);
+    status = read_filtered_axis(TOUCH_CMD_Y, true, &y);
   }
   HAL_GPIO_WritePin(TOUCH_CS_GPIO_Port, TOUCH_CS_Pin, GPIO_PIN_SET);
   HAL_StatusTypeDef restore = spi1_bus_set_prescaler(SPI_BAUDRATEPRESCALER_8);
@@ -153,5 +159,9 @@ HAL_StatusTypeDef xpt2046_poll(xpt2046_sample_t *sample) {
 
   sample->pressed =
       HAL_GPIO_ReadPin(TOUCH_IRQ_GPIO_Port, TOUCH_IRQ_Pin) == GPIO_PIN_RESET;
+
+  printf("Touch sample: x=%d, y=%d, pressed=%d\r\n", sample->x, sample->y,
+         sample->pressed);
+
   return HAL_OK;
 }
