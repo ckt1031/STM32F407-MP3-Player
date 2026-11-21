@@ -443,6 +443,69 @@ int main(void) {
     assert(speed == expected_speeds[i]);
   }
 
+  /* Equalizer bands use release-activated minus and plus buttons. */
+  equalizer = (audio_eq_t){0};
+  ui_set_screen(&equalizer_screen);
+  const ui_input_t slider_press = {
+      .touch_x = 120,
+      .touch_y = 108,
+      .touch_pressed = true,
+      .touch_active = true,
+  };
+  music_equalizer_handle_input(&slider_press);
+  const ui_input_t slider_release = {
+      .touch_x = 120,
+      .touch_y = 108,
+  };
+  music_equalizer_handle_input(&slider_release);
+  assert(equalizer.bass == 0 && equalizer.mid == 0 && equalizer.treble == 0);
+
+  const int16_t plus_x =
+      (int16_t)(equalizer_plus_buttons[0].rect.x +
+                equalizer_plus_buttons[0].rect.width / 2U);
+  const int16_t plus_y =
+      (int16_t)(equalizer_plus_buttons[0].rect.y +
+                equalizer_plus_buttons[0].rect.height / 2U);
+  const ui_input_t bass_plus_press = {
+      .touch_x = plus_x,
+      .touch_y = plus_y,
+      .touch_pressed = true,
+      .touch_active = true,
+  };
+  music_equalizer_handle_input(&bass_plus_press);
+  assert(equalizer_plus_buttons[0].pressed && equalizer.bass == 0);
+  const ui_input_t bass_plus_release = {
+      .touch_x = plus_x,
+      .touch_y = plus_y,
+  };
+  music_equalizer_handle_input(&bass_plus_release);
+  assert(!equalizer_plus_buttons[0].pressed && equalizer.bass == 1);
+
+  const int16_t minus_x =
+      (int16_t)(equalizer_minus_buttons[1].rect.x +
+                equalizer_minus_buttons[1].rect.width / 2U);
+  const int16_t minus_y =
+      (int16_t)(equalizer_minus_buttons[1].rect.y +
+                equalizer_minus_buttons[1].rect.height / 2U);
+  const ui_input_t mid_minus_press = {
+      .touch_x = minus_x,
+      .touch_y = minus_y,
+      .touch_pressed = true,
+      .touch_active = true,
+  };
+  music_equalizer_handle_input(&mid_minus_press);
+  const ui_input_t mid_minus_release = {
+      .touch_x = minus_x,
+      .touch_y = minus_y,
+  };
+  music_equalizer_handle_input(&mid_minus_release);
+  assert(equalizer.mid == -1);
+
+  equalizer = (audio_eq_t){.bass = AUDIO_EQ_GAIN_MAX_DB};
+  music_equalizer_handle_input(&bass_plus_press);
+  music_equalizer_handle_input(&bass_plus_release);
+  assert(equalizer.bass == AUDIO_EQ_GAIN_MAX_DB);
+
   /* List rows use the same press feedback and release activation. */
   set_result(0U, 2U, false);
   page = 0U;
