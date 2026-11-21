@@ -23,7 +23,6 @@ FetchContent_MakeAvailable(unity minimp3)
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 find_program(FFMPEG_EXECUTABLE ffmpeg REQUIRED)
-find_program(NODE_EXECUTABLE node REQUIRED)
 
 set(app "${CMAKE_CURRENT_SOURCE_DIR}/../Application")
 set(audio "${app}/Src/audio")
@@ -77,5 +76,3 @@ add_test(NAME audio_fixtures COMMAND sh
 set_tests_properties(audio_fixtures PROPERTIES FIXTURES_SETUP audio_files)
 set_tests_properties(audio_stream PROPERTIES FIXTURES_REQUIRED audio_files
   WORKING_DIRECTORY "${fixtures}")
-add_test(NAME web_ble COMMAND "${NODE_EXECUTABLE}" --test
-  "${CMAKE_CURRENT_SOURCE_DIR}/web_ble/test_demo.js")

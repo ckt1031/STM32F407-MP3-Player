@@ -65,9 +65,9 @@ reference.
 
 ## Host tests
 
-Run the Unity C suites and Node.js web BLE tests on macOS or Linux with a native
-C compiler, CMake 3.22+, Ninja, Python 3, FFmpeg, and Node.js 24. The first
-configure fetches pinned Unity and minimp3 sources.
+Run the Unity C suites on macOS or Linux with a native C compiler, CMake 3.22+,
+Ninja, Python 3, and FFmpeg. The first configure fetches pinned Unity and
+minimp3 sources.
 
 ```sh
 cmake -S tests -B build/host-tests -G Ninja
