@@ -331,8 +331,40 @@ static void check_prepared_position(void) {
   audio_pcm_pipeline_reset(&postprocess);
 }
 
+static void check_vbr_duration(void) {
+  uint8_t frame[64] = {0};
+  frame[1] = 0xFBU;
+  const size_t xing_offset = 36U;
+  memcpy(frame + xing_offset, "Xing", 4U);
+  frame[xing_offset + 7U] = 1U;
+  frame[xing_offset + 8U] = 0x00U;
+  frame[xing_offset + 9U] = 0x00U;
+  frame[xing_offset + 10U] = 0x03U;
+  frame[xing_offset + 11U] = 0xE8U;
+  uint32_t duration_seconds = 0U;
+  assert(audio_duration_parse_vbr_header(frame, sizeof(frame), 2U, 1152U,
+                                         48000U, &duration_seconds));
+  assert(duration_seconds == 24U);
+
+  memset(frame, 0, sizeof(frame));
+  frame[1] = 0xFBU;
+  memcpy(frame + 36U, "VBRI", 4U);
+  frame[50U] = 0x00U;
+  frame[51U] = 0x00U;
+  frame[52U] = 0x01U;
+  frame[53U] = 0x90U;
+  assert(audio_duration_parse_vbr_header(frame, sizeof(frame), 2U, 1152U,
+                                         48000U, &duration_seconds));
+  assert(duration_seconds == 10U);
+
+  memset(frame, 0, sizeof(frame));
+  assert(!audio_duration_parse_vbr_header(frame, sizeof(frame), 2U, 1152U,
+                                          48000U, &duration_seconds));
+}
+
 int main(void) {
   check_prepared_position();
+  check_vbr_duration();
   assert(storage_init());
   assert(osMutexAcquire(filesystem_mutex, osWaitForever) == osOK);
   for (library_tracks = 8U; library_tracks <= 9U; ++library_tracks) {
@@ -471,6 +503,10 @@ int main(void) {
   assert(output_sample_rate == 48000U);
   assert(audio_get_position_seconds() == 0U);
   assert(audio_get_duration_seconds() == 1U);
+  assert(audio_start_song("vbr.mp3"));
+  assert(audio_get_state() == AUDIO_PLAYING && decoded_channels == 2U);
+  assert(output_sample_rate == 48000U);
+  assert(audio_get_duration_seconds() == 12U);
   assert(audio_start_song("44100-stereo.mp3"));
   assert(audio_get_state() == AUDIO_PLAYING && decoded_channels == 2U);
   assert(output_sample_rate == 44100U);

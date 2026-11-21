@@ -13,6 +13,7 @@ ffmpeg -v error -f lavfi -i 'aevalsrc=0.2*sin(2*PI*997*t)|0.3*sin(2*PI*1733*t):s
 ffmpeg -v error -f lavfi -i 'sine=sample_rate=44100:duration=0.7' -ac 1 -b:a 192k "$work/music/44100.mp3"
 ffmpeg -v error -f lavfi -i 'aevalsrc=0.2*sin(2*PI*997*t)|0.3*sin(2*PI*1733*t):s=44100:d=0.7' -ac 2 -b:a 320k "$work/music/44100-stereo.mp3"
 ffmpeg -v error -f lavfi -i 'aevalsrc=0.2*sin(2*PI*997*t)|0.3*sin(2*PI*1733*t):s=44100:d=0.01' -ac 2 -b:a 320k "$work/music/44100-short.mp3"
+ffmpeg -v error -f lavfi -i 'aevalsrc=0.2*sin(2*PI*997*t)|0.3*sin(2*PI*1733*t):s=48000:d=12' -ac 2 -q:a 4 "$work/music/vbr.mp3"
 ffmpeg -v error -f lavfi -i 'sine=sample_rate=32000:duration=0.2' -ac 1 "$work/music/32000.mp3"
 python3 - "$work/music" <<'PY'
 from pathlib import Path
@@ -29,6 +30,7 @@ PY
 cc -std=c11 -O2 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -I"$root/tests/audio/stubs" -I"$root/Application/Inc" -I"$decoder" \
   "$root/tests/audio/test_stream.c" "$root/Application/Src/audio/minimp3.c" \
+  "$root/Application/Src/audio/audio_duration.c" \
   "$root/Application/Src/audio/audio_pcm_pipeline.c" \
   "$root/Application/Src/audio/audio_filter.c" -lm -o "$work/test_stream"
 (cd "$work" && ./test_stream)
