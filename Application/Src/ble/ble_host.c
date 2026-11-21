@@ -135,7 +135,8 @@ static void ble_host_poll_timer(struct btstack_timer_source *timer) {
 
   uint32_t error = ble_uart_error_take();
   if (error != 0U) {
-    printf("BLE: UART error 0x%lX\r\n", (unsigned long)error);
+    printf("BLE: UART error 0x%lX. Power-cycle the STM32 and ESP32-S3 "
+           "to restore BLE.\r\n", (unsigned long)error);
   }
 
   btstack_run_loop_set_timer(timer, BLE_POLL_PERIOD_MS);
