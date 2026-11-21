@@ -160,8 +160,8 @@ HAL_StatusTypeDef xpt2046_poll(xpt2046_sample_t *sample) {
   sample->pressed =
       HAL_GPIO_ReadPin(TOUCH_IRQ_GPIO_Port, TOUCH_IRQ_Pin) == GPIO_PIN_RESET;
 
-  printf("Touch sample: x=%d, y=%d, pressed=%d\r\n", sample->x, sample->y,
-         sample->pressed);
+  // printf("Touch sample: x=%d, y=%d, pressed=%d\r\n", sample->x, sample->y,
+  //        sample->pressed);
 
   return HAL_OK;
 }
