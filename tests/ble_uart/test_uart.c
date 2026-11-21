@@ -134,20 +134,20 @@ static void test_rx_dma_error_does_not_report_block_complete(void) {
   TEST_ASSERT_EQUAL_UINT(1U, rx_completions);
 }
 
-static void test_failed_start_reports_dma_error_and_notifies_btstack(void) {
+static void test_failed_start_reports_dma_error_without_completion(void) {
   const uint8_t command[] = {0x01};
   uint8_t event[3];
 
   tx_result = HAL_BUSY;
   hal_uart_dma_send_block(command, sizeof(command));
-  TEST_ASSERT_EQUAL_UINT(1U, tx_completions);
+  TEST_ASSERT_EQUAL_UINT(0U, tx_completions);
   TEST_ASSERT_EQUAL_UINT(0U, rx_completions);
   TEST_ASSERT_EQUAL_HEX32(HAL_UART_ERROR_DMA, ble_uart_error_take());
 
   rx_result = HAL_ERROR;
   hal_uart_dma_receive_block(event, sizeof(event));
-  TEST_ASSERT_EQUAL_UINT(1U, tx_completions);
-  TEST_ASSERT_EQUAL_UINT(1U, rx_completions);
+  TEST_ASSERT_EQUAL_UINT(0U, tx_completions);
+  TEST_ASSERT_EQUAL_UINT(0U, rx_completions);
   TEST_ASSERT_EQUAL_HEX32(HAL_UART_ERROR_DMA, ble_uart_error_take());
   TEST_ASSERT_EQUAL_HEX32(HAL_UART_ERROR_NONE, ble_uart_error_take());
 }
@@ -174,7 +174,7 @@ int main(void) {
   RUN_TEST(test_tx_and_rx_pass_btstack_buffers_to_dma_and_complete_separately);
   RUN_TEST(test_completion_waits_for_its_callback_registration);
   RUN_TEST(test_rx_dma_error_does_not_report_block_complete);
-  RUN_TEST(test_failed_start_reports_dma_error_and_notifies_btstack);
+  RUN_TEST(test_failed_start_reports_dma_error_without_completion);
   RUN_TEST(test_uart_errors_accumulate_until_taken);
   return UNITY_END();
 }
