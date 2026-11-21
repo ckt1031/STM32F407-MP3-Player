@@ -63,6 +63,23 @@ and settings.
 Connect ST-LINK to PA13 (SWDIO), PA14 (SWCLK), GND, and the 3.3 V target
 reference.
 
+## Host tests
+
+Run the Unity C suites and Node.js web BLE tests on macOS or Linux with a native
+C compiler, CMake 3.22+, Ninja, Python 3, FFmpeg, and Node.js 24. The first
+configure fetches pinned Unity and minimp3 sources.
+
+```sh
+cmake -S tests -B build/host-tests -G Ninja
+cmake --build build/host-tests --parallel
+ctest --test-dir build/host-tests --output-on-failure
+```
+
+Configure with `-DHOST_TEST_SANITIZERS=ON` to enable AddressSanitizer and
+UndefinedBehaviorSanitizer. Run a single suite with `ctest --test-dir
+build/host-tests -R audio_stream --output-on-failure`. CTest generates the MP3
+fixtures when the audio-stream suite runs.
+
 ## ESP32-S3 HCI UART controller
 
 The ESP32-S3 runs ESP-IDF's `controller_hci_uart_esp32c3_and_esp32s3` example.
