@@ -7,24 +7,27 @@
 #include <stdatomic.h>
 #include <stdio.h>
 
-/* The touch controller is separate from the LCD: it measures touch positions
- * and shares the serial clock/data wires, but has its own chip select. */
-/* XPT2046 datasheet, control byte and differential input tables:
+/* XPT2046 commands for 12-bit differential position readings.
  *
  *   bit:   7    6 5 4     3       2       1 0
  *   field: S    A2:A0     MODE    SER/DFR  PD1:PD0
  *   X:     1     101       0         0       00     = 0xd0
  *   Y:     1     001       0         0       00     = 0x90
  *
- * S starts a conversion, A2:A0 selects the position channel, MODE=0
- * selects 12-bit conversion, and SER/DFR=0 selects the differential
- * reference. PD1:PD0=00 powers down between conversions and enables
- * PENIRQ after the conversion. During position conversion PENIRQ is
- * disabled, so the final pin read happens after the transfer completes. */
+ * S starts the conversion.
+ * A2:A0 selects the axis.
+ * MODE=0 selects 12-bit resolution.
+ *
+ * SER/DFR=0 selects Differential Mode:
+ * The ADC uses the touchscreen plates themselves as +REF and -REF. This cancels
+ * out voltage drops across the internal switch resistances (5–6 Omh) and
+ * eliminates power-supply droop noise.
+ */
 #define TOUCH_CMD_X 0xd0U
 #define TOUCH_CMD_Y 0x90U
+/* Set PD0 to keep voltage applied to the touch layer between readings. */
 #define TOUCH_KEEP_POWERED 0x01U
-#define TOUCH_SAMPLES 5U
+#define TOUCH_SAMPLES 7U
 #define TOUCH_X_MIN 0U
 #define TOUCH_X_MAX 4095U
 #define TOUCH_Y_MIN 0U
@@ -69,9 +72,8 @@ static HAL_StatusTypeDef read_axis(uint8_t command, uint16_t *raw) {
 
 static HAL_StatusTypeDef read_filtered_axis(uint8_t command, bool last_axis,
                                             uint16_t *filtered) {
-  /* Keep the panel drive on while the selected axis settles. Discard the
-   * first conversion after switching axes and power down on the final Y
-   * conversion so PENIRQ is valid again before checking for release. */
+  /* Discard the first reading while the axis settles. Clear PD0 on the last
+   * Y conversion to restore the pen interrupt (PENIRQ) before reading it. */
   uint8_t powered_command = command | TOUCH_KEEP_POWERED;
   uint16_t discarded;
   HAL_StatusTypeDef status = read_axis(powered_command, &discarded);
