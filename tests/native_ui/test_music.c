@@ -65,18 +65,7 @@ void ui_set_screen(const ui_screen_t *screen) {
   screen->draw();
 }
 
-void ui_draw_button(ui_rect_t rect, const char *label) {
-  (void)label;
-  ui_draw_fill(rect.x, rect.y, rect.width, rect.height, UI_THEME_PANEL);
-}
-
-bool ui_input_hit(const ui_input_t *input, ui_rect_t rect) {
-  (void)input;
-  (void)rect;
-  return false;
-}
-
-bool ui_page_back_pressed(const ui_input_t *input) {
+bool ui_page_back_clicked(const ui_input_t *input) {
   (void)input;
   return false;
 }
@@ -405,6 +394,37 @@ int main(void) {
   music_player_handle_input(&play_button);
   assert(audio_state == AUDIO_PAUSED); /* One press must toggle only once. */
 
+  /* A touch press only shows feedback; the click lands on release. */
+  audio_state = AUDIO_PLAYING;
+  const int16_t touch_x =
+      (int16_t)(player_play_button.rect.x + player_play_button.rect.width / 2U);
+  const int16_t touch_y =
+      (int16_t)(player_play_button.rect.y + player_play_button.rect.height / 2U);
+  const ui_input_t press = {
+      .touch_x = touch_x,
+      .touch_y = touch_y,
+      .touch_pressed = true,
+      .touch_active = true,
+  };
+  music_player_handle_input(&press);
+  assert(player_play_button.pressed && audio_state == AUDIO_PLAYING);
+  const ui_input_t release = {
+      .touch_x = touch_x,
+      .touch_y = touch_y,
+  };
+  music_player_handle_input(&release);
+  assert(!player_play_button.pressed && audio_state == AUDIO_PAUSED);
+
+  /* The release is the click; lift-off coordinates are not required. */
+  audio_state = AUDIO_PLAYING;
+  music_player_handle_input(&press);
+  const ui_input_t release_outside = {
+      .touch_x = (int16_t)(player_play_button.rect.x + 300U),
+      .touch_y = touch_y,
+  };
+  music_player_handle_input(&release_outside);
+  assert(!player_play_button.pressed && audio_state == AUDIO_PAUSED);
+
   const ui_input_t speaker_button = {.speaker_toggle = true};
   assert(speaker_enabled && displayed_speaker_enabled);
   music_handle_controls(&speaker_button);
@@ -422,6 +442,92 @@ int main(void) {
     music_cycle_speed();
     assert(speed == expected_speeds[i]);
   }
+
+  /* Equalizer bands use release-activated minus and plus buttons. */
+  equalizer = (audio_eq_t){0};
+  ui_set_screen(&equalizer_screen);
+  const ui_input_t slider_press = {
+      .touch_x = 120,
+      .touch_y = 108,
+      .touch_pressed = true,
+      .touch_active = true,
+  };
+  music_equalizer_handle_input(&slider_press);
+  const ui_input_t slider_release = {
+      .touch_x = 120,
+      .touch_y = 108,
+  };
+  music_equalizer_handle_input(&slider_release);
+  assert(equalizer.bass == 0 && equalizer.mid == 0 && equalizer.treble == 0);
+
+  const int16_t plus_x =
+      (int16_t)(equalizer_plus_buttons[0].rect.x +
+                equalizer_plus_buttons[0].rect.width / 2U);
+  const int16_t plus_y =
+      (int16_t)(equalizer_plus_buttons[0].rect.y +
+                equalizer_plus_buttons[0].rect.height / 2U);
+  const ui_input_t bass_plus_press = {
+      .touch_x = plus_x,
+      .touch_y = plus_y,
+      .touch_pressed = true,
+      .touch_active = true,
+  };
+  music_equalizer_handle_input(&bass_plus_press);
+  assert(equalizer_plus_buttons[0].pressed && equalizer.bass == 0);
+  const ui_input_t bass_plus_release = {
+      .touch_x = plus_x,
+      .touch_y = plus_y,
+  };
+  music_equalizer_handle_input(&bass_plus_release);
+  assert(!equalizer_plus_buttons[0].pressed && equalizer.bass == 1);
+
+  const int16_t minus_x =
+      (int16_t)(equalizer_minus_buttons[1].rect.x +
+                equalizer_minus_buttons[1].rect.width / 2U);
+  const int16_t minus_y =
+      (int16_t)(equalizer_minus_buttons[1].rect.y +
+                equalizer_minus_buttons[1].rect.height / 2U);
+  const ui_input_t mid_minus_press = {
+      .touch_x = minus_x,
+      .touch_y = minus_y,
+      .touch_pressed = true,
+      .touch_active = true,
+  };
+  music_equalizer_handle_input(&mid_minus_press);
+  const ui_input_t mid_minus_release = {
+      .touch_x = minus_x,
+      .touch_y = minus_y,
+  };
+  music_equalizer_handle_input(&mid_minus_release);
+  assert(equalizer.mid == -1);
+
+  equalizer = (audio_eq_t){.bass = AUDIO_EQ_GAIN_MAX_DB};
+  music_equalizer_handle_input(&bass_plus_press);
+  music_equalizer_handle_input(&bass_plus_release);
+  assert(equalizer.bass == AUDIO_EQ_GAIN_MAX_DB);
+
+  /* List rows use the same press feedback and release activation. */
+  set_result(0U, 2U, false);
+  page = 0U;
+  scan_pending = false;
+  scan_start_failed = false;
+  selected_filename[0] = '\0';
+  music_library_draw();
+  const ui_input_t row_press = {
+      .touch_x = MUSIC_ROW_X + 10,
+      .touch_y = MUSIC_ROW_TOP + 10,
+      .touch_pressed = true,
+      .touch_active = true,
+  };
+  music_library_handle_input(&row_press);
+  assert(library_row_buttons[0].pressed && selected_filename[0] == '\0');
+  const ui_input_t row_release = {
+      .touch_x = MUSIC_ROW_X + 10,
+      .touch_y = MUSIC_ROW_TOP + 10,
+  };
+  music_library_handle_input(&row_release);
+  assert(!library_row_buttons[0].pressed && active_test_screen == &player_screen);
+  assert(strcmp(selected_filename, "0-0") == 0);
 
   puts("Native music navigation tests passed");
   return 0;

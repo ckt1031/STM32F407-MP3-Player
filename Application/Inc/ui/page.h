@@ -7,6 +7,6 @@
 
 void ui_page_draw(const char *title);
 void ui_page_draw_back(void);
-bool ui_page_back_pressed(const ui_input_t *input);
+bool ui_page_back_clicked(const ui_input_t *input);
 
 #endif

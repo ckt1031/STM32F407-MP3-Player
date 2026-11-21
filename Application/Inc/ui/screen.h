@@ -13,7 +13,7 @@ typedef struct {
   uint16_t height;
 } ui_rect_t;
 
-/* One UI-loop snapshot. touch_pressed is the transition into a press;
+/* One UI-loop snapshot. touch_pressed is the transition into a press and
  * touch_active remains true while held. touch_x/y are display coordinates. */
 typedef struct {
   bool play;
@@ -37,6 +37,10 @@ typedef struct {
 } ui_screen_t;
 
 void ui_set_screen(const ui_screen_t *screen);
-bool ui_input_hit(const ui_input_t *input, ui_rect_t rect);
-
+static inline bool ui_input_contains(const ui_input_t *input, ui_rect_t rect) {
+  int16_t x = input->touch_x;
+  int16_t y = input->touch_y;
+  return (uint16_t)x >= rect.x && (uint16_t)x < rect.x + rect.width &&
+         (uint16_t)y >= rect.y && (uint16_t)y < rect.y + rect.height;
+}
 #endif

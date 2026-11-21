@@ -1,6 +1,7 @@
 #include "ui/home.h"
 
 #include "display/xpt2046.h"
+#include "ui/button.h"
 #include "ui/draw.h"
 #include "ui/font8x16.h"
 #include "ui/music.h"
@@ -9,7 +10,10 @@
 #define HOME_TITLE_Y 8U
 #define HOME_FOOTER_Y 304U
 
-static const ui_rect_t music_tile = {8U, 40U, 224U, 124U};
+static ui_button_t music_tile = {
+    .rect = {8U, 40U, 224U, 124U},
+    .face = UI_THEME_PANEL,
+};
 
 static void draw_footer(void) {
   ui_draw_text(0U, HOME_FOOTER_Y, ILI9341_WIDTH,
@@ -18,10 +22,10 @@ static void draw_footer(void) {
 }
 
 static void draw_music_tile(void) {
-  ui_rect_t rect = music_tile;
+  const ui_rect_t rect = music_tile.rect;
   uint16_t text_y = rect.y + (rect.height - 2U * UI_FONT8X16_HEIGHT) / 2U;
 
-  ui_draw_fill(rect.x, rect.y, rect.width, rect.height, UI_THEME_PANEL);
+  ui_button_draw_frame(&music_tile);
   ui_draw_text(rect.x, text_y, rect.width, "Music", UI_THEME_TEXT,
                UI_THEME_PANEL, UI_ALIGN_CENTER);
   ui_draw_text(rect.x, text_y + UI_FONT8X16_HEIGHT, rect.width, "Player",
@@ -38,7 +42,7 @@ static void home_draw(void) {
 }
 
 static void home_handle_input(const ui_input_t *input) {
-  if (ui_input_hit(input, music_tile)) {
+  if (ui_button_update(&music_tile, input)) {
     ui_open_music();
   }
 }

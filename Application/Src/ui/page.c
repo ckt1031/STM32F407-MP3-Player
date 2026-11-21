@@ -1,18 +1,17 @@
 #include "ui/page.h"
 
 #include "display/ili9341.h"
+#include "ui/button.h"
 #include "ui/draw.h"
 #include "ui/theme.h"
 
-static const ui_rect_t back_rect = {
-    .x = 8U,
-    .y = 8U,
-    .width = 52U,
-    .height = 44U,
+static ui_button_t back_button = {
+    .rect = {8U, 8U, 52U, 44U},
+    .face = UI_THEME_PANEL,
 };
 
 void ui_page_draw_back(void) {
-  ui_draw_button(back_rect, "BACK");
+  ui_button_draw(&back_button, "BACK", UI_THEME_TEXT);
 }
 
 void ui_page_draw(const char *title) {
@@ -23,6 +22,6 @@ void ui_page_draw(const char *title) {
                UI_ALIGN_RIGHT);
 }
 
-bool ui_page_back_pressed(const ui_input_t *input) {
-  return ui_input_hit(input, back_rect);
+bool ui_page_back_clicked(const ui_input_t *input) {
+  return ui_button_update(&back_button, input);
 }

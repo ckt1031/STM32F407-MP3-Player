@@ -1,5 +1,6 @@
 #include "ble/ble_host.h"
 
+#include "app_util.h"
 #include "ble/ble_player.h"
 #include "ble/ble_profile.h"
 #include "ble/ble_uart.h"
@@ -19,6 +20,7 @@
 const btstack_uart_block_t *btstack_uart_block_freertos_instance(void);
 
 #define BLE_HOST_DEVICE_NAME "ELEC3300 Music 32"
+#define BLE_CONTROLLER_BOOT_GRACE_MS 500U
 #define BLE_POLL_PERIOD_MS 100U
 #define BLE_RANDOM_ADDRESS_UPDATE_MS (120U * 60U * 1000U)
 
@@ -133,11 +135,8 @@ static void ble_host_poll_timer(struct btstack_timer_source *timer) {
 
   uint32_t error = ble_uart_error_take();
   if (error != 0U) {
-    printf("BLE: UART error 0x%lX\r\n", (unsigned long)error);
-  }
-  uint32_t overruns = ble_uart_overruns_take();
-  if (overruns != 0U) {
-    printf("BLE: %lu UART receive overruns\r\n", (unsigned long)overruns);
+    printf("BLE: UART error 0x%lX. Power-cycle the STM32 and ESP32-S3 "
+           "to restore BLE.\r\n", (unsigned long)error);
   }
 
   btstack_run_loop_set_timer(timer, BLE_POLL_PERIOD_MS);
@@ -146,6 +145,9 @@ static void ble_host_poll_timer(struct btstack_timer_source *timer) {
 
 void ble_host_task(void *argument) {
   (void)argument;
+
+  /* GPIO43 carries the ESP32-S3 ROM console before the HCI UART takes over. */
+  osDelay(APP_MS_TO_TICKS(BLE_CONTROLLER_BOOT_GRACE_MS));
 
   // Initialize the configured memory pools before starting the stack.
   btstack_memory_init();
