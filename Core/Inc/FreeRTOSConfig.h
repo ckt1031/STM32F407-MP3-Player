@@ -177,6 +177,13 @@ standard names. */
 /* USER CODE BEGIN Defines */
 /* Section where parameter definitions can be added (for instance, to override
  * default ones in FreeRTOS.h) */
+#ifdef AUDIO_BENCHMARK
+#define configGENERATE_RUN_TIME_STATS 1
+void audio_benchmark_runtime_init(void);
+uint32_t audio_benchmark_runtime_counter(void);
+#define portCONFIGURE_TIMER_FOR_RUN_TIME_STATS() audio_benchmark_runtime_init()
+#define portGET_RUN_TIME_COUNTER_VALUE() audio_benchmark_runtime_counter()
+#endif
 /* USER CODE END Defines */
 
 #endif /* FREERTOS_CONFIG_H */

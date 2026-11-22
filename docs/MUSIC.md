@@ -61,5 +61,13 @@ measured I2S sample rate as the halfword rate. The PCM pipeline's
 `cycles_per_output_frame` includes volume, interpolation, and filtering.
 The timings include any waiting or preemption during each measured call.
 
+Each `AB task` line reports one FreeRTOS task's CPU share for the measured
+playback window and its minimum observed free stack in bytes since task
+creation. The window starts after the initial audio buffers are prepared
+and ends after playback cleanup, before the UART report. It includes any
+time spent paused. FreeRTOS attributes interrupt time to the task running
+when the interrupt occurred, so the task percentages include that time.
+Include the Idle row to see how much CPU time remained available.
+
 For the regular firmware, reconfigure with `-DAUDIO_BENCHMARK=OFF` and
 `-DUI_TOUCH_PERIOD_MS=20`.

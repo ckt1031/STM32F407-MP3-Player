@@ -2,8 +2,10 @@
 
 #include "audio/audio_benchmark.h"
 #include "audio/audio_output.h"
+#include "FreeRTOS.h"
 #include "console.h"
 #include "storage.h"
+#include "task.h"
 #include <inttypes.h>
 #include <stdarg.h>
 #include <stdatomic.h>
@@ -13,6 +15,48 @@
 #define HISTOGRAM_BUCKETS 64U
 #define US_PER_SECOND 1000000U
 #define US_PER_MS 1000U
+#define RUNTIME_HZ 10000U
+/* Main, Console, UI, Input, Storage, Audio, BLE, Idle and Timer service. */
+#define TASK_SNAPSHOT_CAPACITY 9U
+
+typedef struct {
+  TaskStatus_t tasks[TASK_SNAPSHOT_CAPACITY];
+  UBaseType_t count;
+  uint32_t total;
+} task_snapshot_t;
+
+static task_snapshot_t task_start;
+static task_snapshot_t task_end;
+static audio_benchmark_stamp_t runtime_epoch;
+static uint32_t runtime_cycles_per_ms;
+static uint32_t runtime_cycles_per_tick;
+
+void audio_benchmark_runtime_init(void) {
+  CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+  DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+  runtime_cycles_per_ms = SystemCoreClock / US_PER_MS;
+  runtime_cycles_per_tick = SystemCoreClock / RUNTIME_HZ;
+  runtime_epoch = audio_benchmark_stamp();
+}
+
+uint32_t audio_benchmark_runtime_counter(void) {
+  const audio_benchmark_stamp_t now = audio_benchmark_stamp();
+  const uint32_t low_cycles = now.cycles - runtime_epoch.cycles;
+  const uint64_t approx_cycles =
+      (uint64_t)(now.ms - runtime_epoch.ms) * runtime_cycles_per_ms;
+  /* Use the HAL clock to identify the DWT wrap, then use DWT for timing.
+   * The clock readings can differ by a tick around the TIM1 interrupt. */
+  const int32_t correction = (int32_t)(low_cycles - (uint32_t)approx_cycles);
+  return (uint32_t)(((int64_t)approx_cycles + correction) /
+                    runtime_cycles_per_tick);
+}
+
+static void capture_tasks(task_snapshot_t *snapshot) {
+  /* FreeRTOS 10.3.1 credits the calling task only when it switches out. */
+  taskYIELD();
+  snapshot->count = uxTaskGetSystemState(snapshot->tasks, TASK_SNAPSHOT_CAPACITY,
+                                        &snapshot->total);
+}
 
 typedef struct {
   const char *name;
@@ -74,8 +118,7 @@ void audio_benchmark_start(const char *filename, uint32_t sample_rate) {
   for (size_t i = 0U; i < AUDIO_BENCH_FAULT_COUNT; ++i) {
     atomic_store_explicit(&faults[i], 0U, memory_order_relaxed);
   }
-  CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
-  DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+  capture_tasks(&task_start);
   run.active = true;
 }
 
@@ -214,11 +257,42 @@ static void report_controls(const char *label, controls_t controls) {
       (int)controls.eq.treble);
 }
 
+static void report_tasks(void) {
+  if (task_start.count == 0U || task_end.count == 0U ||
+      task_end.total <= task_start.total) {
+    report("AB task_stats=unavailable\r\n");
+    return;
+  }
+  const uint32_t window = task_end.total - task_start.total;
+  report("AB task_window_ticks=%" PRIu32 " task_clock_hz=%u\r\n", window,
+         RUNTIME_HZ);
+  for (UBaseType_t i = 0U; i < task_end.count; ++i) {
+    const TaskStatus_t *task = &task_end.tasks[i];
+    if (task->eCurrentState == eDeleted) {
+      continue;
+    }
+    for (UBaseType_t j = 0U; j < task_start.count; ++j) {
+      const TaskStatus_t *start = &task_start.tasks[j];
+      if (start->xTaskNumber == task->xTaskNumber) {
+        const uint32_t ticks = task->ulRunTimeCounter - start->ulRunTimeCounter;
+        const uint32_t share = (uint64_t)ticks * 10000U / window;
+        const uint32_t stack_bytes =
+            (uint32_t)task->usStackHighWaterMark * sizeof(StackType_t);
+        report("AB task=\"%s\" cpu_pct=%" PRIu32 ".%02" PRIu32
+               " runtime_ticks=%" PRIu32 " stack_min_free_bytes=%" PRIu32 "\r\n",
+               task->pcTaskName, share / 100U, share % 100U, ticks, stack_bytes);
+        break;
+      }
+    }
+  }
+}
+
 void audio_benchmark_finish(audio_state_t state) {
   if (!run.active) {
     return;
   }
   run.active = false;
+  capture_tasks(&task_end);
   const char *result = "stopped";
   if (state == AUDIO_FINISHED) {
     result = "eof";
@@ -268,6 +342,7 @@ void audio_benchmark_finish(audio_state_t state) {
            percentile_us(data, width, 99U, max_us), max_us, mean_us,
            cycles_per_unit);
   }
+  report_tasks();
   report("AB END\r\n");
 }
 

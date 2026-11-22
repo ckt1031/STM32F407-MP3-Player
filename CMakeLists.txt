@@ -34,6 +34,10 @@ add_executable(${CMAKE_PROJECT_NAME})
 
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
+if(AUDIO_BENCHMARK)
+    # FreeRTOS and users of its static task types must share the same config.
+    target_compile_definitions(stm32cubemx INTERFACE AUDIO_BENCHMARK)
+endif()
 
 # BlueKitchen's STM32F4 port preserves the byte waiting between H4 blocks
 # by skipping the receive-start overrun clear. Apply that fix to USART2 in
@@ -139,7 +143,6 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     ARM_MATH_CM4
     XPT2046_REVERSED_DEFAULT=$<BOOL:${XPT2046_REVERSED_DEFAULT}>
-    $<$<BOOL:${AUDIO_BENCHMARK}>:AUDIO_BENCHMARK>
     UI_TOUCH_PERIOD_MS=${UI_TOUCH_PERIOD_MS}U
 )
 
