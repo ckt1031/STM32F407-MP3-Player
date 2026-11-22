@@ -1,0 +1,7 @@
+[project]
+name = "benchmark"
+version = "0.1.0"
+requires-python = ">=3.11.10"
+dependencies = [
+    "bleak>=3.1.0",
+]
