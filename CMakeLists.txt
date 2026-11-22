@@ -18,6 +18,7 @@ set(CMAKE_PROJECT_NAME ELEC3300-Project)
 option(XPT2046_REVERSED_DEFAULT
     "Start with the reversed XPT2046 touch orientation" OFF)
 option(AUDIO_BENCHMARK "Collect playback timings and report them over USART1" OFF)
+option(AUDIO_BENCHMARK_AUTORUN "Run the silent playback benchmark suite at boot" OFF)
 set(UI_TOUCH_PERIOD_MS 20 CACHE STRING "UI touch polling timeout in milliseconds")
 
 # Enable compile command to ease indexing with e.g. clangd
@@ -34,7 +35,7 @@ add_executable(${CMAKE_PROJECT_NAME})
 
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
-if(AUDIO_BENCHMARK)
+if(AUDIO_BENCHMARK OR AUDIO_BENCHMARK_AUTORUN)
     # FreeRTOS and users of its static task types must share the same config.
     target_compile_definitions(stm32cubemx INTERFACE AUDIO_BENCHMARK)
 endif()
@@ -145,6 +146,9 @@ target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     XPT2046_REVERSED_DEFAULT=$<BOOL:${XPT2046_REVERSED_DEFAULT}>
     UI_TOUCH_PERIOD_MS=${UI_TOUCH_PERIOD_MS}U
 )
+if(AUDIO_BENCHMARK_AUTORUN)
+    target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE AUDIO_BENCHMARK_AUTORUN)
+endif()
 
 # Remove the unavailable object library from the ARM C linker defaults.
 list(REMOVE_ITEM CMAKE_C_IMPLICIT_LINK_LIBRARIES ob)

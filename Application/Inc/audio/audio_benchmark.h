@@ -54,6 +54,27 @@ void audio_benchmark_record_sd(audio_benchmark_metric_t metric,
                                audio_benchmark_stamp_t start);
 void audio_benchmark_fault(audio_benchmark_fault_t fault);
 
+#ifdef AUDIO_BENCHMARK_AUTORUN
+typedef struct {
+  audio_speed_t speed;
+  audio_filter_t filter;
+  audio_eq_t eq;
+  uint32_t duration_ms;
+} audio_benchmark_case_t;
+
+typedef struct {
+  uint32_t elapsed_ms;
+  uint32_t rewinds;
+  bool completed;
+} audio_benchmark_result_t;
+
+/* Both run in the Audio task. A case borrows its settings until it returns. */
+void audio_benchmark_run_suite(void);
+audio_benchmark_result_t audio_run_benchmark_case(
+    const char *filename, uint32_t expected_rate,
+    const audio_benchmark_case_t *test);
+#endif
+
 #define AUDIO_BENCHMARK_BEGIN(name) const uint32_t name = audio_benchmark_now()
 #define AUDIO_BENCHMARK_END(metric, name, work)                                \
   audio_benchmark_record((metric), audio_benchmark_now() - (name), (work))

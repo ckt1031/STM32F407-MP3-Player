@@ -22,10 +22,43 @@ Peripheral configuration is documented in [CONFIG.md](CONFIG.md).
 
 ## Playback benchmark
 
+### Automatic suite
+
+Copy these files into the SD card's `music/` directory.
+
+| Sample rate | Filename |
+| --- | --- |
+| 44.1 kHz | `Wiz Khalifa - See You Again.mp3` |
+| 48 kHz | `Stardew Valley OST - Stardew Valley Overture.mp3` |
+
+The suite starts at boot and runs cases 1–11 once per track at 50% PCM volume. It uses fixed playback settings for each case. PD12 holds the MAX98357A in shutdown while I2S2 DMA streams to the PCM5102A headphone output. The speaker stays off for this firmware build. Each case starts at the beginning of the track and rewinds as needed with DMA running.
+
+| Cases | Speed in case order | Filter | Bass, mid, treble | Duration per case |
+| --- | --- | --- | --- | --- |
+| 1–3 | 0.5×, 1.0×, 2.0× | Bypass | 0, 0, 0 dB | 10 s |
+| 4–6 | 0.5×, 1.0×, 2.0× | HPF | +6, −6, +12 dB | 10 s |
+| 7–9 | 0.5×, 1.0×, 2.0× | LPF | +6, −6, +12 dB | 10 s |
+| 10 | 1.0× | Bypass | 0, 0, 0 dB | 30 s |
+| 11 | 2.0× | HPF | +6, −6, +12 dB | 3 min |
+
+Start capture before flashing or resetting the board. On macOS, set `port` to the 3.3 V USB-to-UART adapter connected to PA9 (TX) and ground.
+
+```sh
+port=/dev/cu.usbserial-130
+{
+  stty 115200 raw -echo cs8 -parenb -cstopb &&
+    awk '{ sub(/\r$/, ""); print; fflush() } /^AB SUITE END / { exit }'
+} < "$port" | tee benchmark/benchmark_result.log
+```
+
+Flash from another terminal with `mise run flash-benchmark`. The suite takes about 10 minutes plus startup and reporting. Each `AB CASE BEGIN` identifies the case and expected sample rate. The existing `AB BEGIN` through `AB END` block contains its metrics. `AB CASE END` records elapsed playback, rewind count, and whether the case completed. A wrong sample rate or a file that cannot start playback produces a case error. Capture exits at `AB SUITE END`.
+
+### Manual runs
+
 Build and flash the Release firmware with timing enabled.
 
 ```sh
-cmake --preset Release -DAUDIO_BENCHMARK=ON -DUI_TOUCH_PERIOD_MS=20
+cmake --preset Release -DAUDIO_BENCHMARK=ON -DAUDIO_BENCHMARK_AUTORUN=OFF -DUI_TOUCH_PERIOD_MS=20
 cmake --build --preset Release
 ```
 
@@ -69,5 +102,5 @@ time spent paused. FreeRTOS attributes interrupt time to the task running
 when the interrupt occurred, so the task percentages include that time.
 Include the Idle row to see how much CPU time remained available.
 
-For the regular firmware, reconfigure with `-DAUDIO_BENCHMARK=OFF` and
-`-DUI_TOUCH_PERIOD_MS=20`.
+For the regular firmware, reconfigure with `-DAUDIO_BENCHMARK=OFF`,
+`-DAUDIO_BENCHMARK_AUTORUN=OFF` and `-DUI_TOUCH_PERIOD_MS=20`.

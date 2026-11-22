@@ -138,6 +138,21 @@ bool storage_music_close(void) {
   return close_result == FR_OK;
 }
 
+#ifdef AUDIO_BENCHMARK_AUTORUN
+bool storage_music_rewind(void) {
+  if (osMutexAcquire(filesystem_mutex, osWaitForever) != osOK) {
+    return false;
+  }
+  FRESULT result = filesystem_unavailable ? FR_NOT_READY : f_rewind(&music_file);
+  storage_check_result(result);
+  (void)osMutexRelease(filesystem_mutex);
+  if (result != FR_OK) {
+    printf("Storage: music rewind failed (%d)\r\n", (int)result);
+  }
+  return result == FR_OK;
+}
+#endif
+
 bool storage_request(uint32_t page) {
   requested_page = page;
   return (osThreadFlagsSet(StorageHandle, STORAGE_SCAN_FLAG) & osFlagsError) ==

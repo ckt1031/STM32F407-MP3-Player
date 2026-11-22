@@ -3,6 +3,7 @@
 #include "audio/audio_benchmark.h"
 #include "audio/audio_output.h"
 #include "FreeRTOS.h"
+#include "app_util.h"
 #include "console.h"
 #include "storage.h"
 #include "task.h"
@@ -345,5 +346,60 @@ void audio_benchmark_finish(audio_state_t state) {
   report_tasks();
   report("AB END\r\n");
 }
+
+#ifdef AUDIO_BENCHMARK_AUTORUN
+#define MATRIX_DURATION_MS 10000U
+
+void audio_benchmark_run_suite(void) {
+  static const struct {
+    const char *filename;
+    uint32_t rate;
+  } tracks[] = {
+      {"Wiz Khalifa - See You Again.mp3", 44100U},
+      {"Stardew Valley OST - Stardew Valley Overture.mp3", 48000U},
+  };
+  static const audio_benchmark_case_t cases[] = {
+      {AUDIO_SPEED_0_5X, AUDIO_FILTER_BYPASS, {0, 0, 0}, MATRIX_DURATION_MS},
+      {AUDIO_SPEED_1_0X, AUDIO_FILTER_BYPASS, {0, 0, 0}, MATRIX_DURATION_MS},
+      {AUDIO_SPEED_2_0X, AUDIO_FILTER_BYPASS, {0, 0, 0}, MATRIX_DURATION_MS},
+      {AUDIO_SPEED_0_5X, AUDIO_FILTER_HIGH_PASS, {6, -6, 12}, MATRIX_DURATION_MS},
+      {AUDIO_SPEED_1_0X, AUDIO_FILTER_HIGH_PASS, {6, -6, 12}, MATRIX_DURATION_MS},
+      {AUDIO_SPEED_2_0X, AUDIO_FILTER_HIGH_PASS, {6, -6, 12}, MATRIX_DURATION_MS},
+      {AUDIO_SPEED_0_5X, AUDIO_FILTER_LOW_PASS, {6, -6, 12}, MATRIX_DURATION_MS},
+      {AUDIO_SPEED_1_0X, AUDIO_FILTER_LOW_PASS, {6, -6, 12}, MATRIX_DURATION_MS},
+      {AUDIO_SPEED_2_0X, AUDIO_FILTER_LOW_PASS, {6, -6, 12}, MATRIX_DURATION_MS},
+      {AUDIO_SPEED_1_0X, AUDIO_FILTER_BYPASS, {0, 0, 0}, 30000U},
+      {AUDIO_SPEED_2_0X, AUDIO_FILTER_HIGH_PASS, {6, -6, 12}, 180000U},
+  };
+  unsigned completed = 0U;
+  unsigned failed = 0U;
+  /* Give the UI time to initialize before the first measured playback. */
+  (void)osDelay(APP_MS_TO_TICKS(1000U));
+  report("AB SUITE BEGIN cases=%u speaker=off\r\n",
+         (unsigned)(APP_ARRAY_COUNT(tracks) * APP_ARRAY_COUNT(cases)));
+  for (size_t track = 0U; track < APP_ARRAY_COUNT(tracks); ++track) {
+    for (size_t i = 0U; i < APP_ARRAY_COUNT(cases); ++i) {
+      const unsigned number = (unsigned)(i + 1U);
+      report("AB CASE BEGIN case=%u expected_hz=%" PRIu32
+             " target_ms=%" PRIu32 " track=%s\r\n",
+             number, tracks[track].rate, cases[i].duration_ms,
+             tracks[track].filename);
+      const audio_benchmark_result_t result = audio_run_benchmark_case(
+          tracks[track].filename, tracks[track].rate, &cases[i]);
+      if (result.completed) {
+        ++completed;
+      } else {
+        ++failed;
+      }
+      report("AB CASE END case=%u expected_hz=%" PRIu32
+             " result=%s elapsed_ms=%" PRIu32 " rewinds=%" PRIu32 "\r\n",
+             number, tracks[track].rate,
+             result.completed ? "completed" : "error", result.elapsed_ms,
+             result.rewinds);
+    }
+  }
+  report("AB SUITE END completed=%u failed=%u\r\n", completed, failed);
+}
+#endif
 
 #endif

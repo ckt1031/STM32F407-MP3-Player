@@ -60,7 +60,8 @@ bool audio_stop(void);
 void audio_set_volume(uint8_t volume);
 uint8_t audio_get_volume(void);
 /* Enable or mute the MAX98357A through SD_MODE. The PCM5102A headphone stream
- * remains active. Returns false if the command queue is full. */
+ * remains active. Returns false if the command queue is full or the automatic
+ * benchmark build disallows enabling the speaker. */
 bool audio_set_speaker_enabled(bool enabled);
 bool audio_get_speaker_enabled(void);
 /* Playback speed applies to newly prepared audio and remains selected between

@@ -37,6 +37,10 @@ bool storage_music_read(uint8_t *data, size_t capacity, size_t *read_size,
                         bool *eof);
 /* Succeeds when no music file is open. */
 bool storage_music_close(void);
+#ifdef AUDIO_BENCHMARK_AUTORUN
+/* Rewind the open music stream from the Audio task. */
+bool storage_music_rewind(void);
+#endif
 
 /* UI task starts one scan at a time and reads the result only after the ready
  * flag. The result remains valid until the UI task requests the next scan.

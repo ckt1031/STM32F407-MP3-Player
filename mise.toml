@@ -8,7 +8,7 @@ run = [
 [tasks.flash]
 run = [
     # Kelvin's screen
-    "cmake --preset Debug -DAUDIO_BENCHMARK=ON -DUI_TOUCH_PERIOD_MS=20",
+    "cmake --preset Debug -DAUDIO_BENCHMARK=ON -DAUDIO_BENCHMARK_AUTORUN=OFF -DUI_TOUCH_PERIOD_MS=20",
     "cmake --build --preset Debug",
     "STM32_Programmer_CLI -c port=SWD mode=UR -w build/Debug/ELEC3300-Project.elf -v -rst",
 ]
@@ -16,7 +16,14 @@ run = [
 [tasks.flash-release]
 run = [
     # Kelvin's screen
-    "cmake --preset Release -DAUDIO_BENCHMARK=ON -DUI_TOUCH_PERIOD_MS=20",
+    "cmake --preset Release -DAUDIO_BENCHMARK=ON -DAUDIO_BENCHMARK_AUTORUN=OFF -DUI_TOUCH_PERIOD_MS=20",
+    "cmake --build --preset Release",
+    "STM32_Programmer_CLI -c port=SWD mode=UR -w build/Release/ELEC3300-Project.elf -v -rst",
+]
+
+[tasks.flash-benchmark]
+run = [
+    "cmake --preset Release -DAUDIO_BENCHMARK_AUTORUN=ON -DUI_TOUCH_PERIOD_MS=20",
     "cmake --build --preset Release",
     "STM32_Programmer_CLI -c port=SWD mode=UR -w build/Release/ELEC3300-Project.elf -v -rst",
 ]

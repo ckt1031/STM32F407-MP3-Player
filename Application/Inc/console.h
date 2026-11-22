@@ -10,7 +10,7 @@
 bool console_init(void);
 
 #ifdef AUDIO_BENCHMARK
-/* Audio task only, after playback stops. Waits for console queue space. */
+/* Audio task only, with playback stopped. Waits for console queue space. */
 void console_write_benchmark(const char *data, size_t size);
 #endif
 

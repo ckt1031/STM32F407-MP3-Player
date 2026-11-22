@@ -48,7 +48,18 @@ static atomic_int state = AUDIO_STOPPED;
 static atomic_uint position_seconds;
 static atomic_uint duration_seconds;
 static atomic_uint volume = AUDIO_DEFAULT_VOLUME;
+#ifdef AUDIO_BENCHMARK_AUTORUN
+static atomic_bool speaker_enabled = false;
+static atomic_bool benchmark_running = true;
+/* Only the Audio task reads or changes these case settings. */
+static struct {
+  const audio_benchmark_case_t *test;
+  uint32_t expected_rate;
+  uint32_t rewinds;
+} benchmark;
+#else
 static atomic_bool speaker_enabled = true;
+#endif
 static atomic_int speed = AUDIO_SPEED_1_0X;
 static atomic_int filter = AUDIO_FILTER_BYPASS;
 /* Store all three gains together so the Audio task reads one EQ setting. */
@@ -70,6 +81,15 @@ typedef struct {
   bool speaker_enabled;
   char filename[STORAGE_NAME_SIZE];
 } audio_command_t;
+
+static bool audio_send_command(const audio_command_t *command) {
+#ifdef AUDIO_BENCHMARK_AUTORUN
+  if (atomic_load(&benchmark_running)) {
+    return false;
+  }
+#endif
+  return osMessageQueuePut(commands, command, 0U, 0U) == osOK;
+}
 
 bool audio_init(void) {
   commands =
@@ -94,15 +114,20 @@ uint8_t audio_get_volume(void) { return (uint8_t)atomic_load(&volume); }
 void audio_set_volume(uint8_t value) { atomic_store(&volume, value); }
 
 bool audio_set_speaker_enabled(bool enabled) {
+#ifdef AUDIO_BENCHMARK_AUTORUN
+  /* This firmware keeps the amplifier in shutdown, even after the suite. */
+  return !enabled;
+#else
   const audio_command_t command = {
       .type = AUDIO_COMMAND_SPEAKER,
       .speaker_enabled = enabled,
   };
-  if (osMessageQueuePut(commands, &command, 0U, 0U) != osOK) {
+  if (!audio_send_command(&command)) {
     return false;
   }
   atomic_store(&speaker_enabled, enabled);
   return true;
+#endif
 }
 
 bool audio_get_speaker_enabled(void) { return atomic_load(&speaker_enabled); }
@@ -161,12 +186,12 @@ bool audio_play(const char *filename) {
   }
   audio_command_t command = {.type = AUDIO_COMMAND_PLAY};
   memcpy(command.filename, filename, length + 1U);
-  return osMessageQueuePut(commands, &command, 0U, 0U) == osOK;
+  return audio_send_command(&command);
 }
 
 bool audio_toggle_pause(void) {
   const audio_command_t command = {.type = AUDIO_COMMAND_TOGGLE};
-  return osMessageQueuePut(commands, &command, 0U, 0U) == osOK;
+  return audio_send_command(&command);
 }
 
 bool audio_set_playing(bool playing, const char *filename) {
@@ -179,12 +204,12 @@ bool audio_set_playing(bool playing, const char *filename) {
     }
     memcpy(command.filename, filename, length + 1U);
   }
-  return osMessageQueuePut(commands, &command, 0U, 0U) == osOK;
+  return audio_send_command(&command);
 }
 
 bool audio_stop(void) {
   const audio_command_t command = {.type = AUDIO_COMMAND_STOP};
-  return osMessageQueuePut(commands, &command, 0U, 0U) == osOK;
+  return audio_send_command(&command);
 }
 
 /* Storage supplies bytes; this module owns the decoder's compressed window. */
@@ -282,10 +307,18 @@ static audio_decode_result_t audio_decode_frame(void) {
 static bool audio_fill_half(int16_t *samples, bool *last) {
   *last = false;
   /* Use one set of playback controls for this entire output half. */
-  const uint8_t playback_volume = audio_get_volume();
-  const audio_speed_t playback_speed = audio_get_speed();
-  const audio_filter_t playback_filter = audio_get_filter();
-  const audio_eq_t playback_equalizer = audio_get_eq();
+  uint8_t playback_volume = audio_get_volume();
+  audio_speed_t playback_speed = audio_get_speed();
+  audio_filter_t playback_filter = audio_get_filter();
+  audio_eq_t playback_equalizer = audio_get_eq();
+#ifdef AUDIO_BENCHMARK_AUTORUN
+  if (benchmark.test != NULL) {
+    playback_volume = AUDIO_DEFAULT_VOLUME;
+    playback_speed = benchmark.test->speed;
+    playback_filter = benchmark.test->filter;
+    playback_equalizer = benchmark.test->eq;
+  }
+#endif
 #ifdef AUDIO_BENCHMARK
   audio_benchmark_controls(playback_volume, playback_speed, playback_filter,
                            playback_equalizer);
@@ -307,6 +340,24 @@ static bool audio_fill_half(int16_t *samples, bool *last) {
       return true;
     }
     audio_decode_result_t result = audio_decode_frame();
+#ifdef AUDIO_BENCHMARK_AUTORUN
+    if (result == AUDIO_DECODE_EOF && benchmark.test != NULL &&
+        decoded_source_frames != 0U) {
+      /* Keep the output cursor, DSP state and DMA running across the rewind. */
+      if (!storage_music_rewind()) {
+        return false;
+      }
+      mp3dec_init(&decoder);
+      input_size = 0U;
+      input_eof = false;
+      decoded_source_frames = 0U;
+      result = audio_decode_frame();
+      if (result != AUDIO_DECODE_FRAME_READY) {
+        return false;
+      }
+      ++benchmark.rewinds;
+    }
+#endif
     if (result == AUDIO_DECODE_ERROR) {
       return false;
     }
@@ -396,6 +447,13 @@ static bool audio_start_song(const char *filename) {
     printf("Audio: could not decode MP3 data\r\n");
     return false;
   }
+#ifdef AUDIO_BENCHMARK_AUTORUN
+  if (benchmark.test != NULL && sample_rate != benchmark.expected_rate) {
+    printf("Audio: expected %lu Hz for benchmark; got %lu Hz\r\n",
+           (unsigned long)benchmark.expected_rate, (unsigned long)sample_rate);
+    return false;
+  }
+#endif
 #ifdef AUDIO_BENCHMARK
   audio_benchmark_start(filename, sample_rate);
 #endif
@@ -443,49 +501,88 @@ static void audio_process_command(void) {
   }
 }
 
+/* Return a terminal state for the caller to stop DMA and close the stream. */
+static audio_state_t audio_process_output(audio_state_t current) {
+  uint8_t half;
+  osStatus_t result =
+      audio_output_wait(&half, APP_MS_TO_TICKS(AUDIO_EVENT_WAIT_MS));
+  if (result == osErrorTimeout || result == osErrorResource) {
+    if (current == AUDIO_PLAYING &&
+        osKernelGetTickCount() - last_dma_tick >
+            APP_MS_TO_TICKS(AUDIO_DMA_TIMEOUT_MS)) {
+#ifdef AUDIO_BENCHMARK
+      audio_benchmark_fault(AUDIO_BENCH_DMA_TIMEOUT);
+#endif
+      printf("Audio: DMA completion timeout\r\n");
+      return AUDIO_ERROR;
+    }
+    return current;
+  }
+  last_dma_tick = osKernelGetTickCount();
+  if (result != osOK) {
+    printf("Audio: I2S DMA event error\r\n");
+    return AUDIO_ERROR;
+  }
+  atomic_store(&position_seconds, half_position_seconds[half]);
+  if (half_eof[half]) {
+    atomic_store(&duration_seconds, half_position_seconds[half]);
+    return AUDIO_FINISHED;
+  }
+  bool last;
+  if (!audio_fill_half(staged, &last)) {
+    printf("Audio: fill failed\r\n");
+    return AUDIO_ERROR;
+  }
+  if (!audio_output_refill(half, staged)) {
+    printf("Audio: refill missed\r\n");
+    return AUDIO_ERROR;
+  }
+  half_eof[half] = last;
+  half_position_seconds[half] = audio_prepared_seconds(last);
+  return current;
+}
+
+#ifdef AUDIO_BENCHMARK_AUTORUN
+audio_benchmark_result_t audio_run_benchmark_case(
+    const char *filename, uint32_t expected_rate,
+    const audio_benchmark_case_t *test) {
+  benchmark.test = test;
+  benchmark.expected_rate = expected_rate;
+  benchmark.rewinds = 0U;
+  uint32_t elapsed_ms = 0U;
+  audio_state_t final_state = AUDIO_ERROR;
+  if (audio_start_song(filename)) {
+    const uint32_t start_ms = HAL_GetTick();
+    audio_state_t next = AUDIO_PLAYING;
+    do {
+      next = audio_process_output(AUDIO_PLAYING);
+      elapsed_ms = HAL_GetTick() - start_ms;
+    } while (next == AUDIO_PLAYING && elapsed_ms < test->duration_ms);
+    final_state = next == AUDIO_PLAYING ? AUDIO_STOPPED : next;
+  }
+  audio_finish(final_state);
+  benchmark.test = NULL;
+  return (audio_benchmark_result_t){
+      .elapsed_ms = elapsed_ms,
+      .rewinds = benchmark.rewinds,
+      .completed = audio_get_state() == AUDIO_STOPPED,
+  };
+}
+#endif
+
 void audio_run(void) {
+#ifdef AUDIO_BENCHMARK_AUTORUN
+  audio_output_set_speaker_enabled(false);
+  audio_benchmark_run_suite();
+  atomic_store(&benchmark_running, false);
+#endif
   for (;;) {
     audio_process_command();
     const audio_state_t current = audio_get_state();
-    if (current != AUDIO_PLAYING && current != AUDIO_PAUSED) {
-      continue;
-    }
-    uint8_t half;
-    osStatus_t result =
-        audio_output_wait(&half, APP_MS_TO_TICKS(AUDIO_EVENT_WAIT_MS));
-    if (result == osErrorTimeout || result == osErrorResource) {
-      if (current == AUDIO_PLAYING &&
-          osKernelGetTickCount() - last_dma_tick >
-              APP_MS_TO_TICKS(AUDIO_DMA_TIMEOUT_MS)) {
-#ifdef AUDIO_BENCHMARK
-        audio_benchmark_fault(AUDIO_BENCH_DMA_TIMEOUT);
-#endif
-        printf("Audio: DMA completion timeout\r\n");
-        audio_finish(AUDIO_ERROR);
-      }
-      continue;
-    }
-    last_dma_tick = osKernelGetTickCount();
-    if (result != osOK) {
-      printf("Audio: I2S DMA event error\r\n");
-      audio_finish(AUDIO_ERROR);
-      continue;
-    }
-    atomic_store(&position_seconds, half_position_seconds[half]);
-    if (half_eof[half]) {
-      atomic_store(&duration_seconds, half_position_seconds[half]);
-      audio_finish(AUDIO_FINISHED);
-    } else {
-      bool last;
-      if (!audio_fill_half(staged, &last)) {
-        audio_finish(AUDIO_ERROR);
-        printf("Audio: fill failed\r\n");
-      } else if (!audio_output_refill(half, staged)) {
-        audio_finish(AUDIO_ERROR);
-        printf("Audio: refill missed\r\n");
-      } else {
-        half_eof[half] = last;
-        half_position_seconds[half] = audio_prepared_seconds(last);
+    if (current == AUDIO_PLAYING || current == AUDIO_PAUSED) {
+      const audio_state_t next = audio_process_output(current);
+      if (next != current) {
+        audio_finish(next);
       }
     }
   }
