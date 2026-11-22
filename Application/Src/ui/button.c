@@ -33,8 +33,8 @@ void ui_button_draw(const ui_button_t *button, const char *label,
                  (button->rect.height - UI_FONT8X16_HEIGHT) / 2U);
   ui_draw_text((uint16_t)(button->rect.x + 1U), label_y,
                (uint16_t)(button->rect.width - 2U), label,
-               button->disabled ? UI_THEME_MUTED : text_color,
-               button->face, UI_ALIGN_CENTER);
+               button->disabled ? UI_THEME_MUTED : text_color, button->face,
+               UI_ALIGN_CENTER);
 }
 
 bool ui_button_update(ui_button_t *button, const ui_input_t *input) {
