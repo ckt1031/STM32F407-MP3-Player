@@ -123,13 +123,13 @@ file(GLOB UI_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/Application/Src/ui/*.c"
 )
 list(APPEND APPLICATION_SOURCES ${UI_SOURCES})
-# MP3 synthesis and per-sample PCM conversion need -O3 even outside Release.
-# Keep the streaming/control code debuggable.
+# MP3 synthesis and per-sample PCM conversion must run in real time in Debug as
+# well as Release. Keep the streaming/control code debuggable.
 set_source_files_properties(
     Application/Src/audio/minimp3.c
     Application/Src/audio/audio_filter.c
     Application/Src/audio/audio_pcm_pipeline.c
-    PROPERTIES COMPILE_OPTIONS "$<$<NOT:$<CONFIG:Release>>:-O3>")
+    PROPERTIES COMPILE_OPTIONS "-O3")
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE ${APPLICATION_SOURCES})
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/Application/Inc
@@ -147,14 +147,4 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
     stm32cubemx
     minimp3::minimp3
     btstack
-)
-# Use the compiler's LTO-aware archiver for BTstack and optimize across targets.
-set_target_properties(${CMAKE_PROJECT_NAME} STM32_Drivers FreeRTOS FatFs btstack
-    PROPERTIES INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE
-)
-
-# PendSV calls vTaskSwitchContext from inline assembly. Newlib's stdio uses
-# _fstat and _isatty, which must survive LTO even without C callers in the image.
-target_link_options(${CMAKE_PROJECT_NAME} PRIVATE
-    "$<$<CONFIG:Release>:LINKER:--undefined=vTaskSwitchContext;LINKER:--undefined=_fstat;LINKER:--undefined=_isatty>"
 )
