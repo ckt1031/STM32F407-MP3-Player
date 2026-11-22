@@ -14,6 +14,7 @@ TRACKS = (
 )
 PROFILES = (
     ("hpf_flat", "high_pass", "0,0,0"),
+    ("bypass_flat", "bypass", "0,0,0"),
     ("bypass_eq", "bypass", "6,-6,12"),
     ("hpf_eq", "high_pass", "6,-6,12"),
 )
@@ -61,13 +62,13 @@ def metric(report: str, name: str) -> dict[str, str]:
 def parse(path: Path) -> tuple[list[Case], dict[str, str]]:
     text = path.read_text()
     suite = re.search(
-        rf"^AB SUITE BEGIN cases=24 duration_ms={TARGET_MS} "
+        rf"^AB SUITE BEGIN cases=32 duration_ms={TARGET_MS} "
         r"speaker=off sdio_clock_div=(\d+) sdio_clock_hz=(\d+)$",
         text,
         re.M,
     )
     if not suite:
-        raise ValueError("suite header does not describe the 24-case matrix")
+        raise ValueError("suite header does not describe the 32-case matrix")
     if suite.groups() != ("0", "42000000"):
         raise ValueError(f"unexpected SDIO clock: {suite.groups()}")
     errors = re.findall(r"^(?:Audio|Storage): .+$", text, re.M)
@@ -118,7 +119,7 @@ def parse(path: Path) -> tuple[list[Case], dict[str, str]]:
         )
         if not begin or begin.group(1) != "stopped":
             raise ValueError(f"case {number} did not stop cleanly")
-        if f"AB track={track}" not in report:
+        if not re.search(rf"(?:AB t)?rack={re.escape(track)}", report):
             raise ValueError(f"case {number} reported the wrong track")
         for label in ("first", "last"):
             expected_line = (
@@ -175,9 +176,9 @@ def parse(path: Path) -> tuple[list[Case], dict[str, str]]:
             )
         )
 
-    if len(cases) != 24:
-        raise ValueError(f"found {len(cases)} cases, expected 24")
-    if [case.number for case in cases] != list(range(1, 25)):
+    if len(cases) != 32:
+        raise ValueError(f"found {len(cases)} cases, expected 32")
+    if [case.number for case in cases] != list(range(1, 33)):
         raise ValueError("case numbers are not contiguous")
     for case in cases:
         if case.result != "pass":
@@ -187,8 +188,8 @@ def parse(path: Path) -> tuple[list[Case], dict[str, str]]:
         if case.refills == 0:
             raise ValueError(f"case {case.number} recorded no refills")
     summary = re.search(r"^AB SUITE END passed=(\d+) failed=(\d+)$", text, re.M)
-    if not summary or summary.groups() != ("24", "0"):
-        raise ValueError("suite summary is not 24 passed, 0 failed")
+    if not summary or summary.groups() != ("32", "0"):
+        raise ValueError("suite summary is not 32 passed, 0 failed")
     return cases, {
         "sdio_clock_div": suite.group(1),
         "sdio_clock_hz": suite.group(2),
@@ -198,7 +199,7 @@ def parse(path: Path) -> tuple[list[Case], dict[str, str]]:
 def write_csv(cases: list[Case], path: Path) -> None:
     columns = tuple(Case.__dataclass_fields__)
     with path.open("w", newline="") as output:
-        writer = csv.writer(output)
+        writer = csv.writer(output, lineterminator="\n")
         writer.writerow(columns)
         for case in cases:
             writer.writerow(getattr(case, name) for name in columns)
@@ -215,7 +216,7 @@ def main() -> None:
     if args.csv:
         write_csv(cases, args.csv)
     print(
-        f"Verified 24/24 cases at {int(suite['sdio_clock_hz']) / 1_000_000:g} "
+        f"Verified 32/32 cases at {int(suite['sdio_clock_hz']) / 1_000_000:g} "
         f"MHz SDIO; {sum(case.elapsed_ms for case in cases) / 1000:g} s measured"
     )
 

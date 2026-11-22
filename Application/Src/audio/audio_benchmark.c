@@ -387,6 +387,7 @@ void audio_benchmark_run_suite(void) {
     audio_eq_t eq;
   } profiles[] = {
       {"hpf_flat", AUDIO_FILTER_HIGH_PASS, {0, 0, 0}},
+      {"bypass_flat", AUDIO_FILTER_BYPASS, {0, 0, 0}},
       {"bypass_eq", AUDIO_FILTER_BYPASS, {6, -6, 12}},
       {"hpf_eq", AUDIO_FILTER_HIGH_PASS, {6, -6, 12}},
   };

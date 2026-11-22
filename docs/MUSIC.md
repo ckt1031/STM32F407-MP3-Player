@@ -31,7 +31,7 @@ Copy these stereo MP3s to the SD card's `music/` directory.
 | 44.1 kHz | `Wiz Khalifa - See You Again.mp3` |
 | 48 kHz | `Stardew Valley OST - Stardew Valley Overture.mp3` |
 
-The suite starts at boot and runs 24 isolated 45-second cases at 50% PCM volume. Each sample rate is tested at 0.5×, 1.0×, 1.5×, and 2.0× with the high-pass filter and flat EQ, bypass and EQ at +6/−6/+12 dB, and the high-pass filter with the same EQ. Low-pass is omitted because it uses the same filter workload as high-pass. No setting changes during a case, and the suite does not use BLE.
+The suite starts at boot and runs 32 isolated 45-second cases at 50% PCM volume. Each sample rate is tested at 0.5×, 1.0×, 1.5×, and 2.0× with the high-pass filter and flat EQ, bypass and flat EQ, bypass and EQ at +6/−6/+12 dB, and the high-pass filter with the same EQ. Low-pass is omitted because it uses the same filter workload as high-pass. No setting changes during a case, and the suite does not use BLE.
 
 Each case starts at the beginning of the track and rewinds as needed with DMA running. PD12 holds the MAX98357A in shutdown while I2S2 DMA streams to the PCM5102A headphone output. SDIO runs from PCLK2 at 42 MHz with `ClockDiv=0`.
 
@@ -45,7 +45,7 @@ port=/dev/cu.usbserial-1130
 } < "$port" | tee benchmark/benchmark_result-sdio42.log
 ```
 
-Flash from another terminal with `mise run flash-benchmark`. The suite takes about 18 minutes of playback plus startup and reporting. The header records `sdio_clock_div=0` and `sdio_clock_hz=42000000`. Each `AB CASE BEGIN` identifies the track, filter/EQ profile, expected sample rate, and target time. The `AB BEGIN` through `AB END` block contains the observed settings and timing metrics.
+Flash from another terminal with `mise run flash-benchmark`. The suite takes about 24 minutes of playback plus startup and reporting. The header records `sdio_clock_div=0` and `sdio_clock_hz=42000000`. Each `AB CASE BEGIN` identifies the track, filter/EQ profile, expected sample rate, and target time. The `AB BEGIN` through `AB END` block contains the observed settings and timing metrics.
 
 A case passes when it reaches the target time, applies the requested speed, filter, and EQ throughout, records a refill for every serviced DMA completion, has no DMA or refill faults or copy boundary crossings, and stops cleanly. The suite continues after a case fails, and capture exits at `AB SUITE END`.
 
@@ -89,6 +89,35 @@ uv run --project benchmark python -u benchmark/test_integration.py --compare-loa
 ```
 
 The first UART report is warm-up. The next four follow the phase order printed by the client. Each track gets one idle run and one loaded run from the beginning at 1.5×, 50% volume, HPF, and +6/−6/+12 dB EQ. BLE remains connected for both runs. The loaded run adds volume writes, status reads, and taps that open and close the EQ screen while all audio settings stay fixed.
+
+For one continuous worst-case soak, capture until the client exits instead of stopping at a fixed report count.
+
+```sh
+port=/dev/cu.usbserial-1130
+{
+  stty 115200 raw -echo cs8 -parenb -cstopb &&
+    LC_ALL=C awk '{ sub(/\r$/, ""); print; fflush() }'
+} < "$port" | tee benchmark/integration-soak-uart.log
+```
+
+```sh
+mise run flash-integration
+set -o pipefail
+uv run --project benchmark python -u benchmark/test_integration.py \
+  --soak --seconds 180 --row 1 \
+  --track 'Stardew Valley OST - Stardew Valley Overture.mp3' |
+  tee benchmark/integration-soak-ble.log
+```
+
+The soak holds 48 kHz, 2.0×, HPF, and +6/−6/+12 dB EQ. It alternates BLE volume between 25% and 50% every 250 ms, and every fourth write taps EQ, Bass +, Bass −, and Back through the real UI handlers. The integration image rewinds the open track at EOF with DMA running so the requested duration remains continuous. Stop the UART capture after the client exits; the last Stardew report covers the soak, and the following short report covers the next track left paused.
+
+Generate the comparison chart from the matrix, UART, and client logs:
+
+```sh
+uv run --with matplotlib python benchmark/plot_soak.py \
+  benchmark/benchmark_result-sdio42.log benchmark/integration-soak-uart.log \
+  benchmark/integration-soak-ble.log benchmark/soak-ble-gui.png
+```
 
 ### Manual runs
 

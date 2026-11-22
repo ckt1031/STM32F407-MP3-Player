@@ -138,7 +138,7 @@ bool storage_music_close(void) {
   return close_result == FR_OK;
 }
 
-#ifdef AUDIO_BENCHMARK_AUTORUN
+#if defined(AUDIO_BENCHMARK_AUTORUN) || defined(AUDIO_BENCHMARK_INTEGRATION)
 bool storage_music_rewind(void) {
   if (osMutexAcquire(filesystem_mutex, osWaitForever) != osOK) {
     return false;

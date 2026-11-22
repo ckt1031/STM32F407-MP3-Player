@@ -37,7 +37,7 @@ bool storage_music_read(uint8_t *data, size_t capacity, size_t *read_size,
                         bool *eof);
 /* Succeeds when no music file is open. */
 bool storage_music_close(void);
-#ifdef AUDIO_BENCHMARK_AUTORUN
+#if defined(AUDIO_BENCHMARK_AUTORUN) || defined(AUDIO_BENCHMARK_INTEGRATION)
 /* Rewind the open music stream from the Audio task. */
 bool storage_music_rewind(void);
 #endif

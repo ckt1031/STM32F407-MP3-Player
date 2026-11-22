@@ -21,6 +21,7 @@ PLAY_BUTTON = (120, 179)
 FILTER_BUTTON = (120, 289)
 EQ_BUTTON = (196, 289)
 BASS_PLUS_BUTTON = (192, 116)
+BASS_MINUS_BUTTON = (16, 116)
 BACK_BUTTON = (34, 30)
 
 
@@ -100,8 +101,11 @@ class PlayerTest:
         label = "BLE next track" if direction == NEXT else "BLE previous track"
         return await self.select(label, bytes((direction,)), previous, expected)
 
-    async def set_playback_profile(self):
-        await self.change("BLE speed 1.5x", bytes((SET_SPEED, 4)), {SPEED: 4})
+    async def set_playback_profile(self, speed=4):
+        speed_label = {4: "1.5x", 5: "2.0x"}[speed]
+        await self.change(
+            f"BLE speed {speed_label}", bytes((SET_SPEED, speed)), {SPEED: speed}
+        )
         await self.change("BLE high-pass filter", bytes((SET_FILTER, 2)), {FILTER: 2})
         await self.change(
             "BLE EQ +6,-6,+12 dB",
@@ -135,6 +139,59 @@ class PlayerTest:
                 clicks += 1
             await asyncio.sleep(0.25)
         print(f"PASS workload volume_writes={count} filter_taps={clicks}", flush=True)
+
+    async def soak(self, title, seconds):
+        print(
+            f"Concurrent BLE/GUI soak for {seconds:g} s on {title!r} at 2.0x",
+            flush=True,
+        )
+        start = time.monotonic()
+        volume_writes = 0
+        gui_taps = 0
+        volume = 25
+        while time.monotonic() - start < seconds:
+            await self.change(
+                f"BLE volume {volume}% during soak",
+                bytes((SET_VOLUME, volume)),
+                {
+                    PLAYBACK: PLAYING,
+                    VOLUME: volume,
+                    FILTER: 2,
+                    BASS: 6,
+                    MID: 250,
+                    TREBLE: 12,
+                    SPEED: 5,
+                },
+            )
+            volume = 50 if volume == 25 else 25
+            volume_writes += 1
+            if volume_writes % 4 == 0:
+                await self.send(tap(*EQ_BUTTON))
+                await asyncio.sleep(0.05)
+                await self.send(tap(*BASS_PLUS_BUTTON))
+                await asyncio.sleep(0.05)
+                await self.send(tap(*BASS_MINUS_BUTTON))
+                await asyncio.sleep(0.05)
+                await self.send(tap(*BACK_BUTTON))
+                gui_taps += 4
+            await asyncio.sleep(0.25)
+        await self.change(
+            "BLE volume 50% after soak",
+            bytes((SET_VOLUME, 50)),
+            {
+                PLAYBACK: PLAYING,
+                VOLUME: 50,
+                FILTER: 2,
+                BASS: 6,
+                MID: 250,
+                TREBLE: 12,
+                SPEED: 5,
+            },
+        )
+        print(
+            f"PASS soak volume_writes={volume_writes} gui_taps={gui_taps}",
+            flush=True,
+        )
 
 
 async def measure_load(test, title, seconds, loaded):
@@ -186,7 +243,23 @@ async def compare_loads(test, row, seconds):
     print("PASS paired load comparison", flush=True)
 
 
-async def run(row, seconds, compare_load):
+async def soak_load(test, row, seconds, track):
+    await test.set_playback_profile(speed=5)
+    title = await test.select("GUI library row", tap(120, 86 + (row - 1) * 48), "")
+    if track is not None:
+        for _ in range(12):
+            if title == track:
+                break
+            title = await test.select_adjacent(NEXT, title)
+        else:
+            raise RuntimeError(f"Track {track!r} was not found from the selected row")
+    await test.soak(title, seconds)
+    second = await test.select_adjacent(NEXT, title)
+    await test.change("BLE pause after soak", bytes((PAUSE,)), {PLAYBACK: PAUSED})
+    print(f"PASS concurrent soak; next track left paused: {second!r}", flush=True)
+
+
+async def run(row, seconds, compare_load, soak, requested_track):
     device = await BleakScanner.find_device_by_name(DEVICE_NAME, timeout=15.0)
     if device is None:
         raise RuntimeError(f"BLE device {DEVICE_NAME!r} did not advertise")
@@ -194,14 +267,17 @@ async def run(row, seconds, compare_load):
         test = PlayerTest(client)
         await test.subscribe()
         state = await client.read_gatt_char(STATUS_UUID)
-        track = await client.read_gatt_char(TRACK_UUID)
-        if track != b"\x00" or not matches_status(
+        initial_track = await client.read_gatt_char(TRACK_UUID)
+        if initial_track != b"\x00" or not matches_status(
             state, {PLAYBACK: STOPPED, FILTER: 0, BASS: 0}
         ):
             raise RuntimeError("Reset the integration firmware to the library before testing")
         print("PASS BLE connect, subscribe, and initial state", flush=True)
         if compare_load:
             await compare_loads(test, row, seconds)
+            return
+        if soak:
+            await soak_load(test, row, seconds, requested_track)
             return
         first = await test.select("GUI library row", tap(120, 86 + (row - 1) * 48), "")
         await test.change("GUI pause", tap(*PLAY_BUTTON), {PLAYBACK: PAUSED})
@@ -236,10 +312,23 @@ def main():
     parser.add_argument(
         "--compare-load", action="store_true", help="compare idle and loaded playback"
     )
+    parser.add_argument(
+        "--soak",
+        action="store_true",
+        help="run 48 kHz at 2.0x with concurrent BLE volume and GUI EQ activity",
+    )
+    parser.add_argument(
+        "--track",
+        help="for --soak, advance from the selected row to this exact MP3 filename",
+    )
     args = parser.parse_args()
     if not 0 < args.seconds < float("inf"):
         parser.error("--seconds must be positive and finite")
-    asyncio.run(run(args.row, args.seconds, args.compare_load))
+    if args.compare_load and args.soak:
+        parser.error("--compare-load and --soak are mutually exclusive")
+    if args.track is not None and not args.soak:
+        parser.error("--track requires --soak")
+    asyncio.run(run(args.row, args.seconds, args.compare_load, args.soak, args.track))
 
 
 if __name__ == "__main__":

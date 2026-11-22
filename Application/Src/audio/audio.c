@@ -349,9 +349,13 @@ static bool audio_fill_half(int16_t *samples, bool *last) {
       return true;
     }
     audio_decode_result_t result = audio_decode_frame();
+#if defined(AUDIO_BENCHMARK_AUTORUN) || defined(AUDIO_BENCHMARK_INTEGRATION)
+    bool rewind_at_eof =
+        result == AUDIO_DECODE_EOF && decoded_source_frames != 0U;
 #ifdef AUDIO_BENCHMARK_AUTORUN
-    if (result == AUDIO_DECODE_EOF && benchmark.test != NULL &&
-        decoded_source_frames != 0U) {
+    rewind_at_eof = rewind_at_eof && benchmark.test != NULL;
+#endif
+    if (rewind_at_eof) {
       /* Keep the output cursor, DSP state and DMA running across the rewind. */
       if (!storage_music_rewind()) {
         return false;
@@ -364,7 +368,9 @@ static bool audio_fill_half(int16_t *samples, bool *last) {
       if (result != AUDIO_DECODE_FRAME_READY) {
         return false;
       }
+#ifdef AUDIO_BENCHMARK_AUTORUN
       ++benchmark.rewinds;
+#endif
     }
 #endif
     if (result == AUDIO_DECODE_ERROR) {
