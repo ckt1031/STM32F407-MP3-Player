@@ -37,6 +37,11 @@ typedef struct {
 } ui_screen_t;
 
 void ui_set_screen(const ui_screen_t *screen);
+#ifdef AUDIO_BENCHMARK_INTEGRATION
+/* Dispatch a press and release on the active screen. UI task only. */
+void ui_test_tap(int16_t x, int16_t y);
+#endif
+
 static inline bool ui_input_contains(const ui_input_t *input, ui_rect_t rect) {
   int16_t x = input->touch_x;
   int16_t y = input->touch_y;

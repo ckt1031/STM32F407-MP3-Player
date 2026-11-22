@@ -795,6 +795,13 @@ void music_service(void) {
         music_player_speed_draw();
       }
       break;
+#ifdef AUDIO_BENCHMARK_INTEGRATION
+    case BLE_PLAYER_TEST_TAP: {
+      const uint16_t y = command.value[1] | ((uint16_t)command.value[2] << 8U);
+      ui_test_tap(command.value[0], (int16_t)y);
+      break;
+    }
+#endif
     default:
       break;
     }

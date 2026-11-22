@@ -48,8 +48,12 @@ static atomic_int state = AUDIO_STOPPED;
 static atomic_uint position_seconds;
 static atomic_uint duration_seconds;
 static atomic_uint volume = AUDIO_DEFAULT_VOLUME;
-#ifdef AUDIO_BENCHMARK_AUTORUN
+#if defined(AUDIO_BENCHMARK_AUTORUN) || defined(AUDIO_BENCHMARK_INTEGRATION)
 static atomic_bool speaker_enabled = false;
+#else
+static atomic_bool speaker_enabled = true;
+#endif
+#ifdef AUDIO_BENCHMARK_AUTORUN
 static atomic_bool benchmark_running = true;
 /* Only the Audio task reads or changes these case settings. */
 static struct {
@@ -57,8 +61,6 @@ static struct {
   uint32_t expected_rate;
   uint32_t rewinds;
 } benchmark;
-#else
-static atomic_bool speaker_enabled = true;
 #endif
 static atomic_int speed = AUDIO_SPEED_1_0X;
 static atomic_int filter = AUDIO_FILTER_BYPASS;
@@ -114,8 +116,8 @@ uint8_t audio_get_volume(void) { return (uint8_t)atomic_load(&volume); }
 void audio_set_volume(uint8_t value) { atomic_store(&volume, value); }
 
 bool audio_set_speaker_enabled(bool enabled) {
-#ifdef AUDIO_BENCHMARK_AUTORUN
-  /* This firmware keeps the amplifier in shutdown, even after the suite. */
+#if defined(AUDIO_BENCHMARK_AUTORUN) || defined(AUDIO_BENCHMARK_INTEGRATION)
+  /* Silent benchmark builds keep the amplifier in shutdown. */
   return !enabled;
 #else
   const audio_command_t command = {
@@ -571,8 +573,10 @@ audio_benchmark_result_t audio_run_benchmark_case(
 #endif
 
 void audio_run(void) {
-#ifdef AUDIO_BENCHMARK_AUTORUN
+#if defined(AUDIO_BENCHMARK_AUTORUN) || defined(AUDIO_BENCHMARK_INTEGRATION)
   audio_output_set_speaker_enabled(false);
+#endif
+#ifdef AUDIO_BENCHMARK_AUTORUN
   audio_benchmark_run_suite();
   atomic_store(&benchmark_running, false);
 #endif

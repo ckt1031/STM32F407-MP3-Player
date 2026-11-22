@@ -11,6 +11,11 @@
 #define BLE_PLAYER_STATUS_CHANGED 0x01U
 #define BLE_PLAYER_TRACK_CHANGED 0x02U
 
+#ifdef AUDIO_BENCHMARK_INTEGRATION
+/* Opcode payload is one byte for x and two little-endian bytes for y. */
+#define BLE_PLAYER_TEST_TAP 0x80U
+#endif
+
 typedef struct {
   uint8_t opcode;
   uint8_t value[3];

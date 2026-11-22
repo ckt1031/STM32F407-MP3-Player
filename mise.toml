@@ -28,6 +28,13 @@ run = [
     "STM32_Programmer_CLI -c port=SWD mode=UR -w build/Release/ELEC3300-Project.elf -v -rst",
 ]
 
+[tasks.flash-integration]
+run = [
+    "cmake --preset Release -B build/ReleaseIntegration -DAUDIO_BENCHMARK_INTEGRATION=ON -DUI_TOUCH_PERIOD_MS=20",
+    "cmake --build build/ReleaseIntegration",
+    "STM32_Programmer_CLI -c port=SWD mode=UR -w build/ReleaseIntegration/ELEC3300-Project.elf -v -rst",
+]
+
 [tasks.format]
 run = [
     "clang-format -i Core/Src/*.c Core/Inc/*.h",

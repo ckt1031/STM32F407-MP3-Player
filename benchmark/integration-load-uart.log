@@ -1,0 +1,381 @@
+BLE TX handle=0x0005 data=[01 32 01 06 FA 0C 04]
+BLE RX handle=BLE: advertising as ELEC3300 Music 32
+BLE: connected handle 0x0001 50:A6:D8:CA:E4:FB
+BLE RX handle=0x0003 opcode=0x13 payload=[04]
+BLE TX handle=0x0005 data=[00 32 00 00 00 00 04]
+BLE RX handle=0x0003 opcode=0x11 payload=[02]
+BLE TX handle=0x0005 data=[00 32 02 00 00 00 04]
+BLE RX handle=0x0003 opcode=0x12 payload=[06 FA 0C]
+BLE TX handle=0x0005 data=[00 32 02 06 FA 0C 04]
+BLE RX handle=0x0003 opcode=0x80 payload=[78 56 00]
+BLE TX handle=0x000A data=[01]
+BLE TX handle=0x0005 data=[01 32 02 06 FA 0C 04]
+BLE RX handle=0x0003 opcode=0x02 payload=[]
+BLE TX handle=0x0005 data=[02 32 02 06 FA 0C 04]
+BLE RX handle=0x0003 opcode=0x04 payload=[]
+AB BEGIN v=1 result=stopped track_hz=44100 half_frames=2304 touch_timeout_ms=20 cpu_hz=168000000
+AB track=Wiz Khalifa - See You Again.mp3
+AB controls=first speed_pct=150 volume_pct=50 filter=high_pass eq_db=6,-6,12
+AB controls=last speed_pct=150 volume_pct=50 filter=high_pass eq_db=6,-6,12
+AB control_changes=0 refill_rejected=0 dma_queue_full=0 dma_errors=0 dma_timeouts=0 copy_crossed=0
+AB min_before_copy_halfwords=2193 min_after_copy_halfwords=2169
+AB metric=dma_to_task n=4 p50_le_us=11 p95_le_us=11 p99_le_us=11 max_us=11 mean_us=10 cycles_per_output_frame=0
+AB metric=dma_to_staged n=4 p50_le_us=25000 p95_le_us=27369 p99_le_us=27369 max_us=27369 mean_us=25393 cycles_per_output_frame=0
+AB metric=dma_to_copy_done n=4 p50_le_us=25000 p95_le_us=27646 p99_le_us=27646 max_us=27646 mean_us=25670 cycles_per_output_frame=0
+AB metric=pcm_copy n=4 p50_le_us=276 p95_le_us=276 p99_le_us=276 max_us=276 mean_us=275 cycles_per_output_frame=0
+AB metric=sd_mutex_wait n=12 p50_le_us=4 p95_le_us=4 p99_le_us=4 max_us=4 mean_us=2 cycles_per_output_frame=0
+AB metric=fatfs_read n=9 p50_le_us=3871 p95_le_us=3871 p99_le_us=3871 max_us=3871 mean_us=3852 cycles_per_output_frame=0
+AB metric=mp3_decode n=12 p50_le_us=3600 p95_le_us=4713 p99_le_us=4713 max_us=4713 mean_us=3699 cycles_per_output_frame=0
+AB metric=pcm_pipeline n=16 p50_le_us=1706 p95_le_us=1706 p99_le_us=1706 max_us=1706 mean_us=1278 cycles_per_output_frame=372
+AB task_window_ticks=3240 task_clock_hz=10000
+AB task="Audio" cpu_pct=24.44 runtime_ticks=792 stack_min_free_bytes=7304
+AB task="IDLE" cpu_pct=68.79 runtime_ticks=2229 stack_min_free_bytes=432
+AB task="UserInterface" cpu_pct=1.41 runtime_ticks=46 stack_min_free_bytes=3424
+AB task="BLE" cpu_pct=0.33 runtime_ticks=11 stack_min_free_bytes=5232
+AB task="Storage" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=3164
+AB task="Console" cpu_pct=4.96 runtime_ticks=161 stack_min_free_bytes=728
+AB task="Tmr Svc" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=872
+AB task="Input" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=788
+AB END
+BLE TX handle=0x0005 data=[01 32 02 06 FA 0C 04]
+BLE RX handle=0x0003 opcode=0x02 payload=[]
+BLE TX handle=0x0005 data=[02 32 02 06 FA 0C 04]
+BLE RX handle=0x0003 opcode=0x03 payload=[]
+AB BEGIN v=1 result=stopped track_hz=48000 half_frames=2304 touch_timeout_ms=20 cpu_hz=168000000
+AB track=The Weeknd - Blinding Lights.mp3
+AB controls=first speed_pct=150 volume_pct=50 filter=high_pass eq_db=6,-6,12
+AB controls=last speed_pct=150 volume_pct=50 filter=high_pass eq_db=6,-6,12
+AB control_changes=0 refill_rejected=0 dma_queue_full=0 dma_errors=0 dma_timeouts=0 copy_crossed=0
+AB min_before_copy_halfwords=1526 min_after_copy_halfwords=1499
+AB metric=dma_to_task n=635 p50_le_us=11 p95_le_us=11 p99_le_us=11 max_us=11 mean_us=8 cycles_per_output_frame=0
+AB metric=dma_to_staged n=635 p50_le_us=25000 p95_le_us=29000 p99_le_us=29000 max_us=31997 mean_us=24913 cycles_per_output_frame=0
+AB metric=dma_to_copy_done n=635 p50_le_us=25000 p95_le_us=29000 p99_le_us=30000 max_us=32274 mean_us=25189 cycles_per_output_frame=0
+AB metric=pcm_copy n=635 p50_le_us=276 p95_le_us=276 p99_le_us=276 max_us=276 mean_us=275 cycles_per_output_frame=0
+AB metric=sd_mutex_wait n=1905 p50_le_us=5 p95_le_us=5 p99_le_us=5 max_us=5 mean_us=2 cycles_per_output_frame=0
+AB metric=fatfs_read n=1370 p50_le_us=4000 p95_le_us=4000 p99_le_us=7000 max_us=7463 mean_us=3897 cycles_per_output_frame=0
+AB metric=mp3_decode n=1905 p50_le_us=3700 p95_le_us=3900 p99_le_us=4200 max_us=4540 mean_us=3625 cycles_per_output_frame=0
+AB metric=pcm_pipeline n=2540 p50_le_us=1715 p95_le_us=1715 p99_le_us=1715 max_us=1715 mean_us=1279 cycles_per_output_frame=373
+AB task_window_ticks=305405 task_clock_hz=10000
+AB task="Audio" cpu_pct=39.86 runtime_ticks=121744 stack_min_free_bytes=7296
+AB task="IDLE" cpu_pct=60.01 runtime_ticks=183298 stack_min_free_bytes=432
+AB task="BLE" cpu_pct=0.00 runtime_ticks=28 stack_min_free_bytes=5232
+AB task="UserInterface" cpu_pct=0.05 runtime_ticks=173 stack_min_free_bytes=3424
+AB task="Input" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=788
+AB task="Console" cpu_pct=0.05 runtime_ticks=162 stack_min_free_bytes=728
+AB task="Storage" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=3164
+AB task="Tmr Svc" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=872
+AB END
+BLE TX handle=0x0005 data=[01 32 02 06 FA 0C 04]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x02 payload=[]
+BLE TX handle=0x0005 data=[02 32 02 06 FA 0C 04]
+BLE RX handle=0x0003 opcode=0x04 payload=[]
+AB BEGIN v=1 result=stopped track_hz=44100 half_frames=2304 touch_timeout_ms=20 cpu_hz=168000000
+AB track=Wiz Khalifa - See You Again.mp3
+AB controls=first speed_pct=150 volume_pct=50 filter=high_pass eq_db=6,-6,12
+AB controls=last speed_pct=150 volume_pct=50 filter=high_pass eq_db=6,-6,12
+AB control_changes=0 refill_rejected=0 dma_queue_full=0 dma_errors=0 dma_timeouts=0 copy_crossed=0
+AB min_before_copy_halfwords=1759 min_after_copy_halfwords=1734
+AB metric=dma_to_task n=583 p50_le_us=19 p95_le_us=19 p99_le_us=19 max_us=19 mean_us=9 cycles_per_output_frame=0
+AB metric=dma_to_staged n=583 p50_le_us=26000 p95_le_us=29000 p99_le_us=30000 max_us=32296 mean_us=26189 cycles_per_output_frame=0
+AB metric=dma_to_copy_done n=583 p50_le_us=26000 p95_le_us=30000 p99_le_us=30000 max_us=32573 mean_us=26466 cycles_per_output_frame=0
+AB metric=pcm_copy n=583 p50_le_us=280 p95_le_us=280 p99_le_us=280 max_us=282 mean_us=275 cycles_per_output_frame=0
+AB metric=sd_mutex_wait n=1749 p50_le_us=10 p95_le_us=10 p99_le_us=10 max_us=10 mean_us=2 cycles_per_output_frame=0
+AB metric=fatfs_read n=1427 p50_le_us=4000 p95_le_us=4000 p99_le_us=4000 max_us=7454 mean_us=3854 cycles_per_output_frame=0
+AB metric=mp3_decode n=1749 p50_le_us=3700 p95_le_us=4200 p99_le_us=4600 max_us=5040 mean_us=3706 cycles_per_output_frame=0
+AB metric=pcm_pipeline n=2332 p50_le_us=1717 p95_le_us=1717 p99_le_us=1717 max_us=1717 mean_us=1279 cycles_per_output_frame=373
+AB task_window_ticks=306515 task_clock_hz=10000
+AB task="Audio" cpu_pct=37.55 runtime_ticks=115098 stack_min_free_bytes=7296
+AB task="IDLE" cpu_pct=60.10 runtime_ticks=184222 stack_min_free_bytes=432
+AB task="BLE" cpu_pct=0.15 runtime_ticks=462 stack_min_free_bytes=5232
+AB task="UserInterface" cpu_pct=0.57 runtime_ticks=1764 stack_min_free_bytes=3424
+AB task="Tmr Svc" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=872
+AB task="Console" cpu_pct=1.62 runtime_ticks=4969 stack_min_free_bytes=728
+AB task="Input" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=788
+AB task="Storage" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=3164
+AB END
+BLE TX handle=0x0005 data=[01 32 02 06 FA 0C 04]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x80 payload=[C4 21 01]
+BLE RX handle=0x0003 opcode=0x80 payload=[22 1E 00]
+BLE RX handle=0x0003 opcode=0x10 payload=[32]
+BLE RX handle=0x0003 opcode=0x02 payload=[]
+BLE TX handle=0x0005 data=[02 32 02 06 FA 0C 04]
+BLE RX handle=0x0003 opcode=0x03 payload=[]
+AB BEGIN v=1 result=stopped track_hz=48000 half_frames=2304 touch_timeout_ms=20 cpu_hz=168000000
+AB track=The Weeknd - Blinding Lights.mp3
+AB controls=first speed_pct=150 volume_pct=50 filter=high_pass eq_db=6,-6,12
+AB controls=last speed_pct=150 volume_pct=50 filter=high_pass eq_db=6,-6,12
+AB control_changes=0 refill_rejected=0 dma_queue_full=0 dma_errors=0 dma_timeouts=0 copy_crossed=0
+AB min_before_copy_halfwords=1503 min_after_copy_halfwords=1476
+AB metric=dma_to_task n=635 p50_le_us=17 p95_le_us=17 p99_le_us=17 max_us=17 mean_us=9 cycles_per_output_frame=0
+AB metric=dma_to_staged n=635 p50_le_us=25000 p95_le_us=29000 p99_le_us=30000 max_us=32240 mean_us=25056 cycles_per_output_frame=0
+AB metric=dma_to_copy_done n=635 p50_le_us=25000 p95_le_us=29000 p99_le_us=30000 max_us=32517 mean_us=25333 cycles_per_output_frame=0
+AB metric=pcm_copy n=635 p50_le_us=280 p95_le_us=280 p99_le_us=280 max_us=282 mean_us=275 cycles_per_output_frame=0
+AB metric=sd_mutex_wait n=1905 p50_le_us=6 p95_le_us=6 p99_le_us=6 max_us=6 mean_us=2 cycles_per_output_frame=0
+AB metric=fatfs_read n=1370 p50_le_us=4000 p95_le_us=4000 p99_le_us=7000 max_us=7475 mean_us=3899 cycles_per_output_frame=0
+AB metric=mp3_decode n=1905 p50_le_us=3700 p95_le_us=4200 p99_le_us=4500 max_us=4859 mean_us=3670 cycles_per_output_frame=0
+AB metric=pcm_pipeline n=2540 p50_le_us=1716 p95_le_us=1716 p99_le_us=1716 max_us=1716 mean_us=1279 cycles_per_output_frame=373
+AB task_window_ticks=305204 task_clock_hz=10000
+AB task="Audio" cpu_pct=40.21 runtime_ticks=122730 stack_min_free_bytes=7296
+AB task="IDLE" cpu_pct=57.44 runtime_ticks=175310 stack_min_free_bytes=432
+AB task="BLE" cpu_pct=0.14 runtime_ticks=437 stack_min_free_bytes=5232
+AB task="UserInterface" cpu_pct=0.58 runtime_ticks=1797 stack_min_free_bytes=3424
+AB task="Storage" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=3164
+AB task="Console" cpu_pct=1.61 runtime_ticks=4930 stack_min_free_bytes=728
+AB task="Tmr Svc" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=872
+AB task="Input" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=788
+AB END
+BLE TX handle=0x0005 data=[01 32 02 06 FA 0C 04]
+BLE RX handle=0x0003 opcode=0x02 payload=[]
+BLE TX handle=0x0005 data=[02 32 02 06 FA 0C 04]
+BLE RX handle=0x0003 opcode=0x04 payload=[]
+AB BEGIN v=1 result=stopped track_hz=44100 half_frames=2304 touch_timeout_ms=20 cpu_hz=168000000
+AB track=Wiz Khalifa - See You Again.mp3
+AB controls=first speed_pct=150 volume_pct=50 filter=high_pass eq_db=6,-6,12
+AB controls=last speed_pct=150 volume_pct=50 filter=high_pass eq_db=6,-6,12
+AB control_changes=0 refill_rejected=0 dma_queue_full=0 dma_errors=0 dma_timeouts=0 copy_crossed=0
+AB min_before_copy_halfwords=1786 min_after_copy_halfwords=1762
+AB metric=dma_to_task n=583 p50_le_us=11 p95_le_us=11 p99_le_us=11 max_us=11 mean_us=8 cycles_per_output_frame=0
+AB metric=dma_to_staged n=583 p50_le_us=25000 p95_le_us=29000 p99_le_us=29000 max_us=31988 mean_us=26004 cycles_per_output_frame=0
+AB metric=dma_to_copy_done n=583 p50_le_us=25000 p95_le_us=29000 p99_le_us=29000 max_us=32265 mean_us=26281 cycles_per_output_frame=0
+AB metric=pcm_copy n=583 p50_le_us=280 p95_le_us=280 p99_le_us=280 max_us=282 mean_us=275 cycles_per_output_frame=0
+AB metric=sd_mutex_wait n=1749 p50_le_us=5 p95_le_us=5 p99_le_us=5 max_us=5 mean_us=2 cycles_per_output_frame=0
+AB metric=fatfs_read n=1427 p50_le_us=4000 p95_le_us=4000 p99_le_us=4000 max_us=7450 mean_us=3853 cycles_per_output_frame=0
+AB metric=mp3_decode n=1749 p50_le_us=3700 p95_le_us=3700 p99_le_us=4200 max_us=4609 mean_us=3648 cycles_per_output_frame=0
+AB metric=pcm_pipeline n=2332 p50_le_us=1709 p95_le_us=1709 p99_le_us=1709 max_us=1709 mean_us=1278 cycles_per_output_frame=373
+AB task_window_ticks=305425 task_clock_hz=10000
+AB task="Audio" cpu_pct=37.32 runtime_ticks=113992 stack_min_free_bytes=7296
+AB task="IDLE" cpu_pct=62.55 runtime_ticks=191056 stack_min_free_bytes=432
+AB task="UserInterface" cpu_pct=0.05 runtime_ticks=157 stack_min_free_bytes=3424
+AB task="BLE" cpu_pct=0.01 runtime_ticks=56 stack_min_free_bytes=5232
+AB task="Input" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=788
+AB task="Console" cpu_pct=0.05 runtime_ticks=163 stack_min_free_bytes=728
+AB task="Storage" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=3164
+AB task="Tmr Svc" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=872
+AB END

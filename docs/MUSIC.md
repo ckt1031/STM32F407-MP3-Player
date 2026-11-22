@@ -45,6 +45,40 @@ port=/dev/cu.usbserial-130
 
 Flash from another terminal with `mise run flash-benchmark`. The suite takes up to 30 minutes of playback plus startup and reporting. Each `AB CASE BEGIN` identifies the case and expected sample rate. The `AB BEGIN` through `AB END` block contains its metrics. `AB CASE END` records elapsed playback, rewind count, and whether the case completed. The sweep continues to the next speed after a case failure. Capture exits at `AB SUITE END`.
 
+### Full-system integration
+
+Use two playable MP3s with enough time for the workload. Start USART1 capture before flashing. On macOS, set `port` to the adapter connected to PA9.
+
+```sh
+port=/dev/cu.usbserial-1130
+{
+  stty 115200 raw -echo cs8 -parenb -cstopb &&
+    LC_ALL=C awk '{ sub(/\r$/, ""); print; fflush() } /^AB END$/ && ++reports == 2 { exit }'
+} < "$port" | tee benchmark/integration-uart.log
+```
+
+In another terminal, flash the test image and run the BLE client from the library screen.
+
+```sh
+mise run flash-integration
+set -o pipefail
+uv run --project benchmark python -u benchmark/test_integration.py |
+  tee benchmark/integration-ble.log
+```
+
+The script selects a library row, taps the player and EQ controls, checks applied state through BLE notifications, and changes volume and the GUI filter during playback on two tracks. Use `--row 2` to start at the second row or `--seconds 30` for a longer workload per track. It ends playback measurements by switching tracks, then leaves the player paused. Check the two complete UART reports for refill or DMA faults.
+
+The integration build keeps the speaker off. Its test-only BLE tap command sends display coordinates to the real UI handlers and exercises LCD drawing on the board. Physical touches are needed to check the XPT2046 sensor, calibration, and pen interrupt.
+
+For a matched comparison, reset to the library and change the capture command to stop at five UART reports. Use a separate log for the comparison.
+
+```sh
+uv run --project benchmark python -u benchmark/test_integration.py --compare-load --seconds 30 |
+  tee benchmark/integration-load-ble.log
+```
+
+The first UART report is warm-up. The next four follow the phase order printed by the client. Each track gets one idle run and one loaded run from the beginning at 1.5×, 50% volume, HPF, and +6/−6/+12 dB EQ. BLE remains connected for both runs. The loaded run adds volume writes, status reads, and taps that open and close the EQ screen while all audio settings stay fixed.
+
 ### Manual runs
 
 Build and flash the Release firmware with timing enabled.

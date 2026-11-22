@@ -3,6 +3,10 @@
 #include "audio/audio.h"
 #include "cmsis_os2.h"
 
+#ifdef AUDIO_BENCHMARK_INTEGRATION
+#include "display/ili9341.h"
+#endif
+
 #include <stdio.h>
 #include <string.h>
 
@@ -31,14 +35,22 @@ void ble_player_write(const uint8_t *value, size_t length) {
    * 0x12 set bass, mid, and treble (three signed bytes, -12 to +12 dB each).
    * 0x13 select a playback speed (one byte, audio_speed_t).
    */
-  if (!((opcode >= 1U && opcode <= 4U && length == 1U) ||
-        (opcode == 0x10U && length == 2U && value[1] <= AUDIO_MAX_VOLUME) ||
-        (opcode == 0x11U && length == 2U && value[1] < AUDIO_FILTER_COUNT) ||
-        (opcode == 0x12U && length == 4U && (int8_t)value[1] >= -12 &&
-         (int8_t)value[1] <= 12 && (int8_t)value[2] >= -12 &&
-         (int8_t)value[2] <= 12 && (int8_t)value[3] >= -12 &&
-         (int8_t)value[3] <= 12) ||
-        (opcode == 0x13U && length == 2U && value[1] < AUDIO_SPEED_COUNT))) {
+  bool valid =
+      (opcode >= 1U && opcode <= 4U && length == 1U) ||
+      (opcode == 0x10U && length == 2U && value[1] <= AUDIO_MAX_VOLUME) ||
+      (opcode == 0x11U && length == 2U && value[1] < AUDIO_FILTER_COUNT) ||
+      (opcode == 0x12U && length == 4U && (int8_t)value[1] >= -12 &&
+       (int8_t)value[1] <= 12 && (int8_t)value[2] >= -12 &&
+       (int8_t)value[2] <= 12 && (int8_t)value[3] >= -12 &&
+       (int8_t)value[3] <= 12) ||
+      (opcode == 0x13U && length == 2U && value[1] < AUDIO_SPEED_COUNT);
+#ifdef AUDIO_BENCHMARK_INTEGRATION
+  valid = valid ||
+          (opcode == BLE_PLAYER_TEST_TAP && length == 4U &&
+           value[1] < ILI9341_WIDTH &&
+           ((unsigned)value[2] | ((unsigned)value[3] << 8U)) < ILI9341_HEIGHT);
+#endif
+  if (!valid) {
     return;
   }
   ble_player_command_t request = {opcode, {0, 0, 0}};
