@@ -118,7 +118,8 @@ void gpio_buttons_run(void *argument) {
       }
 
       if (pin == GPIO_BUTTON_SPEED && speed_pending) {
-        /* A debounced release uses the release edge time, excluding debounce. */
+        /* A debounced release uses the release edge time, excluding debounce.
+         */
         uint32_t held_until = down ? now : buttons[i].debounce_started_at;
         if (held_until - speed_pressed_at >= speed_hold_ticks) {
           press_flags |= GPIO_BUTTON_SPEED_LONG;

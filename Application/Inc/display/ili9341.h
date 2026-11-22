@@ -13,8 +13,8 @@
 /* Keep the most significant 5 red, 6 green, and 5 blue bits from
  * 8-bit channels. The resulting word is RRRRRGGGGGGBBBBB; converting
  * back cannot recover the discarded low bits (see the LCD lecture). */
-#define ILI9341_RGB565(r, g, b)                                               \
-  ((uint16_t)((((uint16_t)(r) & 0xf8U) << 8) |                                \
+#define ILI9341_RGB565(r, g, b)                                                \
+  ((uint16_t)((((uint16_t)(r) & 0xf8U) << 8) |                                 \
               (((uint16_t)(g) & 0xfcU) << 3) | ((uint16_t)(b) >> 3)))
 
 /* The UI task owns the LCD and SPI1. Initialize once from that task after

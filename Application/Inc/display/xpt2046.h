@@ -9,7 +9,8 @@
 /* UI thread flag set by either edge of the active-low touch IRQ. */
 #define TOUCH_IRQ_FLAG (1U << 8)
 
-/* x/y are calibrated display coordinates. pressed describes the current poll. */
+/* x/y are calibrated display coordinates. pressed describes the current poll.
+ */
 typedef struct {
   int16_t x;
   int16_t y;

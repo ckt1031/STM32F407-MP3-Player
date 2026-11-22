@@ -41,15 +41,14 @@ static void audio_filter_bank_low_pass(audio_filter_bank_biquad_t *stage,
       2.0f * AUDIO_FILTER_BANK_PI * AUDIO_FILTER_BANK_LOW_PASS_HZ / sample_rate;
   const float cosine = cosf(omega);
   const float alpha = sinf(omega) / (2.0f * AUDIO_FILTER_BANK_FILTER_Q);
-  audio_filter_bank_load(
-      stage, 1.0f + alpha,
-      (audio_biquad_coefficients_t){
-          .b0 = (1.0f - cosine) * 0.5f,
-          .b1 = 1.0f - cosine,
-          .b2 = (1.0f - cosine) * 0.5f,
-          .a1 = -2.0f * cosine,
-          .a2 = 1.0f - alpha,
-      });
+  audio_filter_bank_load(stage, 1.0f + alpha,
+                         (audio_biquad_coefficients_t){
+                             .b0 = (1.0f - cosine) * 0.5f,
+                             .b1 = 1.0f - cosine,
+                             .b2 = (1.0f - cosine) * 0.5f,
+                             .a1 = -2.0f * cosine,
+                             .a2 = 1.0f - alpha,
+                         });
 }
 
 static void audio_filter_bank_high_pass(audio_filter_bank_biquad_t *stage,
@@ -63,15 +62,14 @@ static void audio_filter_bank_high_pass(audio_filter_bank_biquad_t *stage,
                       AUDIO_FILTER_BANK_HIGH_PASS_HZ / sample_rate;
   const float cosine = cosf(omega);
   const float alpha = sinf(omega) / (2.0f * AUDIO_FILTER_BANK_FILTER_Q);
-  audio_filter_bank_load(
-      stage, 1.0f + alpha,
-      (audio_biquad_coefficients_t){
-          .b0 = (1.0f + cosine) * 0.5f,
-          .b1 = -(1.0f + cosine),
-          .b2 = (1.0f + cosine) * 0.5f,
-          .a1 = -2.0f * cosine,
-          .a2 = 1.0f - alpha,
-      });
+  audio_filter_bank_load(stage, 1.0f + alpha,
+                         (audio_biquad_coefficients_t){
+                             .b0 = (1.0f + cosine) * 0.5f,
+                             .b1 = -(1.0f + cosine),
+                             .b2 = (1.0f + cosine) * 0.5f,
+                             .a1 = -2.0f * cosine,
+                             .a2 = 1.0f - alpha,
+                         });
 }
 
 static void audio_filter_bank_low_shelf(audio_filter_bank_biquad_t *stage,
@@ -90,22 +88,19 @@ static void audio_filter_bank_low_shelf(audio_filter_bank_biquad_t *stage,
   const float omega =
       2.0f * AUDIO_FILTER_BANK_PI * AUDIO_FILTER_BANK_BASS_HZ / sample_rate;
   const float cosine = cosf(omega);
-  const float alpha =
-      sinf(omega) * 0.5f * sqrtf(2.0f * (gain + 1.0f / gain));
+  const float alpha = sinf(omega) * 0.5f * sqrtf(2.0f * (gain + 1.0f / gain));
   const float root_gain = sqrtf(gain);
   audio_filter_bank_load(
-      stage,
-      (gain + 1.0f) + (gain - 1.0f) * cosine + 2.0f * root_gain * alpha,
+      stage, (gain + 1.0f) + (gain - 1.0f) * cosine + 2.0f * root_gain * alpha,
       (audio_biquad_coefficients_t){
           .b0 = gain * ((gain + 1.0f) - (gain - 1.0f) * cosine +
                         2.0f * root_gain * alpha),
-          .b1 =
-              2.0f * gain * ((gain - 1.0f) - (gain + 1.0f) * cosine),
+          .b1 = 2.0f * gain * ((gain - 1.0f) - (gain + 1.0f) * cosine),
           .b2 = gain * ((gain + 1.0f) - (gain - 1.0f) * cosine -
                         2.0f * root_gain * alpha),
           .a1 = -2.0f * ((gain - 1.0f) + (gain + 1.0f) * cosine),
-          .a2 = (gain + 1.0f) + (gain - 1.0f) * cosine -
-                2.0f * root_gain * alpha,
+          .a2 =
+              (gain + 1.0f) + (gain - 1.0f) * cosine - 2.0f * root_gain * alpha,
       });
 }
 
@@ -121,15 +116,14 @@ static void audio_filter_bank_peak(audio_filter_bank_biquad_t *stage,
   const float omega = 2.0f * AUDIO_FILTER_BANK_PI * frequency / sample_rate;
   const float cosine = cosf(omega);
   const float alpha = sinf(omega) / (2.0f * quality);
-  audio_filter_bank_load(
-      stage, 1.0f + alpha / gain,
-      (audio_biquad_coefficients_t){
-          .b0 = 1.0f + alpha * gain,
-          .b1 = -2.0f * cosine,
-          .b2 = 1.0f - alpha * gain,
-          .a1 = -2.0f * cosine,
-          .a2 = 1.0f - alpha / gain,
-      });
+  audio_filter_bank_load(stage, 1.0f + alpha / gain,
+                         (audio_biquad_coefficients_t){
+                             .b0 = 1.0f + alpha * gain,
+                             .b1 = -2.0f * cosine,
+                             .b2 = 1.0f - alpha * gain,
+                             .a1 = -2.0f * cosine,
+                             .a2 = 1.0f - alpha / gain,
+                         });
 }
 
 static void audio_filter_bank_high_shelf(audio_filter_bank_biquad_t *stage,
@@ -148,22 +142,19 @@ static void audio_filter_bank_high_shelf(audio_filter_bank_biquad_t *stage,
   const float omega =
       2.0f * AUDIO_FILTER_BANK_PI * AUDIO_FILTER_BANK_TREBLE_HZ / sample_rate;
   const float cosine = cosf(omega);
-  const float alpha =
-      sinf(omega) * 0.5f * sqrtf(2.0f * (gain + 1.0f / gain));
+  const float alpha = sinf(omega) * 0.5f * sqrtf(2.0f * (gain + 1.0f / gain));
   const float root_gain = sqrtf(gain);
   audio_filter_bank_load(
-      stage,
-      (gain + 1.0f) - (gain - 1.0f) * cosine + 2.0f * root_gain * alpha,
+      stage, (gain + 1.0f) - (gain - 1.0f) * cosine + 2.0f * root_gain * alpha,
       (audio_biquad_coefficients_t){
           .b0 = gain * ((gain + 1.0f) + (gain - 1.0f) * cosine +
                         2.0f * root_gain * alpha),
-          .b1 =
-              -2.0f * gain * ((gain - 1.0f) + (gain + 1.0f) * cosine),
+          .b1 = -2.0f * gain * ((gain - 1.0f) + (gain + 1.0f) * cosine),
           .b2 = gain * ((gain + 1.0f) + (gain - 1.0f) * cosine -
                         2.0f * root_gain * alpha),
           .a1 = 2.0f * ((gain - 1.0f) - (gain + 1.0f) * cosine),
-          .a2 = (gain + 1.0f) - (gain - 1.0f) * cosine -
-                2.0f * root_gain * alpha,
+          .a2 =
+              (gain + 1.0f) - (gain - 1.0f) * cosine - 2.0f * root_gain * alpha,
       });
 }
 
@@ -203,9 +194,9 @@ void audio_filter_bank_configure(audio_filter_bank_t *bank,
   if (equalizer.mid == 0) {
     audio_filter_bank_bypass(&bank->stages[AUDIO_FILTER_STAGE_MID]);
   } else {
-    audio_filter_bank_peak(
-        &bank->stages[AUDIO_FILTER_STAGE_MID], (float)sample_rate,
-        AUDIO_FILTER_BANK_MID_HZ, AUDIO_FILTER_BANK_MID_Q, equalizer.mid);
+    audio_filter_bank_peak(&bank->stages[AUDIO_FILTER_STAGE_MID],
+                           (float)sample_rate, AUDIO_FILTER_BANK_MID_HZ,
+                           AUDIO_FILTER_BANK_MID_Q, equalizer.mid);
   }
   if (equalizer.treble == 0) {
     audio_filter_bank_bypass(&bank->stages[AUDIO_FILTER_STAGE_TREBLE]);
@@ -231,8 +222,8 @@ void audio_filter_bank_process(audio_filter_bank_t *bank, float samples[2]) {
       const float output = stage->coefficients.b0 * input + history->z1;
       history->z1 = stage->coefficients.b1 * input -
                     stage->coefficients.a1 * output + history->z2;
-      history->z2 = stage->coefficients.b2 * input -
-                    stage->coefficients.a2 * output;
+      history->z2 =
+          stage->coefficients.b2 * input - stage->coefficients.a2 * output;
       samples[channel] = output;
     }
   }

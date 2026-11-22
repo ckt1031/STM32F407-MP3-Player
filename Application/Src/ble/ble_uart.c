@@ -29,7 +29,8 @@ void HAL_UART_TxCpltCallback(UART_HandleTypeDef *uart) {
     if (callback != NULL) {
       callback();
     } else {
-      /* Keep the completion for the unlikely case BTstack has not registered yet. */
+      /* Keep the completion for the unlikely case BTstack has not registered
+       * yet. */
       atomic_store(&tx_callback_pending, true);
     }
   }
@@ -41,7 +42,8 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *uart) {
     if (callback != NULL) {
       callback();
     } else {
-      /* Keep the completion for the unlikely case BTstack has not registered yet. */
+      /* Keep the completion for the unlikely case BTstack has not registered
+       * yet. */
       atomic_store(&rx_callback_pending, true);
     }
   }

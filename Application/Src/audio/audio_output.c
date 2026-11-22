@@ -53,8 +53,7 @@ bool audio_output_start(int16_t samples[2][AUDIO_OUTPUT_HALF_SAMPLES],
   }
   const bool failed = atomic_load(&dma_error);
   HAL_GPIO_WritePin(AMP_SD_MODE_GPIO_Port, AMP_SD_MODE_Pin,
-                    speaker_enabled && !failed ? GPIO_PIN_SET
-                                               : GPIO_PIN_RESET);
+                    speaker_enabled && !failed ? GPIO_PIN_SET : GPIO_PIN_RESET);
   return !failed;
 }
 
@@ -108,8 +107,7 @@ bool audio_output_refill(uint8_t half, const int16_t *samples) {
   const uint32_t until_boundary =
       remaining - (active_half == 0U ? AUDIO_OUTPUT_HALF_SAMPLES : 0U);
   const bool safe =
-      half != active_half &&
-      osMessageQueueGetCount(completed_halves) == 0U &&
+      half != active_half && osMessageQueueGetCount(completed_halves) == 0U &&
       !atomic_load(&dma_error) &&
       (output_paused || until_boundary > AUDIO_COPY_MARGIN_SAMPLES);
   if (safe) {

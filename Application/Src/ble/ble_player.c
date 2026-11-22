@@ -77,14 +77,15 @@ uint8_t ble_player_process(void) {
   uint8_t changes = 0U;
   audio_state_t state = audio_get_state();
   audio_eq_t eq = audio_get_eq();
-  uint8_t status[BLE_PLAYER_STATUS_LENGTH] = {
-      state == AUDIO_PLAYING  ? 1U : state == AUDIO_PAUSED ? 2U : 0U,
-      audio_get_volume(),
-      (uint8_t)audio_get_filter(),
-      (uint8_t)eq.bass,
-      (uint8_t)eq.mid,
-      (uint8_t)eq.treble,
-      (uint8_t)audio_get_speed()};
+  uint8_t status[BLE_PLAYER_STATUS_LENGTH] = {state == AUDIO_PLAYING  ? 1U
+                                              : state == AUDIO_PAUSED ? 2U
+                                                                      : 0U,
+                                              audio_get_volume(),
+                                              (uint8_t)audio_get_filter(),
+                                              (uint8_t)eq.bass,
+                                              (uint8_t)eq.mid,
+                                              (uint8_t)eq.treble,
+                                              (uint8_t)audio_get_speed()};
   if (!status_valid || memcmp(status, last_status, sizeof(status)) != 0) {
     memcpy(last_status, status, sizeof(status));
     status_valid = true;

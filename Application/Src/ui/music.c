@@ -305,8 +305,8 @@ static void music_volume_draw(void) {
   int32_t value = audio_get_volume();
   char text[8];
   snprintf(text, sizeof(text), "%u%%", (unsigned)value);
-  ui_draw_text(172U, 16U, 56U, text,
-               UI_THEME_TEXT, UI_THEME_BACKGROUND, UI_ALIGN_RIGHT);
+  ui_draw_text(172U, 16U, 56U, text, UI_THEME_TEXT, UI_THEME_BACKGROUND,
+               UI_ALIGN_RIGHT);
   displayed_volume = value;
 }
 
@@ -345,7 +345,8 @@ static void music_player_progress_draw(void) {
   char time[16];
   snprintf(time, sizeof(time), "%u:%02u", position / 60U, position % 60U);
 
-  ui_draw_text(16U, 236U, 100U, time, UI_THEME_TEXT, UI_THEME_BACKGROUND, UI_ALIGN_LEFT);
+  ui_draw_text(16U, 236U, 100U, time, UI_THEME_TEXT, UI_THEME_BACKGROUND,
+               UI_ALIGN_LEFT);
   if (duration > 0U || finished) {
     snprintf(time, sizeof(time), "%u:%02u", duration / 60U, duration % 60U);
   } else {
@@ -379,7 +380,8 @@ static void music_eq_draw(void) {
 
 static bool music_library_result_valid(void) {
   const storage_result_t *result = storage_result();
-  return !scan_pending && !scan_start_failed && result->page == page && !result->error && result->count > 0U;
+  return !scan_pending && !scan_start_failed && result->page == page &&
+         !result->error && result->count > 0U;
 }
 
 static void music_library_draw(void) {
@@ -406,9 +408,8 @@ static void music_library_draw(void) {
     }
     ui_draw_fill(MUSIC_ROW_X, MUSIC_ROW_TOP, MUSIC_ROW_WIDTH, MUSIC_ROW_HEIGHT,
                  UI_THEME_PANEL);
-    ui_draw_text(MUSIC_ROW_X, MUSIC_ROW_TOP + 14U, MUSIC_ROW_WIDTH,
-                 message, UI_THEME_TEXT, UI_THEME_PANEL,
-                 UI_ALIGN_CENTER);
+    ui_draw_text(MUSIC_ROW_X, MUSIC_ROW_TOP + 14U, MUSIC_ROW_WIDTH, message,
+                 UI_THEME_TEXT, UI_THEME_PANEL, UI_ALIGN_CENTER);
   } else {
     for (size_t i = 0U; i < result->count; ++i) {
       uint16_t y = (uint16_t)(MUSIC_ROW_TOP + i * MUSIC_ROW_STEP);
@@ -421,9 +422,9 @@ static void music_library_draw(void) {
       };
       row->face = UI_THEME_PANEL;
       ui_button_draw_frame(row);
-      ui_draw_text(MUSIC_ROW_X + 6U, (uint16_t)(y + 14U),
-                   MUSIC_ROW_WIDTH - 12U, result->names[i], UI_THEME_TEXT,
-                   UI_THEME_PANEL, UI_ALIGN_LEFT);
+      ui_draw_text(MUSIC_ROW_X + 6U, (uint16_t)(y + 14U), MUSIC_ROW_WIDTH - 12U,
+                   result->names[i], UI_THEME_TEXT, UI_THEME_PANEL,
+                   UI_ALIGN_LEFT);
     }
     for (size_t i = result->count; i < STORAGE_PAGE_SIZE; ++i) {
       library_row_buttons[i].pressed = false;
@@ -434,10 +435,9 @@ static void music_library_draw(void) {
   ui_button_draw(&library_previous_button, "PREV", UI_THEME_TEXT);
   ui_button_draw(&library_next_button, "NEXT", UI_THEME_TEXT);
   char page_text[16];
-  snprintf(page_text, sizeof(page_text), "PAGE %u",
-           (unsigned)(page + 1U));
-  ui_draw_text(72U, 280U, 96U, page_text, UI_THEME_MUTED,
-               UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
+  snprintf(page_text, sizeof(page_text), "PAGE %u", (unsigned)(page + 1U));
+  ui_draw_text(72U, 280U, 96U, page_text, UI_THEME_MUTED, UI_THEME_BACKGROUND,
+               UI_ALIGN_CENTER);
 }
 
 static void music_player_draw(void) {
@@ -477,10 +477,9 @@ static void music_player_open(size_t index) {
   audio_state_t state = audio_get_state();
   const storage_result_t *result = storage_result();
   const char *filename = result->names[index];
-  bool current_track =
-      strcmp(selected_filename, filename) == 0 &&
-      (state == AUDIO_LOADING || state == AUDIO_PLAYING ||
-       state == AUDIO_PAUSED);
+  bool current_track = strcmp(selected_filename, filename) == 0 &&
+                       (state == AUDIO_LOADING || state == AUDIO_PLAYING ||
+                        state == AUDIO_PAUSED);
   navigation_error = false;
   selected_index = index;
   selected_page = page;
@@ -603,9 +602,8 @@ static void music_navigate(bool previous) {
     music_player_name_draw();
   } else {
     if (previous) {
-      scan_pending = selected_page == 0U
-                         ? storage_request_last()
-                         : storage_request(selected_page - 1U);
+      scan_pending = selected_page == 0U ? storage_request_last()
+                                         : storage_request(selected_page - 1U);
     } else if (!selected_has_next) {
       scan_pending = storage_request(0U);
     } else if (selected_page < UINT32_MAX - 1U) {
@@ -656,9 +654,9 @@ void music_handle_controls(const ui_input_t *input) {
     music_navigate(false);
   }
   if (input->encoder_delta != 0) {
-    int32_t value = gpio_rotatary_enc_adjust(
-        audio_get_volume(), input->encoder_delta, &encoder_partial_counts,
-        0, AUDIO_MAX_VOLUME);
+    int32_t value =
+        gpio_rotatary_enc_adjust(audio_get_volume(), input->encoder_delta,
+                                 &encoder_partial_counts, 0, AUDIO_MAX_VOLUME);
     music_set_volume(value);
   }
 }
@@ -696,8 +694,7 @@ static void music_player_handle_input(const ui_input_t *input) {
 static void music_eq_adjust(size_t band, int32_t delta) {
   audio_eq_t equalizer = audio_get_eq();
   int8_t *gain = band == 0U ? &equalizer.bass
-                            : (band == 1U ? &equalizer.mid
-                                          : &equalizer.treble);
+                            : (band == 1U ? &equalizer.mid : &equalizer.treble);
   int32_t value = (int32_t)*gain + delta;
   if (value < AUDIO_EQ_GAIN_MIN_DB) {
     value = AUDIO_EQ_GAIN_MIN_DB;

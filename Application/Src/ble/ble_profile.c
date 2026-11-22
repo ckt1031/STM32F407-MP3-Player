@@ -5,8 +5,8 @@
 #include "btstack.h"
 
 #include <stdbool.h>
-#include <string.h>
 #include <stdio.h>
+#include <string.h>
 
 #define BLE_TRACK_CHANGED_VALUE 1U
 
@@ -17,21 +17,21 @@ static const uint8_t player_service_uuid[] = {
     0x4b, 0xba, 0xba, 0x4d, 0x45, 0xcf, 0x4c, 0xfc,
     0xbb, 0xd0, 0xc4, 0x1d, 0x84, 0xb0, 0x21, 0x6f};
 // c6ce06bb-6d21-4e13-9e1e-d91e1572b8a7
-static const uint8_t command_uuid[] = {
-    0xc6, 0xce, 0x06, 0xbb, 0x6d, 0x21, 0x4e, 0x13,
-    0x9e, 0x1e, 0xd9, 0x1e, 0x15, 0x72, 0xb8, 0xa7};
+static const uint8_t command_uuid[] = {0xc6, 0xce, 0x06, 0xbb, 0x6d, 0x21,
+                                       0x4e, 0x13, 0x9e, 0x1e, 0xd9, 0x1e,
+                                       0x15, 0x72, 0xb8, 0xa7};
 // 2475b3ef-ed40-40eb-8bb5-74779352d3ea
-static const uint8_t status_uuid[] = {
-    0x24, 0x75, 0xb3, 0xef, 0xed, 0x40, 0x40, 0xeb,
-    0x8b, 0xb5, 0x74, 0x77, 0x93, 0x52, 0xd3, 0xea};
+static const uint8_t status_uuid[] = {0x24, 0x75, 0xb3, 0xef, 0xed, 0x40,
+                                      0x40, 0xeb, 0x8b, 0xb5, 0x74, 0x77,
+                                      0x93, 0x52, 0xd3, 0xea};
 // aa25c6b1-07d8-4158-872e-7c27a0f29cea
-static const uint8_t track_uuid[] = {
-    0xaa, 0x25, 0xc6, 0xb1, 0x07, 0xd8, 0x41, 0x58,
-    0x87, 0x2e, 0x7c, 0x27, 0xa0, 0xf2, 0x9c, 0xea};
+static const uint8_t track_uuid[] = {0xaa, 0x25, 0xc6, 0xb1, 0x07, 0xd8,
+                                     0x41, 0x58, 0x87, 0x2e, 0x7c, 0x27,
+                                     0xa0, 0xf2, 0x9c, 0xea};
 // 969a195c-e8a0-4f29-9c39-217f466b8d08
-static const uint8_t track_changed_uuid[] = {
-    0x96, 0x9a, 0x19, 0x5c, 0xe8, 0xa0, 0x4f, 0x29,
-    0x9c, 0x39, 0x21, 0x7f, 0x46, 0x6b, 0x8d, 0x08};
+static const uint8_t track_changed_uuid[] = {0x96, 0x9a, 0x19, 0x5c, 0xe8, 0xa0,
+                                             0x4f, 0x29, 0x9c, 0x39, 0x21, 0x7f,
+                                             0x46, 0x6b, 0x8d, 0x08};
 
 typedef struct {
   hci_con_handle_t connection;
@@ -56,13 +56,12 @@ static uint8_t status_value[BLE_PLAYER_STATUS_LENGTH];
 static uint8_t track_value[BLE_PLAYER_TITLE_SIZE + 1U];
 static const uint8_t track_changed_value = BLE_TRACK_CHANGED_VALUE;
 
-static ble_profile_connection_t *ble_profile_connection_for_handle(
-    hci_con_handle_t handle) {
+static ble_profile_connection_t *
+ble_profile_connection_for_handle(hci_con_handle_t handle) {
   return active_connection.connection == handle ? &active_connection : NULL;
 }
 
-static void ble_profile_connection_clear(
-    ble_profile_connection_t *connection) {
+static void ble_profile_connection_clear(ble_profile_connection_t *connection) {
   connection->connection = HCI_CON_HANDLE_INVALID;
   connection->status_subscribed = false;
   connection->track_subscribed = false;
@@ -137,8 +136,7 @@ static int ble_profile_write(hci_con_handle_t con_handle, uint16_t att_handle,
     if (!connection->status_subscribed) {
       connection->status_pending = false;
     }
-  } else if (att_handle == track_changed_cccd_handle &&
-             buffer_size >= 2U) {
+  } else if (att_handle == track_changed_cccd_handle && buffer_size >= 2U) {
     connection->track_subscribed =
         (little_endian_read_16(buffer, 0) & 1U) != 0U;
     if (!connection->track_subscribed) {
@@ -163,8 +161,8 @@ void ble_profile_init(void) {
       ATT_SECURITY_NONE, ATT_SECURITY_NONE, NULL, 0U);
   status_cccd_handle = (uint16_t)(status_handle + 1U);
   track_handle = att_db_util_add_characteristic_uuid128(
-      track_uuid, ATT_PROPERTY_READ | ATT_PROPERTY_DYNAMIC,
-      ATT_SECURITY_NONE, ATT_SECURITY_NONE, NULL, 0U);
+      track_uuid, ATT_PROPERTY_READ | ATT_PROPERTY_DYNAMIC, ATT_SECURITY_NONE,
+      ATT_SECURITY_NONE, NULL, 0U);
   track_changed_handle = att_db_util_add_characteristic_uuid128(
       track_changed_uuid,
       ATT_PROPERTY_READ | ATT_PROPERTY_NOTIFY | ATT_PROPERTY_DYNAMIC,
@@ -200,8 +198,7 @@ static void ble_profile_request_notify(ble_profile_connection_t *connection) {
   }
   bool status_ready =
       connection->status_pending && connection->status_subscribed;
-  bool track_ready =
-      connection->track_pending && connection->track_subscribed;
+  bool track_ready = connection->track_pending && connection->track_subscribed;
   if (!status_ready && !track_ready) {
     return;
   }
@@ -246,8 +243,8 @@ static void ble_profile_notify_ready(void *context) {
     result = att_server_notify(connection->connection, track_changed_handle,
                                &track_changed_value, 1U);
     if (result == ERROR_CODE_SUCCESS) {
-      ble_profile_log_raw("TX", track_changed_handle, &track_changed_value,
-                          1U, false);
+      ble_profile_log_raw("TX", track_changed_handle, &track_changed_value, 1U,
+                          false);
     }
     connection->track_pending = false;
   }

@@ -12,7 +12,7 @@
 #include "ui/screen.h"
 
 #define UI_TOUCH_PERIOD_MS 20U
-#define UI_INPUT_FLAGS                                                        \
+#define UI_INPUT_FLAGS                                                         \
   (GPIO_BUTTONS_FLAGS | GPIO_BUTTON_SPEED_LONG | GPIO_ROTATARY_ENC_FLAG |      \
    STORAGE_READY_FLAG | TOUCH_IRQ_FLAG)
 
@@ -34,9 +34,8 @@ _Noreturn void native_ui_run(void) {
   /* Flags wake the UI for other inputs; the timeout also gives touch a
    * regular poll. All screen drawing and touch SPI activity stay here. */
   for (;;) {
-    uint32_t flags =
-        osThreadFlagsWait(UI_INPUT_FLAGS, osFlagsWaitAny,
-                          APP_MS_TO_TICKS(UI_TOUCH_PERIOD_MS));
+    uint32_t flags = osThreadFlagsWait(UI_INPUT_FLAGS, osFlagsWaitAny,
+                                       APP_MS_TO_TICKS(UI_TOUCH_PERIOD_MS));
     if ((flags & osFlagsError) != 0U) {
       flags = 0U;
     }

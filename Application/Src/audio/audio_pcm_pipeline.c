@@ -22,7 +22,7 @@ static int32_t audio_pcm_pipeline_step_quarters(audio_speed_t speed) {
 }
 
 static audio_pcm_stereo_frame_t audio_pcm_read_stereo(const float *samples,
-                                                     uint8_t channels) {
+                                                      uint8_t channels) {
   return (audio_pcm_stereo_frame_t){
       .left = samples[0],
       .right = samples[channels == 2U ? 1U : 0U],
