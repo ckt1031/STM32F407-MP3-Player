@@ -56,22 +56,22 @@ void audio_benchmark_fault(audio_benchmark_fault_t fault);
 
 #ifdef AUDIO_BENCHMARK_AUTORUN
 typedef struct {
-  audio_speed_t speed;
+  uint8_t volume;
   audio_filter_t filter;
   audio_eq_t eq;
-  uint32_t duration_ms;
 } audio_benchmark_case_t;
 
 typedef struct {
   uint32_t elapsed_ms;
   uint32_t rewinds;
-  bool completed;
+  bool passed;
 } audio_benchmark_result_t;
 
 /* Both run in the Audio task. A case borrows its settings until it returns. */
 void audio_benchmark_run_suite(void);
+bool audio_benchmark_case_passed(const audio_benchmark_case_t *test);
 audio_benchmark_result_t audio_run_benchmark_case(
-    const char *filename, uint32_t expected_rate,
+    const char *filename, uint32_t expected_rate, uint32_t duration_ms,
     const audio_benchmark_case_t *test);
 #endif
 

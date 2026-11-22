@@ -278,6 +278,13 @@ static audio_decode_result_t audio_decode_frame(void) {
     }
 
     /* minimp3 only produces Layer III PCM with one or two channels. */
+#ifdef AUDIO_BENCHMARK_AUTORUN
+    if (benchmark.test != NULL && info.channels != 2) {
+      printf("Audio: expected stereo MP3 for benchmark; got %d channels\r\n",
+             info.channels);
+      return AUDIO_DECODE_ERROR;
+    }
+#endif
     if (sample_rate == 0U) {
       if (info.hz != 44100 && info.hz != 48000) {
         printf("Audio: expected 44.1/48 kHz MP3; got %d Hz\r\n", info.hz);
@@ -315,8 +322,8 @@ static bool audio_fill_half(int16_t *samples, bool *last) {
   audio_eq_t playback_equalizer = audio_get_eq();
 #ifdef AUDIO_BENCHMARK_AUTORUN
   if (benchmark.test != NULL) {
-    playback_volume = AUDIO_DEFAULT_VOLUME;
-    playback_speed = benchmark.test->speed;
+    playback_volume = benchmark.test->volume;
+    playback_speed = AUDIO_SPEED_2_0X;
     playback_filter = benchmark.test->filter;
     playback_equalizer = benchmark.test->eq;
   }
@@ -546,7 +553,7 @@ static audio_state_t audio_process_output(audio_state_t current) {
 
 #ifdef AUDIO_BENCHMARK_AUTORUN
 audio_benchmark_result_t audio_run_benchmark_case(
-    const char *filename, uint32_t expected_rate,
+    const char *filename, uint32_t expected_rate, uint32_t duration_ms,
     const audio_benchmark_case_t *test) {
   benchmark.test = test;
   benchmark.expected_rate = expected_rate;
@@ -559,7 +566,7 @@ audio_benchmark_result_t audio_run_benchmark_case(
     do {
       next = audio_process_output(AUDIO_PLAYING);
       elapsed_ms = HAL_GetTick() - start_ms;
-    } while (next == AUDIO_PLAYING && elapsed_ms < test->duration_ms);
+    } while (next == AUDIO_PLAYING && elapsed_ms < duration_ms);
     final_state = next == AUDIO_PLAYING ? AUDIO_STOPPED : next;
   }
   audio_finish(final_state);
@@ -567,7 +574,8 @@ audio_benchmark_result_t audio_run_benchmark_case(
   return (audio_benchmark_result_t){
       .elapsed_ms = elapsed_ms,
       .rewinds = benchmark.rewinds,
-      .completed = audio_get_state() == AUDIO_STOPPED,
+      .passed = audio_get_state() == AUDIO_STOPPED &&
+                elapsed_ms >= duration_ms && audio_benchmark_case_passed(test),
   };
 }
 #endif

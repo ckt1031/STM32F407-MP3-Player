@@ -352,52 +352,98 @@ void audio_benchmark_finish(audio_state_t state) {
 }
 
 #ifdef AUDIO_BENCHMARK_AUTORUN
+bool audio_benchmark_case_passed(const audio_benchmark_case_t *test) {
+  const uint32_t refills = run.metrics[AUDIO_BENCH_REFILL].count;
+  const controls_t applied = run.first_controls;
+  if (refills == 0U || refills != run.metrics[AUDIO_BENCH_WAKE].count ||
+      refills != run.control_samples || run.copy_crossed_boundary != 0U ||
+      run.control_changes != 0U || applied.speed != AUDIO_SPEED_2_0X ||
+      applied.volume != test->volume || applied.filter != test->filter ||
+      applied.eq.bass != test->eq.bass || applied.eq.mid != test->eq.mid ||
+      applied.eq.treble != test->eq.treble) {
+    return false;
+  }
+  for (size_t i = 0U; i < AUDIO_BENCH_FAULT_COUNT; ++i) {
+    if (atomic_load(&faults[i]) != 0U) {
+      return false;
+    }
+  }
+  return true;
+}
+
 void audio_benchmark_run_suite(void) {
   static const struct {
     const char *filename;
     uint32_t rate;
   } tracks[] = {
-      {"Wiz Khalifa - See You Again.mp3", 44100U},
       {"Stardew Valley OST - Stardew Valley Overture.mp3", 48000U},
+      {"Wiz Khalifa - See You Again.mp3", 44100U},
+      {"Avicii - Waiting For Love.mp3", 48000U},
+      {"Crab Rave - Noisestorm.mp3", 48000U},
+      {"Eine Kleine Nachtmusik - Mozart.mp3", 48000U},
+      {"Fantasia on Greensleeves.mp3", 48000U},
+      {"Hatsune Miku - Hazy Moon.mp3", 48000U},
+      {"MIMI - Until you hug yourself.mp3", 44100U},
+      {"Rick Astley - Never Gonna Give You Up.mp3", 48000U},
+      {"The Weeknd - Blinding Lights.mp3", 48000U},
   };
-  static const audio_speed_t speeds[] = {
-      AUDIO_SPEED_2_0X, AUDIO_BENCH_SPEED_2_5X, AUDIO_BENCH_SPEED_3_0X,
-      AUDIO_BENCH_SPEED_4_0X, AUDIO_BENCH_SPEED_5_0X,
+  static const audio_benchmark_case_t settings[] = {
+      {AUDIO_DEFAULT_VOLUME, AUDIO_FILTER_HIGH_PASS, {6, -6, 12}},
+      {AUDIO_DEFAULT_VOLUME, AUDIO_FILTER_BYPASS, {6, -6, 12}},
+      {AUDIO_DEFAULT_VOLUME, AUDIO_FILTER_LOW_PASS, {6, -6, 12}},
+      {0U, AUDIO_FILTER_HIGH_PASS, {6, -6, 12}},
+      {100U, AUDIO_FILTER_HIGH_PASS, {6, -6, 12}},
+      {AUDIO_MAX_VOLUME, AUDIO_FILTER_HIGH_PASS, {6, -6, 12}},
+      {AUDIO_DEFAULT_VOLUME, AUDIO_FILTER_HIGH_PASS, {0, 0, 0}},
+      {AUDIO_DEFAULT_VOLUME, AUDIO_FILTER_HIGH_PASS, {AUDIO_EQ_GAIN_MIN_DB, 0, 0}},
+      {AUDIO_DEFAULT_VOLUME, AUDIO_FILTER_HIGH_PASS, {AUDIO_EQ_GAIN_MAX_DB, 0, 0}},
+      {AUDIO_DEFAULT_VOLUME, AUDIO_FILTER_HIGH_PASS, {0, AUDIO_EQ_GAIN_MIN_DB, 0}},
+      {AUDIO_DEFAULT_VOLUME, AUDIO_FILTER_HIGH_PASS, {0, AUDIO_EQ_GAIN_MAX_DB, 0}},
+      {AUDIO_DEFAULT_VOLUME, AUDIO_FILTER_HIGH_PASS, {0, 0, AUDIO_EQ_GAIN_MIN_DB}},
+      {AUDIO_DEFAULT_VOLUME, AUDIO_FILTER_HIGH_PASS, {0, 0, AUDIO_EQ_GAIN_MAX_DB}},
   };
-  unsigned completed = 0U;
+  const uint32_t baseline_ms = 180000U;
+  const uint32_t sweep_ms = 60000U;
+  const size_t sweep_tracks = 2U;
+  const unsigned cases = (unsigned)(APP_ARRAY_COUNT(tracks) +
+                                    (APP_ARRAY_COUNT(settings) - 1U) *
+                                        sweep_tracks);
+  unsigned number = 0U;
   unsigned failed = 0U;
   /* Give the UI time to initialize before the first measured playback. */
   (void)osDelay(APP_MS_TO_TICKS(1000U));
-  report("AB SUITE BEGIN cases=%u speaker=off\r\n",
-         (unsigned)(APP_ARRAY_COUNT(tracks) * APP_ARRAY_COUNT(speeds)));
-  for (size_t track = 0U; track < APP_ARRAY_COUNT(tracks); ++track) {
-    for (size_t i = 0U; i < APP_ARRAY_COUNT(speeds); ++i) {
-      const audio_benchmark_case_t test = {
-          .speed = speeds[i],
-          .filter = AUDIO_FILTER_HIGH_PASS,
-          .eq = {6, -6, 12},
-          .duration_ms = 180000U,
-      };
-      const unsigned number = (unsigned)(i + 1U);
-      report("AB CASE BEGIN case=%u expected_hz=%" PRIu32
+  report("AB SUITE BEGIN cases=%u speed_pct=200 speaker=off\r\n", cases);
+  for (size_t i = 0U; i < APP_ARRAY_COUNT(settings); ++i) {
+    const bool baseline = i == 0U;
+    const char *phase = baseline ? "baseline" : "sweep";
+    const size_t track_count = baseline ? APP_ARRAY_COUNT(tracks) : sweep_tracks;
+    const uint32_t duration_ms = baseline ? baseline_ms : sweep_ms;
+    const audio_benchmark_case_t *test = &settings[i];
+    for (size_t track = 0U; track < track_count; ++track) {
+      ++number;
+      report("AB CASE BEGIN case=%u phase=%s expected_hz=%" PRIu32
              " target_ms=%" PRIu32 " track=%s\r\n",
-             number, tracks[track].rate, test.duration_ms,
-             tracks[track].filename);
+             number, phase, tracks[track].rate, duration_ms, tracks[track].filename);
+      report_controls("expected",
+                      (controls_t){test->volume, AUDIO_SPEED_2_0X, test->filter,
+                                   test->eq});
       const audio_benchmark_result_t result = audio_run_benchmark_case(
-          tracks[track].filename, tracks[track].rate, &test);
-      if (result.completed) {
-        ++completed;
-      } else {
+          tracks[track].filename, tracks[track].rate, duration_ms, test);
+      if (!result.passed) {
         ++failed;
       }
-      report("AB CASE END case=%u expected_hz=%" PRIu32
+      report("AB CASE END case=%u phase=%s expected_hz=%" PRIu32
              " result=%s elapsed_ms=%" PRIu32 " rewinds=%" PRIu32 "\r\n",
-             number, tracks[track].rate,
-             result.completed ? "completed" : "error", result.elapsed_ms,
+             number, phase, tracks[track].rate,
+             result.passed ? "pass" : "fail", result.elapsed_ms,
              result.rewinds);
     }
+    if (baseline) {
+      report("AB BASELINE END passed=%u failed=%u\r\n", number - failed,
+             failed);
+    }
   }
-  report("AB SUITE END completed=%u failed=%u\r\n", completed, failed);
+  report("AB SUITE END passed=%u failed=%u\r\n", cases - failed, failed);
 }
 #endif
 

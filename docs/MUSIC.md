@@ -24,14 +24,11 @@ Peripheral configuration is documented in [CONFIG.md](CONFIG.md).
 
 ### Automatic suite
 
-Copy these files into the SD card's `music/` directory.
+Copy the ten stereo MP3s listed in [the benchmark track table](../Application/Src/audio/audio_benchmark.c) to the SD card's `music/` directory. Keep the filenames and sample rates from the table.
 
-| Sample rate | Filename |
-| --- | --- |
-| 44.1 kHz | `Wiz Khalifa - See You Again.mp3` |
-| 48 kHz | `Stardew Valley OST - Stardew Valley Overture.mp3` |
+The suite starts at boot and keeps playback at 2× for all 34 cases. The ten baseline cases each run for three minutes at 50% PCM volume with the high-pass filter and bass, mid, and treble gains of +6, −6, and +12 dB. The sweep runs one-minute cases on Stardew Valley Overture (48 kHz) and See You Again (44.1 kHz). It checks bypass and low-pass, volume at 0%, 100%, and 200%, flat EQ, and each EQ band at −12 and +12 dB with the other bands flat.
 
-The suite starts at boot and tests each track at 2×, 2.5×, 3×, 4×, and 5×, in that order. Each case runs for up to three minutes at 50% PCM volume with the high-pass filter and EQ set to +6, −6, and +12 dB (bass, mid, and treble). Playback starts at the beginning of the track and rewinds as needed with DMA running. PD12 holds the MAX98357A speaker amp in shutdown while I2S2 DMA streams to the PCM5102A headphone output.
+Each case starts at the beginning of the track and rewinds as needed with DMA running. PD12 holds the MAX98357A speaker amp in shutdown while I2S2 DMA streams to the PCM5102A headphone output.
 
 Start capture before flashing or resetting the board. On macOS, set `port` to the 3.3 V USB-to-UART adapter connected to PA9 (TX) and ground.
 
@@ -43,7 +40,7 @@ port=/dev/cu.usbserial-130
 } < "$port" | tee benchmark/benchmark_result.log
 ```
 
-Flash from another terminal with `mise run flash-benchmark`. The suite takes up to 30 minutes of playback plus startup and reporting. Each `AB CASE BEGIN` identifies the case and expected sample rate. The `AB BEGIN` through `AB END` block contains its metrics. `AB CASE END` records elapsed playback, rewind count, and whether the case completed. The sweep continues to the next speed after a case failure. Capture exits at `AB SUITE END`.
+Flash from another terminal with `mise run flash-benchmark`. The suite takes up to 54 minutes of playback plus startup and reporting. Each `AB CASE BEGIN` identifies the track, test phase, expected sample rate, and target time. The `AB BEGIN` through `AB END` block contains the observed settings and timing metrics. A case passes when it reaches the target time, applies the requested settings throughout, records a refill for every serviced DMA completion, has no recorded DMA or refill faults or copy boundary crossings, and stops cleanly. The suite continues after a case fails. `AB BASELINE END` reports the ten baseline verdicts, and capture exits at `AB SUITE END`.
 
 ### Full-system integration
 
