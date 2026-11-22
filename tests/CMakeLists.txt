@@ -43,6 +43,7 @@ endfunction()
 add_host_test(audio_filter audio/test_filter.c "${audio}/audio_filter.c")
 add_host_test(audio_pcm audio/test_pcm_pipeline.c
   "${audio}/audio_pcm_pipeline.c" "${audio}/audio_filter.c")
+target_compile_definitions(audio_pcm PRIVATE AUDIO_BENCHMARK_AUTORUN)
 add_host_test(audio_output audio/test_output.c)
 add_host_test(audio_stream audio/test_stream.c "${audio}/minimp3.c"
   "${audio}/audio_pcm_pipeline.c" "${audio}/audio_duration.c"

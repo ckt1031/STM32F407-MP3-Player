@@ -108,6 +108,37 @@ static void test_interpolation_across_decoder_frame_boundary(void) {
   }
 }
 
+static void test_benchmark_rates_across_decoder_frame_boundary(void) {
+  static const float first[] = {0, PCM(4), PCM(8)};
+  static const float second[] = {PCM(12), PCM(16), PCM(20), PCM(24), PCM(28),
+                                 PCM(32), PCM(36), PCM(40), PCM(44)};
+  static const struct {
+    audio_speed_t speed;
+    size_t frames;
+    int16_t expected[10];
+  } cases[] = {
+      {AUDIO_BENCH_SPEED_2_5X, 5U, {0, 0, 10, 10, 20, 20, 30, 30, 40, 40}},
+      {AUDIO_BENCH_SPEED_3_0X, 4U, {0, 0, 12, 12, 24, 24, 36, 36}},
+      {AUDIO_BENCH_SPEED_4_0X, 3U, {0, 0, 16, 16, 32, 32}},
+      {AUDIO_BENCH_SPEED_5_0X, 3U, {0, 0, 20, 20, 40, 40}},
+  };
+  for (size_t i = 0U; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+    audio_pcm_pipeline_t process;
+    int16_t output[12];
+    audio_pcm_pipeline_reset(&process);
+    audio_pcm_pipeline_begin_frame(&process, first, 3U, 1U);
+    const size_t first_frames =
+        audio_pcm_pipeline_write(&process, cases[i].speed, 100U, output, 6U, false);
+    TEST_ASSERT_EQUAL_UINT(1U, first_frames);
+    audio_pcm_pipeline_begin_frame(&process, second, 9U, 1U);
+    const size_t second_frames = audio_pcm_pipeline_write(
+        &process, cases[i].speed, 100U, output + 2U, 5U, true);
+    TEST_ASSERT_EQUAL_UINT(cases[i].frames, first_frames + second_frames);
+    TEST_ASSERT_EQUAL_INT16_ARRAY(cases[i].expected, output,
+                                  cases[i].frames * 2U);
+  }
+}
+
 static void test_low_pass_applies_to_both_output_channels(void) {
   audio_pcm_pipeline_t process;
   int16_t output[32];
@@ -132,6 +163,7 @@ int main(void) {
   RUN_TEST(test_stereo_channel_order_and_volume);
   RUN_TEST(test_overrange_samples_are_scaled_before_saturation);
   RUN_TEST(test_interpolation_across_decoder_frame_boundary);
+  RUN_TEST(test_benchmark_rates_across_decoder_frame_boundary);
   RUN_TEST(test_low_pass_applies_to_both_output_channels);
   return UNITY_END();
 }

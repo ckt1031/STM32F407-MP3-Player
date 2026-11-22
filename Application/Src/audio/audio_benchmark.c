@@ -244,10 +244,14 @@ static uint32_t percentile_us(const metric_t *data, uint32_t width_us,
 }
 
 static void report_controls(const char *label, controls_t controls) {
-  static const unsigned speed_percent[AUDIO_SPEED_COUNT] = {
+  static const unsigned speed_percent[] = {
       [AUDIO_SPEED_0_5X] = 50U,  [AUDIO_SPEED_0_75X] = 75U,
       [AUDIO_SPEED_1_0X] = 100U, [AUDIO_SPEED_1_25X] = 125U,
       [AUDIO_SPEED_1_5X] = 150U, [AUDIO_SPEED_2_0X] = 200U,
+#ifdef AUDIO_BENCHMARK_AUTORUN
+      [AUDIO_BENCH_SPEED_2_5X] = 250U, [AUDIO_BENCH_SPEED_3_0X] = 300U,
+      [AUDIO_BENCH_SPEED_4_0X] = 400U, [AUDIO_BENCH_SPEED_5_0X] = 500U,
+#endif
   };
   static const char *const filters[AUDIO_FILTER_COUNT] = {"bypass", "low_pass",
                                                           "high_pass"};
@@ -348,8 +352,6 @@ void audio_benchmark_finish(audio_state_t state) {
 }
 
 #ifdef AUDIO_BENCHMARK_AUTORUN
-#define MATRIX_DURATION_MS 10000U
-
 void audio_benchmark_run_suite(void) {
   static const struct {
     const char *filename;
@@ -358,34 +360,31 @@ void audio_benchmark_run_suite(void) {
       {"Wiz Khalifa - See You Again.mp3", 44100U},
       {"Stardew Valley OST - Stardew Valley Overture.mp3", 48000U},
   };
-  static const audio_benchmark_case_t cases[] = {
-      {AUDIO_SPEED_0_5X, AUDIO_FILTER_BYPASS, {0, 0, 0}, MATRIX_DURATION_MS},
-      {AUDIO_SPEED_1_0X, AUDIO_FILTER_BYPASS, {0, 0, 0}, MATRIX_DURATION_MS},
-      {AUDIO_SPEED_2_0X, AUDIO_FILTER_BYPASS, {0, 0, 0}, MATRIX_DURATION_MS},
-      {AUDIO_SPEED_0_5X, AUDIO_FILTER_HIGH_PASS, {6, -6, 12}, MATRIX_DURATION_MS},
-      {AUDIO_SPEED_1_0X, AUDIO_FILTER_HIGH_PASS, {6, -6, 12}, MATRIX_DURATION_MS},
-      {AUDIO_SPEED_2_0X, AUDIO_FILTER_HIGH_PASS, {6, -6, 12}, MATRIX_DURATION_MS},
-      {AUDIO_SPEED_0_5X, AUDIO_FILTER_LOW_PASS, {6, -6, 12}, MATRIX_DURATION_MS},
-      {AUDIO_SPEED_1_0X, AUDIO_FILTER_LOW_PASS, {6, -6, 12}, MATRIX_DURATION_MS},
-      {AUDIO_SPEED_2_0X, AUDIO_FILTER_LOW_PASS, {6, -6, 12}, MATRIX_DURATION_MS},
-      {AUDIO_SPEED_1_0X, AUDIO_FILTER_BYPASS, {0, 0, 0}, 30000U},
-      {AUDIO_SPEED_2_0X, AUDIO_FILTER_HIGH_PASS, {6, -6, 12}, 180000U},
+  static const audio_speed_t speeds[] = {
+      AUDIO_SPEED_2_0X, AUDIO_BENCH_SPEED_2_5X, AUDIO_BENCH_SPEED_3_0X,
+      AUDIO_BENCH_SPEED_4_0X, AUDIO_BENCH_SPEED_5_0X,
   };
   unsigned completed = 0U;
   unsigned failed = 0U;
   /* Give the UI time to initialize before the first measured playback. */
   (void)osDelay(APP_MS_TO_TICKS(1000U));
   report("AB SUITE BEGIN cases=%u speaker=off\r\n",
-         (unsigned)(APP_ARRAY_COUNT(tracks) * APP_ARRAY_COUNT(cases)));
+         (unsigned)(APP_ARRAY_COUNT(tracks) * APP_ARRAY_COUNT(speeds)));
   for (size_t track = 0U; track < APP_ARRAY_COUNT(tracks); ++track) {
-    for (size_t i = 0U; i < APP_ARRAY_COUNT(cases); ++i) {
+    for (size_t i = 0U; i < APP_ARRAY_COUNT(speeds); ++i) {
+      const audio_benchmark_case_t test = {
+          .speed = speeds[i],
+          .filter = AUDIO_FILTER_HIGH_PASS,
+          .eq = {6, -6, 12},
+          .duration_ms = 180000U,
+      };
       const unsigned number = (unsigned)(i + 1U);
       report("AB CASE BEGIN case=%u expected_hz=%" PRIu32
              " target_ms=%" PRIu32 " track=%s\r\n",
-             number, tracks[track].rate, cases[i].duration_ms,
+             number, tracks[track].rate, test.duration_ms,
              tracks[track].filename);
       const audio_benchmark_result_t result = audio_run_benchmark_case(
-          tracks[track].filename, tracks[track].rate, &cases[i]);
+          tracks[track].filename, tracks[track].rate, &test);
       if (result.completed) {
         ++completed;
       } else {

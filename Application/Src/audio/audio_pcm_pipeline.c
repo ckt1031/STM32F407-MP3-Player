@@ -2,7 +2,7 @@
 
 /* Decoded PCM becomes stereo, then goes through speed interpolation, volume,
  * and the filter bank before the Audio task hands it to I2S.
- * Source position advances by 2, 3, 4, 5, 6, or 8 quarters per output frame.
+ * The speed sets how many quarter-frames to advance per output frame.
  * The I2S sample rate stays fixed for the track. */
 static int32_t audio_pcm_pipeline_step_quarters(audio_speed_t speed) {
   switch (speed) {
@@ -16,6 +16,16 @@ static int32_t audio_pcm_pipeline_step_quarters(audio_speed_t speed) {
     return 6;
   case AUDIO_SPEED_2_0X:
     return 8;
+#ifdef AUDIO_BENCHMARK_AUTORUN
+  case AUDIO_BENCH_SPEED_2_5X:
+    return 10;
+  case AUDIO_BENCH_SPEED_3_0X:
+    return 12;
+  case AUDIO_BENCH_SPEED_4_0X:
+    return 16;
+  case AUDIO_BENCH_SPEED_5_0X:
+    return 20;
+#endif
   default:
     return AUDIO_PCM_QUARTERS_PER_FRAME;
   }

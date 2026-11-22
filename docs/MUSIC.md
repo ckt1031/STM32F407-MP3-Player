@@ -31,15 +31,7 @@ Copy these files into the SD card's `music/` directory.
 | 44.1 kHz | `Wiz Khalifa - See You Again.mp3` |
 | 48 kHz | `Stardew Valley OST - Stardew Valley Overture.mp3` |
 
-The suite starts at boot and runs cases 1–11 once per track at 50% PCM volume. It uses fixed playback settings for each case. PD12 holds the MAX98357A in shutdown while I2S2 DMA streams to the PCM5102A headphone output. The speaker stays off for this firmware build. Each case starts at the beginning of the track and rewinds as needed with DMA running.
-
-| Cases | Speed in case order | Filter | Bass, mid, treble | Duration per case |
-| --- | --- | --- | --- | --- |
-| 1–3 | 0.5×, 1.0×, 2.0× | Bypass | 0, 0, 0 dB | 10 s |
-| 4–6 | 0.5×, 1.0×, 2.0× | HPF | +6, −6, +12 dB | 10 s |
-| 7–9 | 0.5×, 1.0×, 2.0× | LPF | +6, −6, +12 dB | 10 s |
-| 10 | 1.0× | Bypass | 0, 0, 0 dB | 30 s |
-| 11 | 2.0× | HPF | +6, −6, +12 dB | 3 min |
+The suite starts at boot and tests each track at 2×, 2.5×, 3×, 4×, and 5×, in that order. Each case runs for up to three minutes at 50% PCM volume with the high-pass filter and EQ set to +6, −6, and +12 dB (bass, mid, and treble). Playback starts at the beginning of the track and rewinds as needed with DMA running. PD12 holds the MAX98357A speaker amp in shutdown while I2S2 DMA streams to the PCM5102A headphone output.
 
 Start capture before flashing or resetting the board. On macOS, set `port` to the 3.3 V USB-to-UART adapter connected to PA9 (TX) and ground.
 
@@ -51,7 +43,7 @@ port=/dev/cu.usbserial-130
 } < "$port" | tee benchmark/benchmark_result.log
 ```
 
-Flash from another terminal with `mise run flash-benchmark`. The suite takes about 10 minutes plus startup and reporting. Each `AB CASE BEGIN` identifies the case and expected sample rate. The existing `AB BEGIN` through `AB END` block contains its metrics. `AB CASE END` records elapsed playback, rewind count, and whether the case completed. A wrong sample rate or a file that cannot start playback produces a case error. Capture exits at `AB SUITE END`.
+Flash from another terminal with `mise run flash-benchmark`. The suite takes up to 30 minutes of playback plus startup and reporting. Each `AB CASE BEGIN` identifies the case and expected sample rate. The `AB BEGIN` through `AB END` block contains its metrics. `AB CASE END` records elapsed playback, rewind count, and whether the case completed. The sweep continues to the next speed after a case failure. Capture exits at `AB SUITE END`.
 
 ### Manual runs
 
@@ -68,15 +60,6 @@ The firmware keeps timing samples in RAM as histograms and sends one
 `AB BEGIN` through `AB END` block when playback ends, you select another
 track, or playback stops with an error. Capture the full block. Pause keeps
 the current run open.
-
-1. Play a 48 kHz stereo track at 1.0x with the filter bypassed and EQ at
-   0/0/0 dB. Leave the controls alone after playback starts.
-2. Replay the same file with bass, mid, and treble set to +3 dB. Replay it
-   again at 2.0x with those same EQ settings.
-3. Repeat the 2.0x run while paging through the library and sending BLE
-   volume commands. Note the SD card model and the actions you took.
-4. To compare touch timeouts, repeat the same workload with
-   `-DUI_TOUCH_PERIOD_MS=10` and `-DUI_TOUCH_PERIOD_MS=40`.
 
 The report identifies the track, playback settings, and touch timeout.
 `control_changes` counts changes between consecutive PCM fills. Timing

@@ -18,6 +18,13 @@ typedef enum {
   AUDIO_SPEED_1_5X,
   AUDIO_SPEED_2_0X,
   AUDIO_SPEED_COUNT,
+#ifdef AUDIO_BENCHMARK_AUTORUN
+  /* Benchmark rates are outside the range accepted by UI and BLE commands. */
+  AUDIO_BENCH_SPEED_2_5X = AUDIO_SPEED_COUNT,
+  AUDIO_BENCH_SPEED_3_0X,
+  AUDIO_BENCH_SPEED_4_0X,
+  AUDIO_BENCH_SPEED_5_0X,
+#endif
 } audio_speed_t;
 
 typedef enum {
