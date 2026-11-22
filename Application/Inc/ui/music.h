@@ -3,7 +3,8 @@
 
 #include "ui/screen.h"
 
-void ui_open_music(void);
+/* Open the music library, which is the UI root. */
+void music_open(void);
 /* Called by the UI task when selecting a screen and before page-local input. */
 void music_screen_changed(const ui_screen_t *screen);
 void music_handle_controls(const ui_input_t *input);

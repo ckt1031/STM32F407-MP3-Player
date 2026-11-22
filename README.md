@@ -56,9 +56,9 @@ cmake --build --preset Debug
 
 Physical music controls work on every screen. Play pauses or resumes the
 selected track, Speed cycles playback speed from 0.5x to 2.0x, Previous/Next
-change tracks, and the encoder adjusts volume. Select a track first to use
-playback and track changes. Opening Music Player again shows the current track
-and settings.
+change tracks, and the encoder adjusts volume. The music library is the root
+screen; select a track to open the player, and use Back to return to the
+library.
 
 Connect ST-LINK to PA13 (SWDIO), PA14 (SWCLK), GND, and the 3.3 V target
 reference.

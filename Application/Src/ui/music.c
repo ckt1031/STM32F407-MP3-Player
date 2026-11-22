@@ -10,7 +10,6 @@
 #include "ui/button.h"
 #include "ui/draw.h"
 #include "ui/font8x16.h"
-#include "ui/home.h"
 #include "ui/page.h"
 #include "ui/screen.h"
 #include "ui/theme.h"
@@ -385,7 +384,10 @@ static bool music_library_result_valid(void) {
 }
 
 static void music_library_draw(void) {
-  ui_page_draw("Music Player");
+  ui_draw_fill(0U, 0U, ILI9341_WIDTH, ILI9341_HEIGHT, UI_THEME_BACKGROUND);
+  ui_draw_fill(0U, 0U, ILI9341_WIDTH, UI_PAGE_HEADER_HEIGHT, UI_THEME_HEADER);
+  ui_draw_text(0U, 20U, ILI9341_WIDTH, "Music Player", UI_THEME_ACCENT,
+               UI_THEME_HEADER, UI_ALIGN_CENTER);
   const storage_result_t *result = storage_result();
   const char *message = NULL;
   if (scan_pending) {
@@ -508,10 +510,6 @@ static void music_library_open(uint32_t requested_page) {
 }
 
 static void music_library_handle_input(const ui_input_t *input) {
-  if (ui_page_back_clicked(input)) {
-    ui_set_screen(&home_screen);
-    return;
-  }
   if (ui_button_update(&library_previous_button, input) && page > 0U) {
     music_library_open(page - 1U);
     return;
@@ -822,10 +820,4 @@ static void music_handle_storage_ready(void) {
   }
 }
 
-void ui_open_music(void) {
-  if (selected_filename[0] != '\0') {
-    ui_set_screen(&player_screen);
-    return;
-  }
-  music_library_open(0U);
-}
+void music_open(void) { music_library_open(0U); }

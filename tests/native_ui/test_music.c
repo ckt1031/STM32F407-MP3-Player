@@ -93,8 +93,8 @@ void ui_page_draw(const char *title) { (void)title; }
 
 void ui_page_draw_back(void) { ++draw_calls; }
 
-static void home_test_draw(void) {}
-const ui_screen_t home_screen = {.draw = home_test_draw};
+static void background_test_draw(void) {}
+static const ui_screen_t background_screen = {.draw = background_test_draw};
 
 bool audio_play(const char *filename) {
   if (reject_play) {
@@ -397,8 +397,8 @@ static void test_background_playback_keeps_controls_and_library_independent(void
   TEST_ASSERT_TRUE(scan_pending && !scan_start_failed);
   TEST_ASSERT_TRUE(page == 1U && scan_page == 1U && requested[requests - 1] == 1U);
 
-  /* A scan finishing on Home must not paint a hidden music page. */
-  ui_set_screen(&home_screen);
+  /* A scan finishing on another screen must not paint a hidden music page. */
+  ui_set_screen(&background_screen);
   const ui_input_t ready = {.storage_ready = true};
   unsigned before_background = draw_calls;
   set_result(1U, 4U, true);
@@ -448,10 +448,12 @@ static void test_background_playback_keeps_controls_and_library_independent(void
   set_result(1U, 4U, true);
   music_handle_controls(&ready);
   TEST_ASSERT_TRUE(strcmp(played, "1-0") == 0 && selected_page == 1U);
-  TEST_ASSERT_TRUE(active_test_screen == &home_screen && draw_calls == before_background);
+  TEST_ASSERT_TRUE(active_test_screen == &background_screen &&
+                   draw_calls == before_background);
 
-  ui_open_music();
-  TEST_ASSERT_TRUE(active_test_screen == &player_screen);
+  music_open();
+  TEST_ASSERT_TRUE(active_test_screen == &library_screen);
+  ui_set_screen(&player_screen);
   TEST_ASSERT_EQUAL_STRING("1-0", player_name_text);
   const ui_input_t play_button = {.play = true};
   music_handle_controls(&play_button);

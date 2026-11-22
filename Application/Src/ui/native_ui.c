@@ -7,7 +7,6 @@
 #include "gpio/gpio_rotatary_enc.h"
 #include "main.h"
 #include "storage.h"
-#include "ui/home.h"
 #include "ui/music.h"
 #include "ui/screen.h"
 
@@ -29,7 +28,7 @@ _Noreturn void native_ui_run(void) {
   xpt2046_sample_t sample = {0};
 
   gpio_rotatary_enc_snapshot();
-  ui_set_screen(&home_screen);
+  music_open();
 
   /* Flags wake the UI for other inputs; the timeout also gives touch a
    * regular poll. All screen drawing and touch SPI activity stay here. */
