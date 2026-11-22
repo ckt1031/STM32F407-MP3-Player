@@ -10,7 +10,6 @@
 #include "ui/music.h"
 #include "ui/screen.h"
 
-#define UI_TOUCH_PERIOD_MS 20U
 #define UI_INPUT_FLAGS                                                         \
   (GPIO_BUTTONS_FLAGS | GPIO_BUTTON_SPEED_LONG | GPIO_ROTATARY_ENC_FLAG |      \
    STORAGE_READY_FLAG | TOUCH_IRQ_FLAG)

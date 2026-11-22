@@ -1,4 +1,5 @@
 #include "audio/audio_output.h"
+#include "audio/audio_benchmark.h"
 
 #include "main.h"
 #include <stdatomic.h>
@@ -10,6 +11,15 @@ extern I2S_HandleTypeDef hi2s2;
  * must confirm that the SRAM copy plus interrupt latency fits this margin.
  * Decoding happens before this check, in a separate staging buffer. */
 #define AUDIO_COPY_MARGIN_SAMPLES 512U
+
+#ifdef AUDIO_BENCHMARK
+typedef struct {
+  uint8_t half;
+  audio_benchmark_stamp_t completion;
+} audio_output_event_t;
+#else
+typedef uint8_t audio_output_event_t;
+#endif
 
 static osMessageQueueId_t completed_halves;
 static int16_t (*output)[AUDIO_OUTPUT_HALF_SAMPLES];
@@ -24,7 +34,7 @@ _Static_assert(ATOMIC_BOOL_LOCK_FREE == 2,
                "DMA callback flags must be lock-free");
 
 bool audio_output_init(void) {
-  completed_halves = osMessageQueueNew(2U, sizeof(uint8_t), NULL);
+  completed_halves = osMessageQueueNew(2U, sizeof(audio_output_event_t), NULL);
   return completed_halves != NULL;
 }
 
@@ -94,11 +104,32 @@ void audio_output_set_speaker_enabled(bool enabled) {
 }
 
 osStatus_t audio_output_wait(uint8_t *half, uint32_t timeout) {
+#ifdef AUDIO_BENCHMARK
+  audio_output_event_t event;
+  osStatus_t result = osMessageQueueGet(completed_halves, &event, NULL, timeout);
+  if (atomic_load(&dma_error)) {
+    return osError;
+  }
+  if (result == osOK) {
+    *half = event.half;
+    if (!output_paused) {
+      audio_benchmark_wake(event.completion);
+    }
+  }
+  return result;
+#else
   osStatus_t result = osMessageQueueGet(completed_halves, half, NULL, timeout);
   return atomic_load(&dma_error) ? osError : result;
+#endif
 }
 
 bool audio_output_refill(uint8_t half, const int16_t *samples) {
+#ifdef AUDIO_BENCHMARK
+  const audio_benchmark_stamp_t ready = audio_benchmark_stamp();
+  uint32_t copy_start = 0U;
+  audio_benchmark_stamp_t copy_end = {0};
+  uint32_t after_boundary = 0U;
+#endif
   /* Prevent task preemption during the short check-and-copy. Interrupts stay
    * enabled, and DMA continues transmitting the other half. */
   const int32_t lock = osKernelLock();
@@ -111,17 +142,48 @@ bool audio_output_refill(uint8_t half, const int16_t *samples) {
       !atomic_load(&dma_error) &&
       (output_paused || until_boundary > AUDIO_COPY_MARGIN_SAMPLES);
   if (safe) {
+#ifdef AUDIO_BENCHMARK
+    copy_start = audio_benchmark_now();
+#endif
     memcpy(output[half], samples, AUDIO_OUTPUT_HALF_SAMPLES * sizeof(*samples));
+#ifdef AUDIO_BENCHMARK
+    copy_end = audio_benchmark_stamp();
+    const uint32_t after = __HAL_DMA_GET_COUNTER(hi2s2.hdmatx);
+    const uint32_t boundary = active_half == 0U ? AUDIO_OUTPUT_HALF_SAMPLES : 0U;
+    if (after <= remaining && after > boundary) {
+      after_boundary = after - boundary;
+    }
+#endif
   }
   (void)osKernelRestoreLock(lock);
+#ifdef AUDIO_BENCHMARK
+  if (!output_paused) {
+    audio_benchmark_ready(ready);
+    if (safe) {
+      audio_benchmark_copied(copy_start, copy_end, until_boundary,
+                             after_boundary);
+    }
+  }
+  if (!safe) {
+    audio_benchmark_fault(AUDIO_BENCH_REFILL_REJECTED);
+  }
+#endif
   return safe;
 }
 
 /* DMA1 Stream4 has NVIC priority 5, permitting CMSIS queue calls in an ISR.
  * No decoding, SD access, logging, or UI calls belong in these callbacks. */
 static void audio_output_completed(uint8_t half) {
+#ifdef AUDIO_BENCHMARK
+  const audio_output_event_t event = {half, audio_benchmark_stamp()};
+#else
+  const audio_output_event_t event = half;
+#endif
   if (atomic_load(&callbacks_enabled) &&
-      osMessageQueuePut(completed_halves, &half, 0U, 0U) != osOK) {
+      osMessageQueuePut(completed_halves, &event, 0U, 0U) != osOK) {
+#ifdef AUDIO_BENCHMARK
+    audio_benchmark_fault(AUDIO_BENCH_DMA_QUEUE_FULL);
+#endif
     atomic_store(&dma_error, true);
     HAL_GPIO_WritePin(AMP_SD_MODE_GPIO_Port, AMP_SD_MODE_Pin, GPIO_PIN_RESET);
   }
@@ -141,6 +203,9 @@ void HAL_I2S_TxCpltCallback(I2S_HandleTypeDef *const hi2s) {
 
 void HAL_I2S_ErrorCallback(I2S_HandleTypeDef *const hi2s) {
   if (hi2s == &hi2s2 && atomic_load(&callbacks_enabled)) {
+#ifdef AUDIO_BENCHMARK
+    audio_benchmark_fault(AUDIO_BENCH_DMA_ERROR);
+#endif
     atomic_store(&dma_error, true);
     HAL_GPIO_WritePin(AMP_SD_MODE_GPIO_Port, AMP_SD_MODE_Pin, GPIO_PIN_RESET);
   }

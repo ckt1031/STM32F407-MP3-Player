@@ -1,6 +1,7 @@
 #include "storage.h"
 
 #include "app_tasks.h"
+#include "audio/audio_benchmark.h"
 #include "fatfs.h"
 #include <stdio.h>
 #include <string.h>
@@ -87,9 +88,11 @@ bool storage_music_read(uint8_t *data, size_t capacity, size_t *read_size,
                         bool *eof) {
   *read_size = 0U;
   *eof = false;
+  AUDIO_BENCHMARK_SD_BEGIN(sd_lock_start);
   if (osMutexAcquire(filesystem_mutex, osWaitForever) != osOK) {
     return false;
   }
+  AUDIO_BENCHMARK_SD_END(AUDIO_BENCH_SD_LOCK, sd_lock_start);
   FRESULT read_result = filesystem_unavailable ? FR_NOT_READY : FR_OK;
   while (read_result == FR_OK && capacity >= STORAGE_SECTOR_BYTES && !*eof) {
     size_t request = capacity;
@@ -99,8 +102,10 @@ bool storage_music_read(uint8_t *data, size_t capacity, size_t *read_size,
     request -= request % STORAGE_SECTOR_BYTES;
     UINT received = 0U;
     /* request is bounded by the 2048-byte buffer before narrowing to UINT. */
+    AUDIO_BENCHMARK_SD_BEGIN(sd_read_start);
     read_result =
         f_read(&music_file, music_read_buffer, (UINT)request, &received);
+    AUDIO_BENCHMARK_SD_END(AUDIO_BENCH_SD_READ, sd_read_start);
     if (read_result == FR_OK) {
       memcpy(data + *read_size, music_read_buffer, received);
       *read_size += received;

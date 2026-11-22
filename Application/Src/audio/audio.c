@@ -1,4 +1,5 @@
 #include "audio/audio.h"
+#include "audio/audio_benchmark.h"
 #include "audio/audio_duration.h"
 #include "audio/audio_output.h"
 #include "audio/audio_pcm_pipeline.h"
@@ -215,8 +216,10 @@ static audio_decode_result_t audio_decode_frame(void) {
       return AUDIO_DECODE_EOF;
     }
     mp3dec_frame_info_t info = {0};
+    AUDIO_BENCHMARK_BEGIN(decode_start);
     const int frames =
         mp3dec_decode_frame(&decoder, input, (int)input_size, decoded, &info);
+    AUDIO_BENCHMARK_END(AUDIO_BENCH_DECODE, decode_start, 0U);
     if (info.frame_bytes <= 0) {
       if (!input_eof) {
         printf("Audio: decoder could not advance through MP3 data\r\n");
@@ -283,16 +286,23 @@ static bool audio_fill_half(int16_t *samples, bool *last) {
   const audio_speed_t playback_speed = audio_get_speed();
   const audio_filter_t playback_filter = audio_get_filter();
   const audio_eq_t playback_equalizer = audio_get_eq();
+#ifdef AUDIO_BENCHMARK
+  audio_benchmark_controls(playback_volume, playback_speed, playback_filter,
+                           playback_equalizer);
+#endif
   const size_t half_frames = AUDIO_OUTPUT_HALF_SAMPLES / 2U;
   size_t written = 0U;
   for (;;) {
+    AUDIO_BENCHMARK_BEGIN(dsp_start);
     if (sample_rate != 0U) {
       audio_pcm_pipeline_configure(&postprocess, sample_rate, playback_filter,
                                    playback_equalizer);
     }
-    written += audio_pcm_pipeline_write(&postprocess, playback_speed,
-                                        playback_volume, samples + written * 2U,
-                                        half_frames - written, false);
+    const size_t produced = audio_pcm_pipeline_write(
+        &postprocess, playback_speed, playback_volume, samples + written * 2U,
+        half_frames - written, false);
+    AUDIO_BENCHMARK_END(AUDIO_BENCH_DSP, dsp_start, produced);
+    written += produced;
     if (written == half_frames) {
       return true;
     }
@@ -301,9 +311,12 @@ static bool audio_fill_half(int16_t *samples, bool *last) {
       return false;
     }
     if (result == AUDIO_DECODE_EOF) {
-      written += audio_pcm_pipeline_write(
+      AUDIO_BENCHMARK_BEGIN(tail_start);
+      const size_t tail = audio_pcm_pipeline_write(
           &postprocess, playback_speed, playback_volume, samples + written * 2U,
           half_frames - written, true);
+      AUDIO_BENCHMARK_END(AUDIO_BENCH_DSP, tail_start, tail);
+      written += tail;
       memset(samples + written * 2U, 0,
              (AUDIO_OUTPUT_HALF_SAMPLES - written * 2U) * sizeof(*samples));
       *last = true;
@@ -349,6 +362,9 @@ static bool audio_finish(audio_state_t final_state) {
     atomic_store(&duration_seconds, 0U);
   }
   atomic_store(&state, final_state);
+#ifdef AUDIO_BENCHMARK
+  audio_benchmark_finish(final_state);
+#endif
   return stopped;
 }
 
@@ -380,6 +396,9 @@ static bool audio_start_song(const char *filename) {
     printf("Audio: could not decode MP3 data\r\n");
     return false;
   }
+#ifdef AUDIO_BENCHMARK
+  audio_benchmark_start(filename, sample_rate);
+#endif
   if (!audio_output_start(output, sample_rate)) {
     printf("Audio: I2S DMA start failed\r\n");
     return false;
@@ -438,6 +457,9 @@ void audio_run(void) {
       if (current == AUDIO_PLAYING &&
           osKernelGetTickCount() - last_dma_tick >
               APP_MS_TO_TICKS(AUDIO_DMA_TIMEOUT_MS)) {
+#ifdef AUDIO_BENCHMARK
+        audio_benchmark_fault(AUDIO_BENCH_DMA_TIMEOUT);
+#endif
         printf("Audio: DMA completion timeout\r\n");
         audio_finish(AUDIO_ERROR);
       }

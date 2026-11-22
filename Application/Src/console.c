@@ -62,21 +62,33 @@ bool console_init(void) {
          osThreadNew(console_task, NULL, &thread_attributes) != NULL;
 }
 
-int _write(int file, const char *ptr, int len) {
-  (void)file;
-  int offset = 0;
-  while (offset < len) {
+static void console_enqueue(const char *data, size_t length, uint32_t timeout) {
+  while (length != 0U) {
     console_chunk_t chunk;
-    size_t size = (size_t)(len - offset);
+    size_t size = length;
     if (size > CONSOLE_CHUNK_SIZE) {
       size = CONSOLE_CHUNK_SIZE;
     }
     chunk.size = (uint16_t)size;
-    memcpy(chunk.data, ptr + offset, size);
-    if (osMessageQueuePut(queue, &chunk, 0U, 0U) != osOK) {
+    memcpy(chunk.data, data, size);
+    if (osMessageQueuePut(queue, &chunk, 0U, timeout) != osOK) {
       break;
     }
-    offset += (int)size;
+    data += size;
+    length -= size;
+  }
+}
+
+#ifdef AUDIO_BENCHMARK
+void console_write_benchmark(const char *data, size_t size) {
+  console_enqueue(data, size, osWaitForever);
+}
+#endif
+
+int _write(int file, const char *ptr, int len) {
+  (void)file;
+  if (len > 0) {
+    console_enqueue(ptr, (size_t)len, 0U);
   }
   return len;
 }
