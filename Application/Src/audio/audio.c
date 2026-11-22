@@ -323,7 +323,7 @@ static bool audio_fill_half(int16_t *samples, bool *last) {
 #ifdef AUDIO_BENCHMARK_AUTORUN
   if (benchmark.test != NULL) {
     playback_volume = benchmark.test->volume;
-    playback_speed = AUDIO_SPEED_2_0X;
+    playback_speed = benchmark.test->speed;
     playback_filter = benchmark.test->filter;
     playback_equalizer = benchmark.test->eq;
   }

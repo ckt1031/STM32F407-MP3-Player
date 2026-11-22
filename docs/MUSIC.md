@@ -24,23 +24,37 @@ Peripheral configuration is documented in [CONFIG.md](CONFIG.md).
 
 ### Automatic suite
 
-Copy the ten stereo MP3s listed in [the benchmark track table](../Application/Src/audio/audio_benchmark.c) to the SD card's `music/` directory. Keep the filenames and sample rates from the table.
+Copy these stereo MP3s to the SD card's `music/` directory.
 
-The suite starts at boot and keeps playback at 2× for all 34 cases. The ten baseline cases each run for three minutes at 50% PCM volume with the high-pass filter and bass, mid, and treble gains of +6, −6, and +12 dB. The sweep runs one-minute cases on Stardew Valley Overture (48 kHz) and See You Again (44.1 kHz). It checks bypass and low-pass, volume at 0%, 100%, and 200%, flat EQ, and each EQ band at −12 and +12 dB with the other bands flat.
+| Sample rate | Filename |
+| --- | --- |
+| 44.1 kHz | `Wiz Khalifa - See You Again.mp3` |
+| 48 kHz | `Stardew Valley OST - Stardew Valley Overture.mp3` |
 
-Each case starts at the beginning of the track and rewinds as needed with DMA running. PD12 holds the MAX98357A speaker amp in shutdown while I2S2 DMA streams to the PCM5102A headphone output.
+The suite starts at boot and runs 24 isolated 45-second cases at 50% PCM volume. Each sample rate is tested at 0.5×, 1.0×, 1.5×, and 2.0× with the high-pass filter and flat EQ, bypass and EQ at +6/−6/+12 dB, and the high-pass filter with the same EQ. Low-pass is omitted because it uses the same filter workload as high-pass. No setting changes during a case, and the suite does not use BLE.
+
+Each case starts at the beginning of the track and rewinds as needed with DMA running. PD12 holds the MAX98357A in shutdown while I2S2 DMA streams to the PCM5102A headphone output. SDIO runs from PCLK2 at 42 MHz with `ClockDiv=0`.
 
 Start capture before flashing or resetting the board. On macOS, set `port` to the 3.3 V USB-to-UART adapter connected to PA9 (TX) and ground.
 
 ```sh
-port=/dev/cu.usbserial-130
+port=/dev/cu.usbserial-1130
 {
   stty 115200 raw -echo cs8 -parenb -cstopb &&
     awk '{ sub(/\r$/, ""); print; fflush() } /^AB SUITE END / { exit }'
-} < "$port" | tee benchmark/benchmark_result.log
+} < "$port" | tee benchmark/benchmark_result-sdio42.log
 ```
 
-Flash from another terminal with `mise run flash-benchmark`. The suite takes up to 54 minutes of playback plus startup and reporting. Each `AB CASE BEGIN` identifies the track, test phase, expected sample rate, and target time. The `AB BEGIN` through `AB END` block contains the observed settings and timing metrics. A case passes when it reaches the target time, applies the requested settings throughout, records a refill for every serviced DMA completion, has no recorded DMA or refill faults or copy boundary crossings, and stops cleanly. The suite continues after a case fails. `AB BASELINE END` reports the ten baseline verdicts, and capture exits at `AB SUITE END`.
+Flash from another terminal with `mise run flash-benchmark`. The suite takes about 18 minutes of playback plus startup and reporting. The header records `sdio_clock_div=0` and `sdio_clock_hz=42000000`. Each `AB CASE BEGIN` identifies the track, filter/EQ profile, expected sample rate, and target time. The `AB BEGIN` through `AB END` block contains the observed settings and timing metrics.
+
+A case passes when it reaches the target time, applies the requested speed, filter, and EQ throughout, records a refill for every serviced DMA completion, has no DMA or refill faults or copy boundary crossings, and stops cleanly. The suite continues after a case fails, and capture exits at `AB SUITE END`.
+
+Verify the complete log and extract a CSV for plotting:
+
+```sh
+python3 benchmark/verify_playback.py benchmark/benchmark_result-sdio42.log \
+  --csv benchmark/benchmark_result-sdio42.csv
+```
 
 ### Full-system integration
 

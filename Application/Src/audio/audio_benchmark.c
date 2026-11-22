@@ -20,6 +20,8 @@
 /* Main, Console, UI, Input, Storage, Audio, BLE, Idle and Timer service. */
 #define TASK_SNAPSHOT_CAPACITY 9U
 
+extern SD_HandleTypeDef hsd;
+
 typedef struct {
   TaskStatus_t tasks[TASK_SNAPSHOT_CAPACITY];
   UBaseType_t count;
@@ -357,7 +359,7 @@ bool audio_benchmark_case_passed(const audio_benchmark_case_t *test) {
   const controls_t applied = run.first_controls;
   if (refills == 0U || refills != run.metrics[AUDIO_BENCH_WAKE].count ||
       refills != run.control_samples || run.copy_crossed_boundary != 0U ||
-      run.control_changes != 0U || applied.speed != AUDIO_SPEED_2_0X ||
+      run.control_changes != 0U || applied.speed != test->speed ||
       applied.volume != test->volume || applied.filter != test->filter ||
       applied.eq.bass != test->eq.bass || applied.eq.mid != test->eq.mid ||
       applied.eq.treble != test->eq.treble) {
@@ -378,69 +380,60 @@ void audio_benchmark_run_suite(void) {
   } tracks[] = {
       {"Stardew Valley OST - Stardew Valley Overture.mp3", 48000U},
       {"Wiz Khalifa - See You Again.mp3", 44100U},
-      {"Avicii - Waiting For Love.mp3", 48000U},
-      {"Crab Rave - Noisestorm.mp3", 48000U},
-      {"Eine Kleine Nachtmusik - Mozart.mp3", 48000U},
-      {"Fantasia on Greensleeves.mp3", 48000U},
-      {"Hatsune Miku - Hazy Moon.mp3", 48000U},
-      {"MIMI - Until you hug yourself.mp3", 44100U},
-      {"Rick Astley - Never Gonna Give You Up.mp3", 48000U},
-      {"The Weeknd - Blinding Lights.mp3", 48000U},
   };
-  static const audio_benchmark_case_t settings[] = {
-      {AUDIO_DEFAULT_VOLUME, AUDIO_FILTER_HIGH_PASS, {6, -6, 12}},
-      {AUDIO_DEFAULT_VOLUME, AUDIO_FILTER_BYPASS, {6, -6, 12}},
-      {AUDIO_DEFAULT_VOLUME, AUDIO_FILTER_LOW_PASS, {6, -6, 12}},
-      {0U, AUDIO_FILTER_HIGH_PASS, {6, -6, 12}},
-      {100U, AUDIO_FILTER_HIGH_PASS, {6, -6, 12}},
-      {AUDIO_MAX_VOLUME, AUDIO_FILTER_HIGH_PASS, {6, -6, 12}},
-      {AUDIO_DEFAULT_VOLUME, AUDIO_FILTER_HIGH_PASS, {0, 0, 0}},
-      {AUDIO_DEFAULT_VOLUME, AUDIO_FILTER_HIGH_PASS, {AUDIO_EQ_GAIN_MIN_DB, 0, 0}},
-      {AUDIO_DEFAULT_VOLUME, AUDIO_FILTER_HIGH_PASS, {AUDIO_EQ_GAIN_MAX_DB, 0, 0}},
-      {AUDIO_DEFAULT_VOLUME, AUDIO_FILTER_HIGH_PASS, {0, AUDIO_EQ_GAIN_MIN_DB, 0}},
-      {AUDIO_DEFAULT_VOLUME, AUDIO_FILTER_HIGH_PASS, {0, AUDIO_EQ_GAIN_MAX_DB, 0}},
-      {AUDIO_DEFAULT_VOLUME, AUDIO_FILTER_HIGH_PASS, {0, 0, AUDIO_EQ_GAIN_MIN_DB}},
-      {AUDIO_DEFAULT_VOLUME, AUDIO_FILTER_HIGH_PASS, {0, 0, AUDIO_EQ_GAIN_MAX_DB}},
+  static const struct {
+    const char *name;
+    audio_filter_t filter;
+    audio_eq_t eq;
+  } profiles[] = {
+      {"hpf_flat", AUDIO_FILTER_HIGH_PASS, {0, 0, 0}},
+      {"bypass_eq", AUDIO_FILTER_BYPASS, {6, -6, 12}},
+      {"hpf_eq", AUDIO_FILTER_HIGH_PASS, {6, -6, 12}},
   };
-  const uint32_t baseline_ms = 180000U;
-  const uint32_t sweep_ms = 60000U;
-  const size_t sweep_tracks = 2U;
-  const unsigned cases = (unsigned)(APP_ARRAY_COUNT(tracks) +
-                                    (APP_ARRAY_COUNT(settings) - 1U) *
-                                        sweep_tracks);
+  static const audio_speed_t speeds[] = {
+      AUDIO_SPEED_0_5X,
+      AUDIO_SPEED_1_0X,
+      AUDIO_SPEED_1_5X,
+      AUDIO_SPEED_2_0X,
+  };
+  const uint32_t duration_ms = 45000U;
+  const unsigned cases =
+      (unsigned)(APP_ARRAY_COUNT(profiles) * APP_ARRAY_COUNT(speeds) *
+                 APP_ARRAY_COUNT(tracks));
   unsigned number = 0U;
   unsigned failed = 0U;
   /* Give the UI time to initialize before the first measured playback. */
   (void)osDelay(APP_MS_TO_TICKS(1000U));
-  report("AB SUITE BEGIN cases=%u speed_pct=200 speaker=off\r\n", cases);
-  for (size_t i = 0U; i < APP_ARRAY_COUNT(settings); ++i) {
-    const bool baseline = i == 0U;
-    const char *phase = baseline ? "baseline" : "sweep";
-    const size_t track_count = baseline ? APP_ARRAY_COUNT(tracks) : sweep_tracks;
-    const uint32_t duration_ms = baseline ? baseline_ms : sweep_ms;
-    const audio_benchmark_case_t *test = &settings[i];
-    for (size_t track = 0U; track < track_count; ++track) {
-      ++number;
-      report("AB CASE BEGIN case=%u phase=%s expected_hz=%" PRIu32
-             " target_ms=%" PRIu32 " track=%s\r\n",
-             number, phase, tracks[track].rate, duration_ms, tracks[track].filename);
-      report_controls("expected",
-                      (controls_t){test->volume, AUDIO_SPEED_2_0X, test->filter,
-                                   test->eq});
-      const audio_benchmark_result_t result = audio_run_benchmark_case(
-          tracks[track].filename, tracks[track].rate, duration_ms, test);
-      if (!result.passed) {
-        ++failed;
+  report("AB SUITE BEGIN cases=%u duration_ms=%" PRIu32
+         " speaker=off sdio_clock_div=%" PRIu32 " sdio_clock_hz=%" PRIu32
+         "\r\n",
+         cases, duration_ms, hsd.Init.ClockDiv,
+         HAL_RCC_GetPCLK2Freq() / (2U + hsd.Init.ClockDiv));
+  for (size_t profile = 0U; profile < APP_ARRAY_COUNT(profiles); ++profile) {
+    for (size_t speed = 0U; speed < APP_ARRAY_COUNT(speeds); ++speed) {
+      for (size_t track = 0U; track < APP_ARRAY_COUNT(tracks); ++track) {
+        const audio_benchmark_case_t test = {
+            speeds[speed], AUDIO_DEFAULT_VOLUME, profiles[profile].filter,
+            profiles[profile].eq};
+        ++number;
+        report("AB CASE BEGIN case=%u profile=%s expected_hz=%" PRIu32
+               " target_ms=%" PRIu32 " track=%s\r\n",
+               number, profiles[profile].name, tracks[track].rate, duration_ms,
+               tracks[track].filename);
+        report_controls("expected",
+                        (controls_t){test.volume, test.speed, test.filter,
+                                     test.eq});
+        const audio_benchmark_result_t result = audio_run_benchmark_case(
+            tracks[track].filename, tracks[track].rate, duration_ms, &test);
+        if (!result.passed) {
+          ++failed;
+        }
+        report("AB CASE END case=%u profile=%s expected_hz=%" PRIu32
+               " result=%s elapsed_ms=%" PRIu32 " rewinds=%" PRIu32 "\r\n",
+               number, profiles[profile].name, tracks[track].rate,
+               result.passed ? "pass" : "fail", result.elapsed_ms,
+               result.rewinds);
       }
-      report("AB CASE END case=%u phase=%s expected_hz=%" PRIu32
-             " result=%s elapsed_ms=%" PRIu32 " rewinds=%" PRIu32 "\r\n",
-             number, phase, tracks[track].rate,
-             result.passed ? "pass" : "fail", result.elapsed_ms,
-             result.rewinds);
-    }
-    if (baseline) {
-      report("AB BASELINE END passed=%u failed=%u\r\n", number - failed,
-             failed);
     }
   }
   report("AB SUITE END passed=%u failed=%u\r\n", cases - failed, failed);

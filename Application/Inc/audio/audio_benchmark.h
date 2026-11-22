@@ -56,6 +56,7 @@ void audio_benchmark_fault(audio_benchmark_fault_t fault);
 
 #ifdef AUDIO_BENCHMARK_AUTORUN
 typedef struct {
+  audio_speed_t speed;
   uint8_t volume;
   audio_filter_t filter;
   audio_eq_t eq;
