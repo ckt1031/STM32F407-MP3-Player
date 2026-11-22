@@ -29,7 +29,8 @@ void ui_button_draw(const ui_button_t *button, const char *label,
   uint16_t label_y =
       (uint16_t)(button->rect.y +
                  (button->rect.height - UI_FONT8X16_HEIGHT) / 2U);
-  ui_draw_text(button->rect.x, label_y, button->rect.width, label, text_color,
+  ui_draw_text((uint16_t)(button->rect.x + 1U), label_y,
+               (uint16_t)(button->rect.width - 2U), label, text_color,
                button->face, UI_ALIGN_CENTER);
 }
 
