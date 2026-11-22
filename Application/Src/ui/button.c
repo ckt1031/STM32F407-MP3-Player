@@ -20,7 +20,9 @@ static void ui_button_border(const ui_button_t *button, bool pressed) {
 void ui_button_draw_frame(const ui_button_t *button) {
   ui_draw_fill(button->rect.x, button->rect.y, button->rect.width,
                button->rect.height, button->face);
-  ui_button_border(button, button->pressed);
+  if (!button->borderless) {
+    ui_button_border(button, button->pressed && !button->disabled);
+  }
 }
 
 void ui_button_draw(const ui_button_t *button, const char *label,
@@ -30,15 +32,22 @@ void ui_button_draw(const ui_button_t *button, const char *label,
       (uint16_t)(button->rect.y +
                  (button->rect.height - UI_FONT8X16_HEIGHT) / 2U);
   ui_draw_text((uint16_t)(button->rect.x + 1U), label_y,
-               (uint16_t)(button->rect.width - 2U), label, text_color,
+               (uint16_t)(button->rect.width - 2U), label,
+               button->disabled ? UI_THEME_MUTED : text_color,
                button->face, UI_ALIGN_CENTER);
 }
 
 bool ui_button_update(ui_button_t *button, const ui_input_t *input) {
+  if (button->disabled) {
+    button->pressed = false;
+    return false;
+  }
   if (!button->pressed) {
     if (input->touch_pressed && ui_input_contains(input, button->rect)) {
       button->pressed = true;
-      ui_button_border(button, true);
+      if (!button->borderless) {
+        ui_button_border(button, true);
+      }
     }
     return false;
   }
@@ -48,6 +57,8 @@ bool ui_button_update(ui_button_t *button, const ui_input_t *input) {
   }
 
   button->pressed = false;
-  ui_button_border(button, false);
+  if (!button->borderless) {
+    ui_button_border(button, false);
+  }
   return true;
 }
