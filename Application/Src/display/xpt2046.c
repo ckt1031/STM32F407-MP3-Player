@@ -7,26 +7,21 @@
 #include <stdatomic.h>
 #include <stdio.h>
 
-/* XPT2046 commands for 12-bit differential position readings.
+/* XPT2046 control byte:
  *
- *   bit:   7    6 5 4     3       2       1 0
- *   field: S    A2:A0     MODE    SER/DFR  PD1:PD0
- *   X:     1     101       0         0       00     = 0xd0
- *   Y:     1     001       0         0       00     = 0x90
+ * Bit:    7  6 5 4  3     2        1 0
+ * Field:  S  A2:A0  MODE  SER/DFR  PD1:PD0
+ * X:      1  1 0 1   0      0      0 0
+ * Y:      1  0 0 1   0      0      0 0
  *
- * S starts the conversion.
- * A2:A0 selects the axis.
- * MODE=0 selects 12-bit resolution.
- *
- * SER/DFR=0 selects Differential Mode:
- * The ADC uses the touchscreen plates themselves as +REF and -REF. This cancels
- * out voltage drops across the internal switch resistances (5–6 Omh) and
- * eliminates power-supply droop noise.
+ * MODE = 0: 12-bit conversion
+ * SER/DFR = 0: differential reference mode
  */
-#define TOUCH_CMD_X 0xd0U
-#define TOUCH_CMD_Y 0x90U
+#define TOUCH_CMD_X 0b11010000U
+#define TOUCH_CMD_Y 0b10010000U
 /* Set PD0 to keep voltage applied to the touch layer between readings. */
-#define TOUCH_KEEP_POWERED 0x01U
+#define TOUCH_KEEP_POWERED 0b0000001U
+
 #define TOUCH_SAMPLES 7U
 #define TOUCH_X_MIN 0U
 #define TOUCH_X_MAX 4095U
@@ -35,6 +30,7 @@
 
 extern SPI_HandleTypeDef hspi1;
 
+// Some XPT2046 boards have the touchscreen axes reversed.
 #ifndef XPT2046_REVERSED_DEFAULT
 #define XPT2046_REVERSED_DEFAULT 0
 #endif
@@ -133,14 +129,18 @@ HAL_StatusTypeDef xpt2046_poll(xpt2046_sample_t *sample) {
     return status;
   }
 
+  // Chip select the touchscreen and deselect the LCD to avoid bus contention.
   HAL_GPIO_WritePin(LCD_CS_GPIO_Port, LCD_CS_Pin, GPIO_PIN_SET);
   HAL_GPIO_WritePin(TOUCH_CS_GPIO_Port, TOUCH_CS_Pin, GPIO_PIN_RESET);
+
   uint16_t x;
   uint16_t y;
   status = read_filtered_axis(TOUCH_CMD_X, false, &x);
   if (status == HAL_OK) {
     status = read_filtered_axis(TOUCH_CMD_Y, true, &y);
   }
+
+  // Deselect the touchscreen and reselect the LCD before restoring SPI speed.
   HAL_GPIO_WritePin(TOUCH_CS_GPIO_Port, TOUCH_CS_Pin, GPIO_PIN_SET);
   HAL_StatusTypeDef restore = spi1_bus_set_prescaler(SPI_BAUDRATEPRESCALER_8);
   if (status == HAL_OK) {
@@ -161,9 +161,6 @@ HAL_StatusTypeDef xpt2046_poll(xpt2046_sample_t *sample) {
 
   sample->pressed =
       HAL_GPIO_ReadPin(TOUCH_IRQ_GPIO_Port, TOUCH_IRQ_Pin) == GPIO_PIN_RESET;
-
-  // printf("Touch sample: x=%d, y=%d, pressed=%d\r\n", sample->x, sample->y,
-  //        sample->pressed);
 
   return HAL_OK;
 }
