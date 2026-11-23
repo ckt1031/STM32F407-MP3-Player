@@ -4,6 +4,16 @@ STM32F407ZG MP3-player firmware with a 240 × 320 ILI9341 touch UI, SD-card
 audio, DSP, and BLE remote control. The STM32 runs FreeRTOS, FatFs, minimp3,
 and BlueKitchen BTstack; an ESP32-S3 supplies the BLE controller over HCI UART.
 
+## Features
+
+- 240 × 320 ILI9341 touch UI for library browsing and playback.
+- MP3 playback from a FAT32 SD card at 44.1 or 48 kHz, mono or stereo.
+- Playback speed from 0.5x to 2.0x, with low-pass/high-pass filters and a
+  3-band EQ.
+- Touch, physical button, and rotary-encoder controls.
+- BLE remote control from a Web Bluetooth-compatible browser.
+- 16-bit stereo I2S output to the speaker and headphones.
+
 ## Build and flash
 
 Requirements: CMake 3.22+, Ninja, the ARM GNU toolchain, and
