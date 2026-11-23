@@ -76,7 +76,7 @@ static void audio_filter_bank_low_shelf(audio_filter_bank_biquad_t *stage,
                                         float sample_rate, int8_t gain_db) {
   /* RBJ low shelf with slope S = 1:
    * A = 10^(gain_dB/40), w0 = 2*pi*f0/fs
-   * alpha = sin(w0)/2 * sqrt(2*(A + 1/A))
+   * alpha = sin(w0)/sqrt(2)
    * b0 = A*((A+1) - (A-1)*cos(w0) + 2*sqrt(A)*alpha)
    * b1 = 2*A*((A-1) - (A+1)*cos(w0))
    * b2 = A*((A+1) - (A-1)*cos(w0) - 2*sqrt(A)*alpha)
@@ -88,7 +88,7 @@ static void audio_filter_bank_low_shelf(audio_filter_bank_biquad_t *stage,
   const float omega =
       2.0f * AUDIO_FILTER_BANK_PI * AUDIO_FILTER_BANK_BASS_HZ / sample_rate;
   const float cosine = cosf(omega);
-  const float alpha = sinf(omega) * 0.5f * sqrtf(2.0f * (gain + 1.0f / gain));
+  const float alpha = sinf(omega) * 0.7071067811865475f;
   const float root_gain = sqrtf(gain);
   audio_filter_bank_load(
       stage, (gain + 1.0f) + (gain - 1.0f) * cosine + 2.0f * root_gain * alpha,
@@ -130,7 +130,7 @@ static void audio_filter_bank_high_shelf(audio_filter_bank_biquad_t *stage,
                                          float sample_rate, int8_t gain_db) {
   /* RBJ high shelf with slope S = 1:
    * A = 10^(gain_dB/40), w0 = 2*pi*f0/fs
-   * alpha = sin(w0)/2 * sqrt(2*(A + 1/A))
+   * alpha = sin(w0)/sqrt(2)
    * b0 = A*((A+1) + (A-1)*cos(w0) + 2*sqrt(A)*alpha)
    * b1 = -2*A*((A-1) + (A+1)*cos(w0))
    * b2 = A*((A+1) + (A-1)*cos(w0) - 2*sqrt(A)*alpha)
@@ -142,7 +142,7 @@ static void audio_filter_bank_high_shelf(audio_filter_bank_biquad_t *stage,
   const float omega =
       2.0f * AUDIO_FILTER_BANK_PI * AUDIO_FILTER_BANK_TREBLE_HZ / sample_rate;
   const float cosine = cosf(omega);
-  const float alpha = sinf(omega) * 0.5f * sqrtf(2.0f * (gain + 1.0f / gain));
+  const float alpha = sinf(omega) * 0.7071067811865475f;
   const float root_gain = sqrtf(gain);
   audio_filter_bank_load(
       stage, (gain + 1.0f) - (gain - 1.0f) * cosine + 2.0f * root_gain * alpha,

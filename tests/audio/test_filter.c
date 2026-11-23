@@ -91,12 +91,17 @@ static void test_eq_response_by_band(void) {
   float baseline_low = dsp_rms(AUDIO_FILTER_BYPASS, flat, 100.0f);
   float baseline_mid = dsp_rms(AUDIO_FILTER_BYPASS, flat, 1000.0f);
   float baseline_high = dsp_rms(AUDIO_FILTER_BYPASS, flat, 8000.0f);
-  TEST_ASSERT_TRUE(dsp_rms(AUDIO_FILTER_BYPASS, bass, 100.0f) > 2.0f * baseline_low);
-  TEST_ASSERT_TRUE(dsp_rms(AUDIO_FILTER_BYPASS, bass_cut, 100.0f) <
-         0.6f * baseline_low);
+  /* RBJ S = 1 reference gains near the shelf transitions at 48 kHz. */
+  TEST_ASSERT_FLOAT_WITHIN(0.005f, 3.05165f,
+                          dsp_rms(AUDIO_FILTER_BYPASS, bass, 100.0f) /
+                              baseline_low);
+  TEST_ASSERT_FLOAT_WITHIN(0.005f, 0.32769f,
+                          dsp_rms(AUDIO_FILTER_BYPASS, bass_cut, 100.0f) /
+                              baseline_low);
   TEST_ASSERT_TRUE(dsp_rms(AUDIO_FILTER_BYPASS, mid, 1000.0f) > 2.0f * baseline_mid);
-  TEST_ASSERT_TRUE(dsp_rms(AUDIO_FILTER_BYPASS, treble, 8000.0f) >
-         2.0f * baseline_high);
+  TEST_ASSERT_FLOAT_WITHIN(0.005f, 3.32596f,
+                          dsp_rms(AUDIO_FILTER_BYPASS, treble, 8000.0f) /
+                              baseline_high);
   TEST_ASSERT_TRUE(dsp_rms(AUDIO_FILTER_BYPASS, bass, 1000.0f) >
          0.85f * baseline_mid);
   TEST_ASSERT_TRUE(dsp_rms(AUDIO_FILTER_BYPASS, treble, 1000.0f) >
