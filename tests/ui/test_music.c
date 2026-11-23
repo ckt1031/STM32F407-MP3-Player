@@ -221,9 +221,15 @@ static void test_encoder_counter_wraps_in_both_directions(void) {
 
 static void test_encoder_discards_outward_counts_at_volume_limit(void) {
   int32_t partial = 0;
-  TEST_ASSERT_EQUAL_INT32(200, gpio_rotary_enc_adjust(199, 7, &partial, 0, 200));
+  TEST_ASSERT_EQUAL_INT32(
+      AUDIO_MAX_VOLUME,
+      gpio_rotary_enc_adjust(AUDIO_MAX_VOLUME - 1U, 7, &partial, 0,
+                             AUDIO_MAX_VOLUME));
   TEST_ASSERT_EQUAL_INT32(0, partial);
-  TEST_ASSERT_EQUAL_INT32(199, gpio_rotary_enc_adjust(200, -4, &partial, 0, 200));
+  TEST_ASSERT_EQUAL_INT32(
+      AUDIO_MAX_VOLUME - 1U,
+      gpio_rotary_enc_adjust(AUDIO_MAX_VOLUME, -4, &partial, 0,
+                             AUDIO_MAX_VOLUME));
 }
 
 static void test_encoder_interrupt_only_notifies_ui_when_kernel_is_active(void) {
@@ -430,10 +436,11 @@ static void test_background_playback_keeps_controls_and_library_independent(void
   music_handle_controls(&background);
   TEST_ASSERT_TRUE(audio_state == AUDIO_PAUSED && speed == AUDIO_SPEED_1_25X);
   TEST_ASSERT_TRUE(volume == 51U && draw_calls == before_background);
-  volume = 199U;
+  volume = AUDIO_MAX_VOLUME - 1U;
   const ui_input_t raise_volume = {.encoder_delta = 8};
   music_handle_controls(&raise_volume);
-  TEST_ASSERT_TRUE(volume == 200U && draw_calls == before_background);
+  TEST_ASSERT_TRUE(volume == AUDIO_MAX_VOLUME &&
+                   draw_calls == before_background);
   const ui_input_t next_track = {.next = true};
   music_handle_controls(&next_track);
   TEST_ASSERT_TRUE(strcmp(played, "second") == 0 && selected_index == 1U);

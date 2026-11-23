@@ -26,7 +26,7 @@ void ble_player_write(const uint8_t *value, size_t length) {
   /*
    * The first byte is the opcode. The remaining bytes are the payload.
    * 0x01 play, 0x02 pause, 0x03 previous track, 0x04 next track (no payload).
-   * 0x10 set volume (one byte, 0–200%).
+   * 0x10 set volume (one byte, 0 to AUDIO_MAX_VOLUME percent).
    * 0x11 select an audio filter (one byte, audio_filter_t).
    * 0x12 set bass, mid, and treble (three signed bytes, -12 to +12 dB each).
    * 0x13 select a playback speed (one byte, audio_speed_t).

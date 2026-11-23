@@ -40,7 +40,7 @@ x_{\mathrm{resampled}}[n] = x[i] + \delta\,(x[i+1]-x[i]).
 $$
 
 Mono input uses the same value for left and right. The interpolated sample is
-then multiplied by $V/100$, where $V$ is the 0–200% volume setting.
+then multiplied by $V/100$, where $V$ is the 0–100% volume setting.
 
 Changing playback speed also changes pitch.
 

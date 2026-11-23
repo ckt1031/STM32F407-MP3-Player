@@ -55,7 +55,8 @@ target_link_libraries(audio_filter PRIVATE m)
 target_link_libraries(audio_pcm PRIVATE m)
 target_link_libraries(audio_stream PRIVATE m)
 
-add_host_test(buttons buttons/test_buttons.c "${app}/Src/gpio/gpio_buttons.c")
+add_host_test(buttons buttons/test_buttons.c
+  "${app}/Src/gpio/gpio_buttons.c" "${app}/Src/gpio/gpio_exti.c")
 target_include_directories(buttons BEFORE PRIVATE buttons/stubs)
 
 add_host_test(ble_player ble_player/test_player.c "${app}/Src/ble/ble_player.c")
