@@ -48,3 +48,7 @@ For 16-bit stereo with MCLK disabled, the reference manual gives `Fs = I2SCLK / 
 | 48,000 Hz | 54 | 1 | 48,165.138 Hz | +0.3440% |
 
 See the [STM32 reference manual](datasheets/stm32f407-reference-sheet.pdf), [MAX98357A datasheet](datasheets/MAX98357A.pdf) and [PCM5102A datasheet](datasheets/PCM5102A.pdf).
+
+## Build options
+
+`XPT2046_REVERSED_DEFAULT` selects the reversed XPT2046 axis mapping at startup. Pass `-DXPT2046_REVERSED_DEFAULT=ON` to CMake for panels that need it; the default orientation matches the current board.
