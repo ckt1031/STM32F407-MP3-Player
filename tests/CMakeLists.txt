@@ -64,7 +64,7 @@ add_host_test(ble_uart ble_uart/test_uart.c "${app}/Src/ble/ble_uart.c")
 target_include_directories(ble_uart BEFORE PRIVATE ble_uart/stubs)
 
 add_host_test(native_music native_ui/test_music.c
-  "${app}/Src/gpio/gpio_rotatary_enc.c" "${app}/Src/ui/button.c")
+  "${app}/Src/gpio/gpio_rotary_enc.c" "${app}/Src/ui/button.c")
 target_include_directories(native_music BEFORE PRIVATE native_ui/stubs)
 add_host_test(native_gfx native_ui/test_gfx.c
   "${app}/Src/ui/gfx.c" "${app}/Src/ui/font8x16.c")

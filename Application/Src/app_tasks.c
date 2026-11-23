@@ -8,7 +8,7 @@
 #include "display/spi1_bus.h"
 #include "display/xpt2046.h"
 #include "gpio/gpio_buttons.h"
-#include "gpio/gpio_rotatary_enc.h"
+#include "gpio/gpio_rotary_enc.h"
 #include "main.h"
 #include "storage.h"
 #include "ui/native_ui.h"
@@ -24,7 +24,7 @@ static void app_ui_task(void *argument) {
   }
   xpt2046_init();
 
-  if (gpio_rotatary_enc_init() != HAL_OK) {
+  if (gpio_rotary_enc_init() != HAL_OK) {
     Error_Handler();
   }
   native_ui_run();

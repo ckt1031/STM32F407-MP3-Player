@@ -5,7 +5,7 @@
 #include "ble/ble_player.h"
 #include "cmsis_os2.h"
 #include "display/ili9341.h"
-#include "gpio/gpio_rotatary_enc.h"
+#include "gpio/gpio_rotary_enc.h"
 #include "storage.h"
 #include "ui/button.h"
 #include "ui/draw.h"
@@ -491,7 +491,7 @@ static void music_player_open(size_t index) {
   snprintf(selected_filename, sizeof(selected_filename), "%s", filename);
   ble_player_set_title(selected_filename);
   encoder_partial_counts = 0;
-  gpio_rotatary_enc_snapshot();
+  gpio_rotary_enc_snapshot();
   if (!current_track) {
     command_busy = !audio_play(selected_filename);
   }
@@ -653,8 +653,8 @@ void music_handle_controls(const ui_input_t *input) {
   }
   if (input->encoder_delta != 0) {
     int32_t value =
-        gpio_rotatary_enc_adjust(audio_get_volume(), input->encoder_delta,
-                                 &encoder_partial_counts, 0, AUDIO_MAX_VOLUME);
+        gpio_rotary_enc_adjust(audio_get_volume(), input->encoder_delta,
+                               &encoder_partial_counts, 0, AUDIO_MAX_VOLUME);
     music_set_volume(value);
   }
 }

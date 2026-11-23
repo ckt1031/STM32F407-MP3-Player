@@ -1,8 +1,12 @@
-#include "gpio/gpio_rotatary_enc.h"
+#include "gpio/gpio_rotary_enc.h"
 
 #include "app_tasks.h"
 
 extern TIM_HandleTypeDef htim4;
+
+/**
+ * TIM channel natively to debouncing for E11 Rotary
+ */
 
 // MAX: 65535, MIN: 0
 static uint16_t previous_count;
@@ -10,15 +14,15 @@ static uint16_t previous_count;
 /* One step per quadrature cycle; check against the module's detents. */
 #define ENCODER_COUNTS_PER_STEP 4
 
-HAL_StatusTypeDef gpio_rotatary_enc_init(void) {
+HAL_StatusTypeDef gpio_rotary_enc_init(void) {
   return HAL_TIM_Encoder_Start_IT(&htim4, TIM_CHANNEL_ALL);
 }
 
-void gpio_rotatary_enc_snapshot(void) {
+void gpio_rotary_enc_snapshot(void) {
   previous_count = (uint16_t)__HAL_TIM_GET_COUNTER(&htim4);
 }
 
-int32_t gpio_rotatary_enc_read_delta(void) {
+int32_t gpio_rotary_enc_read_delta(void) {
   /* The encoder sends two digital signals to TIM4: A on CH1 (PB6) and B on
    * CH2 (PB7).
    *
@@ -47,9 +51,9 @@ int32_t gpio_rotatary_enc_read_delta(void) {
   return delta;
 }
 
-int32_t gpio_rotatary_enc_adjust(int32_t value, int32_t delta,
-                                 int32_t *partial_counts, int32_t min,
-                                 int32_t max) {
+int32_t gpio_rotary_enc_adjust(int32_t value, int32_t delta,
+                               int32_t *partial_counts, int32_t min,
+                               int32_t max) {
   *partial_counts += delta;
   value += *partial_counts / ENCODER_COUNTS_PER_STEP;
   *partial_counts %= ENCODER_COUNTS_PER_STEP;
@@ -79,5 +83,5 @@ void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef *htim) {
 
   /* Priority 5 permits this ISR-safe call. The counter retains net movement
    * when multiple wakeups merge. */
-  (void)osThreadFlagsSet(UserInterfaceHandle, GPIO_ROTATARY_ENC_FLAG);
+  (void)osThreadFlagsSet(UserInterfaceHandle, GPIO_ROTARY_ENC_FLAG);
 }

@@ -4,7 +4,7 @@
 #include "cmsis_os2.h"
 #include "display/xpt2046.h"
 #include "gpio/gpio_buttons.h"
-#include "gpio/gpio_rotatary_enc.h"
+#include "gpio/gpio_rotary_enc.h"
 #include "main.h"
 #include "storage.h"
 #include "ui/music.h"
@@ -12,7 +12,7 @@
 
 #define UI_TOUCH_PERIOD_MS 20U
 #define UI_INPUT_FLAGS                                                         \
-  (GPIO_BUTTONS_FLAGS | GPIO_BUTTON_SPEED_LONG | GPIO_ROTATARY_ENC_FLAG |      \
+  (GPIO_BUTTONS_FLAGS | GPIO_BUTTON_SPEED_LONG | GPIO_ROTARY_ENC_FLAG |        \
    STORAGE_READY_FLAG | TOUCH_IRQ_FLAG)
 
 static const ui_screen_t *active_screen;
@@ -27,7 +27,7 @@ void ui_set_screen(const ui_screen_t *screen) {
 _Noreturn void native_ui_run(void) {
   xpt2046_sample_t sample = {0};
 
-  gpio_rotatary_enc_snapshot();
+  gpio_rotary_enc_snapshot();
   music_open();
 
   /* Flags wake the UI for other inputs; the timeout also gives touch a
@@ -52,8 +52,8 @@ _Noreturn void native_ui_run(void) {
         .speed = (flags & GPIO_BUTTON_SPEED) != 0U,
         .speaker_toggle = (flags & GPIO_BUTTON_SPEED_LONG) != 0U,
         .storage_ready = (flags & STORAGE_READY_FLAG) != 0U,
-        .encoder_delta = (flags & GPIO_ROTATARY_ENC_FLAG) != 0U
-                             ? gpio_rotatary_enc_read_delta()
+        .encoder_delta = (flags & GPIO_ROTARY_ENC_FLAG) != 0U
+                             ? gpio_rotary_enc_read_delta()
                              : 0,
         .touch_x = sample.x,
         .touch_y = sample.y,
