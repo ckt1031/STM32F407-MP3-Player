@@ -1,4 +1,5 @@
 #include "app_tasks.h"
+#include "app_util.h"
 #include "audio/audio.h"
 
 #include "ble/ble_host.h"
@@ -11,7 +12,13 @@
 #include "gpio/gpio_rotary_enc.h"
 #include "main.h"
 #include "storage.h"
-#include "ui/native_ui.h"
+#include "ui/music.h"
+#include "ui/screen.h"
+
+#define UI_TOUCH_POLL_MS 20U
+#define UI_WAKE_FLAGS                                                          \
+  (GPIO_BUTTONS_FLAGS | GPIO_BUTTON_SPEED_LONG | GPIO_ROTARY_ENC_FLAG |        \
+   STORAGE_READY_FLAG | TOUCH_IRQ_FLAG)
 
 osThreadId_t UserInterfaceHandle;
 osThreadId_t StorageHandle;
@@ -27,7 +34,45 @@ static void app_ui_task(void *argument) {
   if (gpio_rotary_enc_init() != HAL_OK) {
     Error_Handler();
   }
-  native_ui_run();
+
+  xpt2046_sample_t sample = {0};
+  bool touch_was_down = false;
+
+  gpio_rotary_enc_snapshot();
+  music_open();
+
+  /* Input flags wake the UI task; the timeout also polls touch. All screen
+   * drawing and touch SPI activity stay in this task. */
+  for (;;) {
+    uint32_t flags = osThreadFlagsWait(UI_WAKE_FLAGS, osFlagsWaitAny,
+                                       APP_MS_TO_TICKS(UI_TOUCH_POLL_MS));
+    if ((flags & osFlagsError) != 0U) {
+      flags = 0U;
+    }
+
+    if (xpt2046_poll(&sample) != HAL_OK) {
+      Error_Handler();
+    }
+    ui_input_t input = {
+        .play = (flags & GPIO_BUTTON_PLAY) != 0U,
+        .previous = (flags & GPIO_BUTTON_PREV) != 0U,
+        .next = (flags & GPIO_BUTTON_NEXT) != 0U,
+        .speed = (flags & GPIO_BUTTON_SPEED) != 0U,
+        .speaker_toggle = (flags & GPIO_BUTTON_SPEED_LONG) != 0U,
+        .storage_ready = (flags & STORAGE_READY_FLAG) != 0U,
+        .encoder_delta = (flags & GPIO_ROTARY_ENC_FLAG) != 0U
+                             ? gpio_rotary_enc_read_delta()
+                             : 0,
+        .touch_x = sample.x,
+        .touch_y = sample.y,
+        .touch_pressed = sample.pressed && !touch_was_down,
+        .touch_active = sample.pressed,
+    };
+    touch_was_down = sample.pressed;
+    music_handle_controls(&input);
+    music_service();
+    ui_dispatch_input(&input);
+  }
 }
 
 static void app_storage_task(void *argument) {
@@ -48,8 +93,7 @@ void app_tasks_start(void) {
 
   static const osThreadAttr_t ui_attributes = {
       .name = "UserInterface",
-      /* Native drawing, text formatting, and music navigation share this
-       * stack. */
+      /* Drawing, text formatting, and music navigation share this stack. */
       .stack_size = 4096,
       .priority = osPriorityNormal,
   };

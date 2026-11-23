@@ -78,9 +78,9 @@ void ui_draw_text(uint16_t x, uint16_t y, uint16_t width, const char *text,
   (void)alignment;
 }
 
-void ui_set_screen(const ui_screen_t *screen) {
+void ui_show_screen(const ui_screen_t *screen) {
   active_test_screen = screen;
-  music_screen_changed(screen);
+  music_screen_entered(screen);
   screen->draw();
 }
 
@@ -374,7 +374,7 @@ static void test_background_navigation_completes_while_equalizer_visible(void) {
   music_view = MUSIC_VIEW_PLAYER;
   music_navigate(false);
   TEST_ASSERT_TRUE(navigation_pending);
-  ui_set_screen(&equalizer_screen);
+  ui_show_screen(&equalizer_screen);
   set_result(1U, 4U, true);
   unsigned before_completion = draw_calls;
   const ui_input_t ready = {.storage_ready = true};
@@ -383,7 +383,7 @@ static void test_background_navigation_completes_while_equalizer_visible(void) {
   TEST_ASSERT_TRUE(!navigation_pending && !scan_pending);
   TEST_ASSERT_EQUAL_STRING("1-0", played);
   TEST_ASSERT_TRUE(draw_calls == before_completion);
-  ui_set_screen(&player_screen);
+  ui_show_screen(&player_screen);
   TEST_ASSERT_EQUAL_STRING("1-0", player_name_text);
 }
 
@@ -398,7 +398,7 @@ static void test_background_playback_keeps_controls_and_library_independent(void
   TEST_ASSERT_TRUE(page == 1U && scan_page == 1U && requested[requests - 1] == 1U);
 
   /* A scan finishing on another screen must not paint a hidden music page. */
-  ui_set_screen(&background_screen);
+  ui_show_screen(&background_screen);
   const ui_input_t ready = {.storage_ready = true};
   unsigned before_background = draw_calls;
   set_result(1U, 4U, true);
@@ -453,7 +453,7 @@ static void test_background_playback_keeps_controls_and_library_independent(void
 
   music_open();
   TEST_ASSERT_TRUE(active_test_screen == &library_screen);
-  ui_set_screen(&player_screen);
+  ui_show_screen(&player_screen);
   TEST_ASSERT_EQUAL_STRING("1-0", player_name_text);
   const ui_input_t play_button = {.play = true};
   music_handle_controls(&play_button);
@@ -515,7 +515,7 @@ static void test_speed_button_cycles_all_speeds(void) {
 static void test_touch_buttons_activate_on_release(void) {
   /* Equalizer bands use release-activated minus and plus buttons. */
   equalizer = (audio_eq_t){0};
-  ui_set_screen(&equalizer_screen);
+  ui_show_screen(&equalizer_screen);
   const ui_input_t slider_press = {
       .touch_x = 120,
       .touch_y = 108,

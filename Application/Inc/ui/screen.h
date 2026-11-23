@@ -36,7 +36,11 @@ typedef struct {
   void (*handle_input)(const ui_input_t *input);
 } ui_screen_t;
 
-void ui_set_screen(const ui_screen_t *screen);
+/* Show a screen immediately, then route input snapshots to the visible
+ * screen. Both run in the UI task. */
+void ui_show_screen(const ui_screen_t *screen);
+void ui_dispatch_input(const ui_input_t *input);
+
 static inline bool ui_input_contains(const ui_input_t *input, ui_rect_t rect) {
   int16_t x = input->touch_x;
   int16_t y = input->touch_y;

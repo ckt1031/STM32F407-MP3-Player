@@ -1,7 +1,7 @@
 # ELEC3300 Project (Group 32)
 
 - STM32F407ZG MP3-player firmware with an ESP32-S3 BLE controller.
-- The STM32 firmware uses FreeRTOS, HAL, FatFs, minimp3, BlueKitchen BTstack, and a native
+- The STM32 firmware uses FreeRTOS, HAL, FatFs, minimp3, BlueKitchen BTstack, and a direct
   immediate-mode ILI9341 UI.
 - The ESP32-S3 runs controller-only HCI firmware.
 
