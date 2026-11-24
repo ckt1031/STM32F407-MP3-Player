@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="980" viewBox="0 0 1500 980">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="64.0" y="52.0" font-family="Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#202124" text-anchor="start">No-audio-DMA playback benchmark</text>
+<text x="64.0" y="82.0" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#5f6368" text-anchor="start">STM32F407 @ 168 MHz | SDIO 24 MHz | 2,304 stereo frames per half | 32 cases x 5 s | I2S2 TXE interrupt, no I2S DMA</text>
+<text x="64.0" y="105.0" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#137333" text-anchor="start">All 32 cases passed; every measured case recorded zero output queue, timeout, error, and underrun faults.</text>
+<text x="64.0" y="160.0" font-family="Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#202124" text-anchor="start">Average audio-task CPU</text>
+<line x1="122.0" y1="428.0" x2="699.0" y2="428.0" stroke="#dfe3e8" stroke-width="1"/>
+<text x="112.0" y="432.0" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f6368" text-anchor="end">0%</text>
+<line x1="122.0" y1="381.2" x2="699.0" y2="381.2" stroke="#dfe3e8" stroke-width="1"/>
+<text x="112.0" y="385.2" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f6368" text-anchor="end">8%</text>
+<line x1="122.0" y1="334.4" x2="699.0" y2="334.4" stroke="#dfe3e8" stroke-width="1"/>
+<text x="112.0" y="338.4" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f6368" text-anchor="end">16%</text>
+<line x1="122.0" y1="287.6" x2="699.0" y2="287.6" stroke="#dfe3e8" stroke-width="1"/>
+<text x="112.0" y="291.6" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f6368" text-anchor="end">24%</text>
+<line x1="122.0" y1="240.8" x2="699.0" y2="240.8" stroke="#dfe3e8" stroke-width="1"/>
+<text x="112.0" y="244.8" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f6368" text-anchor="end">32%</text>
+<line x1="122.0" y1="194.0" x2="699.0" y2="194.0" stroke="#dfe3e8" stroke-width="1"/>
+<text x="112.0" y="198.0" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f6368" text-anchor="end">40%</text>
+<text x="194.1" y="452.0" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#202124" text-anchor="middle">0.5x</text>
+<text x="338.4" y="452.0" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#202124" text-anchor="middle">1x</text>
+<text x="482.6" y="452.0" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#202124" text-anchor="middle">1.5x</text>
+<text x="626.9" y="452.0" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#202124" text-anchor="middle">2x</text>
+<rect x="150.1" y="334.0" width="42.0" height="94.0" rx="3" fill="#0072B2" stroke="none"/>
+<text x="171.1" y="327.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#202124" text-anchor="middle">16.1</text>
+<rect x="294.4" y="286.7" width="42.0" height="141.3" rx="3" fill="#0072B2" stroke="none"/>
+<text x="315.4" y="279.7" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#202124" text-anchor="middle">24.1</text>
+<rect x="438.6" y="239.5" width="42.0" height="188.5" rx="3" fill="#0072B2" stroke="none"/>
+<text x="459.6" y="232.5" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#202124" text-anchor="middle">32.2</text>
+<rect x="582.9" y="192.0" width="42.0" height="236.0" rx="3" fill="#0072B2" stroke="none"/>
+<text x="603.9" y="185.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#202124" text-anchor="middle">40.3</text>
+<rect x="196.1" y="340.8" width="42.0" height="87.2" rx="3" fill="#E69F00" stroke="none"/>
+<text x="217.1" y="333.8" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#202124" text-anchor="middle">14.9</text>
+<rect x="340.4" y="296.0" width="42.0" height="132.0" rx="3" fill="#E69F00" stroke="none"/>
+<text x="361.4" y="289.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#202124" text-anchor="middle">22.6</text>
+<rect x="484.6" y="251.1" width="42.0" height="176.9" rx="3" fill="#E69F00" stroke="none"/>
+<text x="505.6" y="244.1" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#202124" text-anchor="middle">30.2</text>
+<rect x="628.9" y="206.1" width="42.0" height="221.9" rx="3" fill="#E69F00" stroke="none"/>
+<text x="649.9" y="199.1" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#202124" text-anchor="middle">37.9</text>
+<rect x="516.0" y="147.0" width="12.0" height="12.0" rx="2" fill="#0072B2" stroke="none"/>
+<text x="534.0" y="158.0" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#0072B2" text-anchor="start">TXE IRQ</text>
+<rect x="608.0" y="147.0" width="12.0" height="12.0" rx="2" fill="#E69F00" stroke="none"/>
+<text x="626.0" y="158.0" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#E69F00" text-anchor="start">circular DMA</text>
+<text x="800.0" y="160.0" font-family="Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#202124" text-anchor="start">Worst-case audio-task CPU</text>
+<line x1="858.0" y1="428.0" x2="1415.0" y2="428.0" stroke="#dfe3e8" stroke-width="1"/>
+<text x="848.0" y="432.0" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f6368" text-anchor="end">0%</text>
+<line x1="858.0" y1="381.2" x2="1415.0" y2="381.2" stroke="#dfe3e8" stroke-width="1"/>
+<text x="848.0" y="385.2" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f6368" text-anchor="end">10%</text>
+<line x1="858.0" y1="334.4" x2="1415.0" y2="334.4" stroke="#dfe3e8" stroke-width="1"/>
+<text x="848.0" y="338.4" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f6368" text-anchor="end">20%</text>
+<line x1="858.0" y1="287.6" x2="1415.0" y2="287.6" stroke="#dfe3e8" stroke-width="1"/>
+<text x="848.0" y="291.6" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f6368" text-anchor="end">30%</text>
+<line x1="858.0" y1="240.8" x2="1415.0" y2="240.8" stroke="#dfe3e8" stroke-width="1"/>
+<text x="848.0" y="244.8" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f6368" text-anchor="end">40%</text>
+<line x1="858.0" y1="194.0" x2="1415.0" y2="194.0" stroke="#dfe3e8" stroke-width="1"/>
+<text x="848.0" y="198.0" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f6368" text-anchor="end">50%</text>
+<text x="927.6" y="452.0" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#202124" text-anchor="middle">0.5x</text>
+<text x="1066.9" y="452.0" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#202124" text-anchor="middle">1x</text>
+<text x="1206.1" y="452.0" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#202124" text-anchor="middle">1.5x</text>
+<text x="1345.4" y="452.0" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#202124" text-anchor="middle">2x</text>
+<rect x="883.6" y="330.6" width="42.0" height="97.4" rx="3" fill="#0072B2" stroke="none"/>
+<text x="904.6" y="323.6" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#202124" text-anchor="middle">20.8</text>
+<rect x="1022.9" y="291.6" width="42.0" height="136.4" rx="3" fill="#0072B2" stroke="none"/>
+<text x="1043.9" y="284.6" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#202124" text-anchor="middle">29.1</text>
+<rect x="1162.1" y="252.3" width="42.0" height="175.7" rx="3" fill="#0072B2" stroke="none"/>
+<text x="1183.1" y="245.3" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#202124" text-anchor="middle">37.5</text>
+<rect x="1301.4" y="213.4" width="42.0" height="214.6" rx="3" fill="#0072B2" stroke="none"/>
+<text x="1322.4" y="206.4" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#202124" text-anchor="middle">45.9</text>
+<rect x="929.6" y="338.4" width="42.0" height="89.6" rx="3" fill="#E69F00" stroke="none"/>
+<text x="950.6" y="331.4" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#202124" text-anchor="middle">19.1</text>
+<rect x="1068.9" y="301.2" width="42.0" height="126.8" rx="3" fill="#E69F00" stroke="none"/>
+<text x="1089.9" y="294.2" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#202124" text-anchor="middle">27.1</text>
+<rect x="1208.1" y="263.9" width="42.0" height="164.1" rx="3" fill="#E69F00" stroke="none"/>
+<text x="1229.1" y="256.9" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#202124" text-anchor="middle">35.1</text>
+<rect x="1347.4" y="226.6" width="42.0" height="201.4" rx="3" fill="#E69F00" stroke="none"/>
+<text x="1368.4" y="219.6" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#202124" text-anchor="middle">43.0</text>
+<text x="64.0" y="540.0" font-family="Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#202124" text-anchor="start">Worst refill p99 vs half-buffer deadline</text>
+<line x1="122.0" y1="808.0" x2="699.0" y2="808.0" stroke="#dfe3e8" stroke-width="1"/>
+<text x="112.0" y="812.0" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f6368" text-anchor="end">0 ms</text>
+<line x1="122.0" y1="761.2" x2="699.0" y2="761.2" stroke="#dfe3e8" stroke-width="1"/>
+<text x="112.0" y="765.2" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f6368" text-anchor="end">12 ms</text>
+<line x1="122.0" y1="714.4" x2="699.0" y2="714.4" stroke="#dfe3e8" stroke-width="1"/>
+<text x="112.0" y="718.4" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f6368" text-anchor="end">24 ms</text>
+<line x1="122.0" y1="667.6" x2="699.0" y2="667.6" stroke="#dfe3e8" stroke-width="1"/>
+<text x="112.0" y="671.6" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f6368" text-anchor="end">36 ms</text>
+<line x1="122.0" y1="620.8" x2="699.0" y2="620.8" stroke="#dfe3e8" stroke-width="1"/>
+<text x="112.0" y="624.8" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f6368" text-anchor="end">48 ms</text>
+<line x1="122.0" y1="574.0" x2="699.0" y2="574.0" stroke="#dfe3e8" stroke-width="1"/>
+<text x="112.0" y="578.0" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f6368" text-anchor="end">60 ms</text>
+<text x="194.1" y="832.0" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#202124" text-anchor="middle">0.5x</text>
+<text x="338.4" y="832.0" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#202124" text-anchor="middle">1x</text>
+<text x="482.6" y="832.0" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#202124" text-anchor="middle">1.5x</text>
+<text x="626.9" y="832.0" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#202124" text-anchor="middle">2x</text>
+<polyline points="194.1,766.3 338.4,750.8 482.6,734.3 626.9,717.4" fill="none" stroke="#0072B2" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="194.1" cy="766.3" r="5" fill="#0072B2"/>
+<text x="194.1" y="755.3" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#0072B2" text-anchor="middle">10.7</text>
+<circle cx="338.4" cy="750.8" r="5" fill="#0072B2"/>
+<text x="338.4" y="739.8" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#0072B2" text-anchor="middle">14.7</text>
+<circle cx="482.6" cy="734.3" r="5" fill="#0072B2"/>
+<text x="482.6" y="723.3" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#0072B2" text-anchor="middle">18.9</text>
+<circle cx="626.9" cy="717.4" r="5" fill="#0072B2"/>
+<text x="626.9" y="706.4" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#0072B2" text-anchor="middle">23.2</text>
+<line x1="122.0" y1="620.8" x2="699.0" y2="620.8" stroke="#0072B2" stroke-width="1.3" stroke-dasharray="7 5"/>
+<text x="694.0" y="613.8" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#0072B2" text-anchor="end">48 kHz deadline 48.0 ms</text>
+<polyline points="194.1,765.9 338.4,749.3 482.6,731.3 626.9,715.6" fill="none" stroke="#D55E00" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="194.1" cy="765.9" r="5" fill="#D55E00"/>
+<text x="194.1" y="784.9" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#D55E00" text-anchor="middle">10.8</text>
+<circle cx="338.4" cy="749.3" r="5" fill="#D55E00"/>
+<text x="338.4" y="768.3" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#D55E00" text-anchor="middle">15.0</text>
+<circle cx="482.6" cy="731.3" r="5" fill="#D55E00"/>
+<text x="482.6" y="750.3" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#D55E00" text-anchor="middle">19.7</text>
+<circle cx="626.9" cy="715.6" r="5" fill="#D55E00"/>
+<text x="626.9" y="734.6" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#D55E00" text-anchor="middle">23.7</text>
+<line x1="122.0" y1="604.2" x2="699.0" y2="604.2" stroke="#D55E00" stroke-width="1.3" stroke-dasharray="7 5"/>
+<text x="694.0" y="597.2" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#D55E00" text-anchor="end">44.1 kHz deadline 52.2 ms</text>
+<line x1="560.0" y1="535.0" x2="592.0" y2="535.0" stroke="#0072B2" stroke-width="3"/>
+<text x="599.0" y="540.0" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#0072B2" text-anchor="start">48 kHz</text>
+<line x1="660.0" y1="535.0" x2="692.0" y2="535.0" stroke="#D55E00" stroke-width="3"/>
+<text x="699.0" y="540.0" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#D55E00" text-anchor="start">44.1 kHz</text>
+<text x="800.0" y="540.0" font-family="Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#202124" text-anchor="start">Result summary</text>
+<line x1="800.0" y1="570.0" x2="1410.0" y2="570.0" stroke="#dfe3e8" stroke-width="1"/>
+<text x="800.0" y="590.0" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#5f6368" text-anchor="start">Cases passed</text>
+<text x="1050.0" y="590.0" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#202124" text-anchor="start">32 / 32</text>
+<line x1="800.0" y1="622.0" x2="1410.0" y2="622.0" stroke="#dfe3e8" stroke-width="1"/>
+<text x="800.0" y="642.0" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#5f6368" text-anchor="start">Output underruns / errors</text>
+<text x="1050.0" y="642.0" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#202124" text-anchor="start">0 / 0</text>
+<line x1="800.0" y1="674.0" x2="1410.0" y2="674.0" stroke="#dfe3e8" stroke-width="1"/>
+<text x="800.0" y="694.0" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#5f6368" text-anchor="start">Audio CPU delta</text>
+<text x="1050.0" y="694.0" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#202124" text-anchor="start">+1.79 points on average</text>
+<line x1="800.0" y1="726.0" x2="1410.0" y2="726.0" stroke="#dfe3e8" stroke-width="1"/>
+<text x="800.0" y="746.0" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#5f6368" text-anchor="start">Worst audio CPU</text>
+<text x="1050.0" y="746.0" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#202124" text-anchor="start">45.86% IRQ vs 43.04% DMA</text>
+<line x1="800.0" y1="778.0" x2="1410.0" y2="778.0" stroke="#dfe3e8" stroke-width="1"/>
+<text x="800.0" y="798.0" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#5f6368" text-anchor="start">Closest refill</text>
+<text x="1050.0" y="798.0" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#202124" text-anchor="start">23.2 ms / 48.0 ms (48% budget)</text>
+<line x1="800.0" y1="830.0" x2="1410.0" y2="830.0" stroke="#dfe3e8" stroke-width="1"/>
+<text x="800.0" y="850.0" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#5f6368" text-anchor="start">Audio stack free</text>
+<text x="1050.0" y="850.0" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#202124" text-anchor="start">7,408 B minimum</text>
+<line x1="800.0" y1="882.0" x2="1410.0" y2="882.0" stroke="#dfe3e8" stroke-width="1"/>
+<text x="800.0" y="902.0" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#5f6368" text-anchor="start">SD read maximum</text>
+<text x="1050.0" y="902.0" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#202124" text-anchor="start">0.556 ms</text>
+<line x1="800.0" y1="934.0" x2="1410.0" y2="934.0" stroke="#dfe3e8" stroke-width="1"/>
+<text x="64.0" y="936.0" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f6368" text-anchor="start">Source: benchmark_result-no-dma.log compared with benchmark_result-sdio24.log. CPU values include interrupt time attributed by FreeRTOS.</text>
+</svg>
