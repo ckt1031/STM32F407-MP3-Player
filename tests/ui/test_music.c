@@ -29,6 +29,8 @@ osThreadId_t UserInterfaceHandle = &htim4;
 static osKernelState_t kernel_state;
 static uint32_t encoder_flags;
 
+uint32_t SystemCoreClock = 168000000U;
+
 uint32_t osKernelGetTickCount(void) { return 0U; }
 uint32_t osKernelGetTickFreq(void) { return 1000U; }
 osKernelState_t osKernelGetState(void) { return kernel_state; }
@@ -152,6 +154,11 @@ bool audio_set_eq(audio_eq_t value) {
 }
 
 audio_eq_t audio_get_eq(void) { return equalizer; }
+
+bool audio_spectrum_read(audio_spectrum_frame_t *frame) {
+  (void)frame;
+  return false;
+}
 
 bool ble_player_take_command(ble_player_command_t *command) {
   if (remote_next == remote_count) {

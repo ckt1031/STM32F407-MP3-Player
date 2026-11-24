@@ -9,6 +9,8 @@ typedef struct {
   uint16_t counter;
 } TIM_HandleTypeDef;
 
+extern uint32_t SystemCoreClock;
+
 extern const uint8_t test_tim4;
 #define TIM4 (&test_tim4)
 #define TIM_CHANNEL_ALL 0x3cU

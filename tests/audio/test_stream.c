@@ -149,6 +149,14 @@ osStatus_t audio_output_wait(uint8_t *half, uint32_t timeout) {
   return osErrorTimeout;
 }
 
+bool audio_spectrum_init(void) { return true; }
+void audio_spectrum_update(const int16_t *pcm, size_t frames,
+                           uint32_t sample_rate) {
+  (void)pcm;
+  (void)frames;
+  (void)sample_rate;
+}
+
 /* The command queue deliberately has the same bounded-copy behavior as CMSIS.
  */
 static unsigned char queue[4][sizeof(audio_command_t)];
