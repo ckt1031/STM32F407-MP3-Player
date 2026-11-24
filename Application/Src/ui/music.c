@@ -107,6 +107,8 @@ static ui_button_t equalizer_reset_button = {
 };
 static ui_button_t library_row_buttons[STORAGE_PAGE_SIZE];
 
+static enum { REPEAT_OFF, REPEAT_ONE, REPEAT_ALL } repeat_mode;
+static bool finish_handled;
 static music_view_t music_view;
 static uint32_t page;
 static uint32_t selected_page;
@@ -569,6 +571,14 @@ static void music_library_draw(void) {
                UI_ALIGN_CENTER);
 }
 
+static void music_repeat_draw(void) {
+  if (music_view == MUSIC_VIEW_PLAYER) {
+    const char *labels[] = {"LOOP OFF", "LOOP ONE", "LOOP ALL"};
+    ui_draw_text(64U, 38U, 112U, labels[repeat_mode], UI_THEME_MUTED,
+                 UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
+  }
+}
+
 static void music_player_draw(void) {
   ui_draw_fill(0U, 0U, ILI9341_WIDTH, ILI9341_HEIGHT, UI_THEME_BACKGROUND);
   ui_page_draw_back();
@@ -590,12 +600,20 @@ static void music_player_draw(void) {
   ui_button_draw(&player_eq_button, "EQ", UI_THEME_TEXT);
   ui_button_draw(&player_spectrum_button, "FFT", UI_THEME_TEXT);
   music_speaker_draw();
+  music_repeat_draw();
   music_volume_draw();
   last_player_tick = osKernelGetTickCount();
 }
 
-static void music_play_selection(const char *filename, size_t index) {
+static void music_request_play(const char *filename) {
   command_busy = !audio_play(filename);
+  if (!command_busy) {
+    finish_handled = true;
+  }
+}
+
+static void music_play_selection(const char *filename, size_t index) {
+  music_request_play(filename);
   if (!command_busy) {
     selected_index = index;
     snprintf(selected_filename, sizeof(selected_filename), "%.*s",
@@ -623,7 +641,7 @@ static void music_player_open(size_t index) {
   encoder_partial_counts = 0;
   gpio_rotary_enc_snapshot();
   if (!current_track) {
-    command_busy = !audio_play(selected_filename);
+    music_request_play(selected_filename);
   }
   ui_show_screen(&player_screen);
 }
@@ -669,7 +687,7 @@ static void music_toggle_playback(void) {
   if (state == AUDIO_PLAYING || state == AUDIO_PAUSED) {
     command_busy = !audio_toggle_pause();
   } else if (selected_filename[0] != '\0') {
-    command_busy = !audio_play(selected_filename);
+    music_request_play(selected_filename);
   }
   music_player_status_draw();
   music_player_play_draw();
@@ -777,6 +795,10 @@ void music_handle_controls(const ui_input_t *input) {
   }
   if (input->previous) {
     music_navigate(true);
+  }
+  if (input->cycle_repeat) {
+    repeat_mode = repeat_mode == REPEAT_ALL ? REPEAT_OFF : repeat_mode + 1;
+    music_repeat_draw();
   }
   if (input->next) {
     music_navigate(false);
@@ -894,10 +916,12 @@ void music_service(void) {
     case 1U:
       if (selected_filename[0] != '\0') {
         command_busy = !audio_set_playing(true, selected_filename);
+        finish_handled |= !command_busy;
       }
       break;
     case 2U:
       command_busy = !audio_set_playing(false, selected_filename);
+      finish_handled |= !command_busy;
       break;
     case 3U:
     case 4U:
@@ -930,6 +954,16 @@ void music_service(void) {
       break;
     default:
       break;
+    }
+  }
+  if (audio_get_state() != AUDIO_FINISHED) {
+    finish_handled = false;
+  } else if (!finish_handled && !scan_pending && selected_count != 0U) {
+    finish_handled = true;
+    if (repeat_mode == REPEAT_ONE) {
+      music_request_play(selected_filename);
+    } else if (repeat_mode == REPEAT_ALL) {
+      music_navigate(false);
     }
   }
 }
