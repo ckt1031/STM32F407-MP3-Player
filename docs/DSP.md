@@ -1,8 +1,9 @@
 # Digital signal processing
 
-The music path uses a small, custom floating-point DSP implementation in
-`Application/Src/audio/audio_filter.c`. It does not use CMSIS-DSP. This page
-documents the processing order, coefficient equations, and expected responses.
+The music path uses a small, custom floating-point filter implementation in
+`Application/Src/audio/audio_filter.c`. The LCD spectrum view separately uses
+CMSIS-DSP for its FFT. This page documents both paths along with the filter
+coefficient equations and expected responses.
 
 ![Music DSP signal path](images/dsp/pipeline.png)
 
@@ -18,6 +19,8 @@ Saturation limits samples to the signed 16-bit output range.
 5. Apply the bypass/low-pass/high-pass filter.
 6. Apply bass, mid, and treble EQ. Keep the complete cascade in floating point,
    then round and saturate once to signed 16-bit PCM at the I2S boundary.
+7. After output refill, take the newest 1024 stereo frames from the staged PCM
+   for the LCD spectrum. This analysis does not change the output samples.
 
 Samples remain at the decoded 44.1 or 48 kHz rate. Speed changes how many input
 samples produce each output sample, not the output sample rate.
@@ -206,11 +209,33 @@ synthetic signal, not a decoded MP3 test fixture.
 - The completed cascade is rounded and clamped to `INT16_MIN..INT16_MAX` once
   at the PCM output boundary. Large combined boosts can therefore clip.
 - The processing loop is built with `-O3` in both firmware presets.
-- No dynamic allocation or CMSIS-DSP call occurs in the audio path.
+- The audio filter path does not call CMSIS-DSP or allocate memory dynamically.
+
+## Spectrum display
+
+`Application/Src/audio/audio_spectrum.c` copies the newest 1024 frames from the
+post-EQ stereo staging buffer, averages each channel pair to mono, and applies a
+periodic Hann window. `arm_rfft_fast_f32` produces the spectrum.
+
+The 512 positive-frequency bins are grouped into 32 logarithmically spaced
+bars from 40 Hz to 16 kHz. Each bar uses its strongest bin, converts amplitude
+to dB over −60 to 0 dB, and decays by one third of the remaining gap per update.
+At 48 kHz, a 1024-point transform has 46.9 Hz bin spacing and 21.3 ms of source
+audio. The Audio task computes one frame after each completed I2S half and
+sends bar heights through a two-entry CMSIS-RTOS2 queue. The UI task drains to
+the newest frame and redraws only the changed bar segments.
+
+The 224 × 144-pixel plot updates at the 2304-frame I2S half rate, about 20 Hz,
+while the SPI1 LCD link limits practical full-area redraws. FFT input, output,
+window, and bar-mapping buffers use about 12 KiB of CCM. LCD pixel buffers stay
+in main SRAM because DMA cannot access CCM. The screen displays the measured
+FFT cycle count converted to milliseconds at `SystemCoreClock`; this measures
+the CMSIS-DSP transform, not the LCD transfer.
 
 ## References
 
 - Robert Bristow-Johnson, [Audio EQ Cookbook](https://www.w3.org/TR/audio-eq-cookbook/)
 - Julius O. Smith III, [Introduction to Digital Filters with Audio Applications](https://ccrma.stanford.edu/~jos/filters/)
 - Implementation: [filter bank](../Application/Src/audio/audio_filter.c) and [PCM pipeline](../Application/Src/audio/audio_pcm_pipeline.c)
+- Spectrum: [FFT analysis](../Application/Src/audio/audio_spectrum.c) and [LCD view](../Application/Src/ui/music.c)
 - Tests: [filter responses](../tests/audio/test_filter.c) and [PCM pipeline](../tests/audio/test_pcm_pipeline.c)

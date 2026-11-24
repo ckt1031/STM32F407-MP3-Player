@@ -2,6 +2,7 @@
 
 #include "app_util.h"
 #include "audio/audio.h"
+#include "audio/audio_spectrum.h"
 #include "ble/ble_player.h"
 #include "cmsis_os2.h"
 #include "display/ili9341.h"
@@ -32,12 +33,20 @@
 #define EQUALIZER_BUTTON_WIDTH 64U
 #define EQUALIZER_BUTTON_HEIGHT 32U
 #define EQUALIZER_LABEL_OFFSET 24U
+#define SPECTRUM_PLOT_X 8U
+#define SPECTRUM_PLOT_Y 88U
+#define SPECTRUM_PLOT_WIDTH 224U
+#define SPECTRUM_PLOT_HEIGHT AUDIO_SPECTRUM_MAX_HEIGHT
+#define SPECTRUM_BAR_WIDTH 4U
+#define SPECTRUM_BAR_STEP 7U
+#define SPECTRUM_TIMING_MS 1000U
 
 typedef enum {
   MUSIC_VIEW_NONE,
   MUSIC_VIEW_LIBRARY,
   MUSIC_VIEW_PLAYER,
   MUSIC_VIEW_EQUALIZER,
+  MUSIC_VIEW_SPECTRUM,
 } music_view_t;
 
 static ui_button_t library_previous_button = {
@@ -53,15 +62,19 @@ static ui_button_t player_play_button = {
     .face = PLAYER_ACCENT,
 };
 static ui_button_t player_speed_button = {
-    .rect = {12U, 270U, 64U, 38U},
+    .rect = {8U, 270U, 52U, 38U},
     .face = UI_THEME_PANEL,
 };
 static ui_button_t player_filter_button = {
-    .rect = {84U, 270U, 72U, 38U},
+    .rect = {64U, 270U, 52U, 38U},
     .face = UI_THEME_PANEL,
 };
 static ui_button_t player_eq_button = {
-    .rect = {164U, 270U, 64U, 38U},
+    .rect = {120U, 270U, 48U, 38U},
+    .face = UI_THEME_PANEL,
+};
+static ui_button_t player_spectrum_button = {
+    .rect = {172U, 270U, 60U, 38U},
     .face = UI_THEME_PANEL,
 };
 static ui_button_t player_previous_button = {
@@ -123,13 +136,20 @@ static uint32_t displayed_position_seconds;
 static uint32_t displayed_duration_seconds;
 static bool displayed_progress_finished;
 static bool displayed_progress_valid;
+static uint8_t spectrum_drawn_height[AUDIO_SPECTRUM_BAR_COUNT];
+static audio_spectrum_frame_t spectrum_frame;
+static bool spectrum_frame_valid;
+static uint32_t spectrum_timing_tick;
+static bool spectrum_timing_valid;
 
 static void music_library_draw(void);
 static void music_player_draw(void);
 static void music_eq_draw(void);
+static void music_spectrum_draw(void);
 static void music_library_handle_input(const ui_input_t *input);
 static void music_player_handle_input(const ui_input_t *input);
 static void music_equalizer_handle_input(const ui_input_t *input);
+static void music_spectrum_handle_input(const ui_input_t *input);
 static void music_handle_storage_ready(void);
 
 static const ui_screen_t library_screen = {
@@ -144,6 +164,10 @@ static const ui_screen_t equalizer_screen = {
     .draw = music_eq_draw,
     .handle_input = music_equalizer_handle_input,
 };
+static const ui_screen_t spectrum_screen = {
+    .draw = music_spectrum_draw,
+    .handle_input = music_spectrum_handle_input,
+};
 
 void music_screen_entered(const ui_screen_t *screen) {
   music_view = MUSIC_VIEW_NONE;
@@ -153,6 +177,8 @@ void music_screen_entered(const ui_screen_t *screen) {
     music_view = MUSIC_VIEW_PLAYER;
   } else if (screen == &equalizer_screen) {
     music_view = MUSIC_VIEW_EQUALIZER;
+  } else if (screen == &spectrum_screen) {
+    music_view = MUSIC_VIEW_SPECTRUM;
   }
 }
 
@@ -377,6 +403,107 @@ static void music_eq_draw(void) {
   ui_button_draw(&equalizer_reset_button, "RESET FLAT", UI_THEME_TEXT);
 }
 
+static void music_spectrum_plot_draw(void) {
+  ui_draw_fill(SPECTRUM_PLOT_X, SPECTRUM_PLOT_Y, SPECTRUM_PLOT_WIDTH,
+               SPECTRUM_PLOT_HEIGHT, UI_THEME_PANEL);
+  ui_draw_fill(SPECTRUM_PLOT_X, SPECTRUM_PLOT_Y + SPECTRUM_PLOT_HEIGHT,
+               SPECTRUM_PLOT_WIDTH, 1U, UI_THEME_ACCENT);
+}
+
+static void music_spectrum_timing_draw(void) {
+  char text[40];
+  if (!spectrum_timing_valid) {
+    const audio_state_t state = audio_get_state();
+    const char *label =
+        state == AUDIO_PLAYING || state == AUDIO_PAUSED ? "WAITING FOR AUDIO"
+                                                        : "AUDIO STOPPED";
+    ui_draw_text(0U, 260U, ILI9341_WIDTH, label, UI_THEME_MUTED,
+                 UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
+    return;
+  }
+
+  const uint32_t hundredths =
+      (uint32_t)((uint64_t)spectrum_frame.fft_cycles * 100000U /
+                 SystemCoreClock);
+  const uint32_t sample_rate = spectrum_frame.sample_rate;
+  snprintf(text, sizeof(text), "%lu.%lu KHZ  FFT %lu.%02lu MS",
+           (unsigned long)(sample_rate / 1000U),
+           (unsigned long)((sample_rate % 1000U) / 100U),
+           (unsigned long)(hundredths / 100U),
+           (unsigned long)(hundredths % 100U));
+  ui_draw_text(0U, 260U, ILI9341_WIDTH, text, UI_THEME_MUTED,
+               UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
+}
+
+static void music_spectrum_frame_draw(const audio_spectrum_frame_t *frame) {
+  for (size_t bar = 0U; bar < AUDIO_SPECTRUM_BAR_COUNT; ++bar) {
+    uint8_t height = frame->heights[bar];
+    if (height > AUDIO_SPECTRUM_MAX_HEIGHT) {
+      height = AUDIO_SPECTRUM_MAX_HEIGHT;
+    }
+    const uint8_t previous = spectrum_drawn_height[bar];
+    const uint16_t x = SPECTRUM_PLOT_X + (uint16_t)bar * SPECTRUM_BAR_STEP;
+    const uint16_t bottom = SPECTRUM_PLOT_Y + SPECTRUM_PLOT_HEIGHT;
+    if (height > previous) {
+      ui_draw_fill(x, (uint16_t)(bottom - height), SPECTRUM_BAR_WIDTH,
+                   (uint16_t)(height - previous), PLAYER_ACCENT);
+    } else if (height < previous) {
+      ui_draw_fill(x, (uint16_t)(bottom - previous), SPECTRUM_BAR_WIDTH,
+                   (uint16_t)(previous - height), UI_THEME_PANEL);
+    }
+    spectrum_drawn_height[bar] = height;
+  }
+}
+
+static void music_spectrum_draw(void) {
+  ui_page_draw("FFT Spectrum");
+  ui_draw_text(8U, 68U, 100U, "40 HZ", UI_THEME_MUTED, UI_THEME_BACKGROUND,
+               UI_ALIGN_LEFT);
+  ui_draw_text(132U, 68U, 100U, "16 KHZ", UI_THEME_MUTED, UI_THEME_BACKGROUND,
+               UI_ALIGN_RIGHT);
+  music_spectrum_plot_draw();
+  ui_draw_text(0U, 238U, ILI9341_WIDTH, "1024-PT HANN", UI_THEME_TEXT,
+               UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
+  ui_draw_text(0U, 292U, ILI9341_WIDTH, "CMSIS-DSP F32", UI_THEME_MUTED,
+               UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
+  memset(spectrum_drawn_height, 0, sizeof(spectrum_drawn_height));
+  spectrum_frame_valid = false;
+  spectrum_timing_valid = false;
+  spectrum_timing_tick = osKernelGetTickCount();
+  music_spectrum_timing_draw();
+}
+
+static void music_spectrum_handle_input(const ui_input_t *input) {
+  if (ui_page_back_clicked(input)) {
+    ui_show_screen(&player_screen);
+    return;
+  }
+
+  audio_spectrum_frame_t frame;
+  if (audio_spectrum_read(&frame)) {
+    spectrum_frame = frame;
+    spectrum_frame_valid = true;
+    music_spectrum_frame_draw(&spectrum_frame);
+    const uint32_t now = osKernelGetTickCount();
+    if (!spectrum_timing_valid ||
+        now - spectrum_timing_tick >= APP_MS_TO_TICKS(SPECTRUM_TIMING_MS)) {
+      spectrum_timing_tick = now;
+      spectrum_timing_valid = true;
+      music_spectrum_timing_draw();
+    }
+  }
+
+  const audio_state_t state = audio_get_state();
+  if (spectrum_frame_valid && state != AUDIO_PLAYING &&
+      state != AUDIO_PAUSED) {
+    music_spectrum_plot_draw();
+    memset(spectrum_drawn_height, 0, sizeof(spectrum_drawn_height));
+    spectrum_frame_valid = false;
+    spectrum_timing_valid = false;
+    music_spectrum_timing_draw();
+  }
+}
+
 static bool music_library_result_valid(void) {
   const storage_result_t *result = storage_result();
   return !scan_pending && !scan_start_failed && result->page == page &&
@@ -461,6 +588,7 @@ static void music_player_draw(void) {
   music_player_speed_draw();
   music_player_filter_draw();
   ui_button_draw(&player_eq_button, "EQ", UI_THEME_TEXT);
+  ui_button_draw(&player_spectrum_button, "FFT", UI_THEME_TEXT);
   music_speaker_draw();
   music_volume_draw();
   last_player_tick = osKernelGetTickCount();
@@ -674,6 +802,9 @@ static void music_player_handle_input(const ui_input_t *input) {
     music_cycle_filter();
   } else if (ui_button_update(&player_eq_button, input)) {
     ui_show_screen(&equalizer_screen);
+    return;
+  } else if (ui_button_update(&player_spectrum_button, input)) {
+    ui_show_screen(&spectrum_screen);
     return;
   } else if (ui_button_update(&player_previous_button, input)) {
     music_navigate(true);

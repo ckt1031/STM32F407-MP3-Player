@@ -10,6 +10,7 @@ and BlueKitchen BTstack; an ESP32-S3 supplies the BLE controller over HCI UART.
 - MP3 playback from a FAT32 SD card at 44.1 or 48 kHz, mono or stereo.
 - Playback speed from 0.5x to 2.0x, with low-pass/high-pass filters and a
   3-band EQ.
+- ARM CMSIS-DSP 1024-point FFT spectrum view on the LCD.
 - Touch, physical button, and rotary-encoder controls.
 - BLE remote control from a Web Bluetooth-compatible browser.
 - 16-bit stereo I2S output to the speaker and headphones.
@@ -42,7 +43,8 @@ reference.
 These controls work on every screen. The music library is the root screen;
 select a track to open the player, and use Back to return. Play pauses or
 resumes, Speed cycles from 0.5x to 2.0x, Previous/Next change tracks, and the
-encoder adjusts volume.
+encoder adjusts volume. The player's FFT button opens the live spectrum; Back
+returns to the player.
 
 ## Host tests
 
