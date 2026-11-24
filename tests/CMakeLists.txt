@@ -56,7 +56,8 @@ target_link_libraries(audio_filter PRIVATE m)
 target_link_libraries(audio_pcm PRIVATE m)
 target_link_libraries(audio_stream PRIVATE m)
 
-add_host_test(buttons buttons/test_buttons.c "${app}/Src/gpio/gpio_buttons.c")
+add_host_test(buttons buttons/test_buttons.c
+  "${app}/Src/gpio/gpio_buttons.c" "${app}/Src/gpio/gpio_exti.c")
 target_include_directories(buttons BEFORE PRIVATE buttons/stubs)
 
 add_host_test(ble_player ble_player/test_player.c "${app}/Src/ble/ble_player.c")
@@ -64,10 +65,10 @@ target_include_directories(ble_player BEFORE PRIVATE ble_player/stubs)
 add_host_test(ble_uart ble_uart/test_uart.c "${app}/Src/ble/ble_uart.c")
 target_include_directories(ble_uart BEFORE PRIVATE ble_uart/stubs)
 
-add_host_test(native_music native_ui/test_music.c
-  "${app}/Src/gpio/gpio_rotatary_enc.c" "${app}/Src/ui/button.c")
-target_include_directories(native_music BEFORE PRIVATE native_ui/stubs)
-add_host_test(native_gfx native_ui/test_gfx.c
+add_host_test(ui_music ui/test_music.c
+  "${app}/Src/gpio/gpio_rotary_enc.c" "${app}/Src/ui/button.c")
+target_include_directories(ui_music BEFORE PRIVATE ui/stubs)
+add_host_test(ui_gfx ui/test_gfx.c
   "${app}/Src/ui/gfx.c" "${app}/Src/ui/font8x16.c")
 
 set(fixtures "${CMAKE_CURRENT_BINARY_DIR}/fixtures")

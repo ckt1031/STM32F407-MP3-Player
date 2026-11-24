@@ -38,7 +38,7 @@ extern SPI_HandleTypeDef hspi1;
 /* Published by startup and read by EXTI; the ISR only wakes the UI task. */
 static _Atomic(osThreadId_t) ui_task;
 
-/* Sorting five readings and taking the middle rejects isolated outliers
+/* Sorting seven readings and taking the middle rejects isolated outliers
  * without requiring a floating-point average. */
 static uint16_t median(uint16_t values[TOUCH_SAMPLES]) {
   for (size_t i = 1; i < TOUCH_SAMPLES; ++i) {

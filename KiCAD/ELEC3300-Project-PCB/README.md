@@ -11,8 +11,8 @@ J7 UART_DEBUG is schematic-only and excluded from the PCB and BOM.
 - UART: STM32 TX → ESP GPIO44/RX; STM32 RX ← GPIO43/TX.
 - ESP32 supply: pad 21 = 5V; pads 22/23/24/44 = GND; 3V3 pins unconnected.
 
-See [assembly requirements](../../docs/PCB_ASSEMBLY.md) and
-[module pad maps](../../docs/footprints/ELEC3300-Group32.pretty/README.md).
+See [hardware pin assignments and wiring](../../docs/PINS.md) and the
+[module footprint library](../../docs/footprints/ELEC3300-Group32.pretty/).
 
 KiCad CLI 10.0.7 checks pass: ERC, DRC, connectivity, and schematic parity.
 DRC reports 83 excluded mechanical violations; these are documented exceptions,

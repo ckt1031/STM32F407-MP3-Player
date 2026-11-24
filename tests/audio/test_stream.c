@@ -545,6 +545,7 @@ static void test_filename_bounds_and_pause_without_a_filename(void) {
   TEST_ASSERT_FALSE(audio_play(filename));
   TEST_ASSERT_FALSE(audio_play(""));
   TEST_ASSERT_FALSE(audio_play("folder\\track.mp3"));
+  TEST_ASSERT_FALSE(audio_set_playing(true, "../escape.mp3"));
   TEST_ASSERT_TRUE(audio_play(filename + 1U));
   filename[1] = (char)0x82;
   TEST_ASSERT_TRUE(audio_play(filename + 1U));

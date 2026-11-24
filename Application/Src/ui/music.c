@@ -5,7 +5,7 @@
 #include "ble/ble_player.h"
 #include "cmsis_os2.h"
 #include "display/ili9341.h"
-#include "gpio/gpio_rotatary_enc.h"
+#include "gpio/gpio_rotary_enc.h"
 #include "storage.h"
 #include "ui/button.h"
 #include "ui/draw.h"
@@ -145,7 +145,7 @@ static const ui_screen_t equalizer_screen = {
     .handle_input = music_equalizer_handle_input,
 };
 
-void music_screen_changed(const ui_screen_t *screen) {
+void music_screen_entered(const ui_screen_t *screen) {
   music_view = MUSIC_VIEW_NONE;
   if (screen == &library_screen) {
     music_view = MUSIC_VIEW_LIBRARY;
@@ -470,7 +470,8 @@ static void music_play_selection(const char *filename, size_t index) {
   command_busy = !audio_play(filename);
   if (!command_busy) {
     selected_index = index;
-    snprintf(selected_filename, sizeof(selected_filename), "%s", filename);
+    snprintf(selected_filename, sizeof(selected_filename), "%.*s",
+             (int)(sizeof(selected_filename) - 1U), filename);
     ble_player_set_title(selected_filename);
   }
 }
@@ -488,14 +489,15 @@ static void music_player_open(size_t index) {
   memcpy(selected_names, result->names, sizeof(selected_names));
   selected_count = result->count;
   selected_has_next = result->has_next;
-  snprintf(selected_filename, sizeof(selected_filename), "%s", filename);
+  snprintf(selected_filename, sizeof(selected_filename), "%.*s",
+           (int)(sizeof(selected_filename) - 1U), filename);
   ble_player_set_title(selected_filename);
   encoder_partial_counts = 0;
-  gpio_rotatary_enc_snapshot();
+  gpio_rotary_enc_snapshot();
   if (!current_track) {
     command_busy = !audio_play(selected_filename);
   }
-  ui_set_screen(&player_screen);
+  ui_show_screen(&player_screen);
 }
 
 static void music_library_open(uint32_t requested_page) {
@@ -506,7 +508,7 @@ static void music_library_open(uint32_t requested_page) {
     scan_pending = storage_request(requested_page);
     scan_start_failed = !scan_pending;
   }
-  ui_set_screen(&library_screen);
+  ui_show_screen(&library_screen);
 }
 
 static void music_library_handle_input(const ui_input_t *input) {
@@ -653,8 +655,8 @@ void music_handle_controls(const ui_input_t *input) {
   }
   if (input->encoder_delta != 0) {
     int32_t value =
-        gpio_rotatary_enc_adjust(audio_get_volume(), input->encoder_delta,
-                                 &encoder_partial_counts, 0, AUDIO_MAX_VOLUME);
+        gpio_rotary_enc_adjust(audio_get_volume(), input->encoder_delta,
+                               &encoder_partial_counts, 0, AUDIO_MAX_VOLUME);
     music_set_volume(value);
   }
 }
@@ -671,7 +673,7 @@ static void music_player_handle_input(const ui_input_t *input) {
   } else if (ui_button_update(&player_filter_button, input)) {
     music_cycle_filter();
   } else if (ui_button_update(&player_eq_button, input)) {
-    ui_set_screen(&equalizer_screen);
+    ui_show_screen(&equalizer_screen);
     return;
   } else if (ui_button_update(&player_previous_button, input)) {
     music_navigate(true);
@@ -710,7 +712,7 @@ static void music_eq_adjust(size_t band, int32_t delta) {
 
 static void music_equalizer_handle_input(const ui_input_t *input) {
   if (ui_page_back_clicked(input)) {
-    ui_set_screen(&player_screen);
+    ui_show_screen(&player_screen);
     return;
   }
   if (ui_button_update(&equalizer_reset_button, input)) {

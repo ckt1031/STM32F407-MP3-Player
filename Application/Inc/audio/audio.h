@@ -5,7 +5,7 @@
 #include <stdint.h>
 
 #define AUDIO_DEFAULT_VOLUME 50U
-#define AUDIO_MAX_VOLUME 200U
+#define AUDIO_MAX_VOLUME 100U
 #define AUDIO_EQ_GAIN_MIN_DB (-12)
 #define AUDIO_EQ_GAIN_MAX_DB 12
 

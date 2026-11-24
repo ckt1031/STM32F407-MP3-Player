@@ -78,9 +78,9 @@ void ui_draw_text(uint16_t x, uint16_t y, uint16_t width, const char *text,
   (void)alignment;
 }
 
-void ui_set_screen(const ui_screen_t *screen) {
+void ui_show_screen(const ui_screen_t *screen) {
   active_test_screen = screen;
-  music_screen_changed(screen);
+  music_screen_entered(screen);
   screen->draw();
 }
 
@@ -202,28 +202,34 @@ void setUp(void) {
   audio_state = AUDIO_STOPPED;
   music_view = MUSIC_VIEW_NONE;
   htim4.counter = 0U;
-  gpio_rotatary_enc_snapshot();
+  gpio_rotary_enc_snapshot();
   kernel_state = osKernelReady;
   encoder_flags = 0U;
 }
 void tearDown(void) {}
 
 static void test_encoder_counter_wraps_in_both_directions(void) {
-  TEST_ASSERT_EQUAL_INT(HAL_OK, gpio_rotatary_enc_init());
+  TEST_ASSERT_EQUAL_INT(HAL_OK, gpio_rotary_enc_init());
   htim4.counter = UINT16_MAX - 1U;
-  gpio_rotatary_enc_snapshot();
+  gpio_rotary_enc_snapshot();
   htim4.counter = 2U;
-  TEST_ASSERT_EQUAL_INT32(4, gpio_rotatary_enc_read_delta());
+  TEST_ASSERT_EQUAL_INT32(4, gpio_rotary_enc_read_delta());
   htim4.counter = UINT16_MAX - 2U;
-  TEST_ASSERT_EQUAL_INT32(-5, gpio_rotatary_enc_read_delta());
-  TEST_ASSERT_EQUAL_INT32(0, gpio_rotatary_enc_read_delta());
+  TEST_ASSERT_EQUAL_INT32(-5, gpio_rotary_enc_read_delta());
+  TEST_ASSERT_EQUAL_INT32(0, gpio_rotary_enc_read_delta());
 }
 
 static void test_encoder_discards_outward_counts_at_volume_limit(void) {
   int32_t partial = 0;
-  TEST_ASSERT_EQUAL_INT32(200, gpio_rotatary_enc_adjust(199, 7, &partial, 0, 200));
+  TEST_ASSERT_EQUAL_INT32(
+      AUDIO_MAX_VOLUME,
+      gpio_rotary_enc_adjust(AUDIO_MAX_VOLUME - 1U, 7, &partial, 0,
+                             AUDIO_MAX_VOLUME));
   TEST_ASSERT_EQUAL_INT32(0, partial);
-  TEST_ASSERT_EQUAL_INT32(199, gpio_rotatary_enc_adjust(200, -4, &partial, 0, 200));
+  TEST_ASSERT_EQUAL_INT32(
+      AUDIO_MAX_VOLUME - 1U,
+      gpio_rotary_enc_adjust(AUDIO_MAX_VOLUME, -4, &partial, 0,
+                             AUDIO_MAX_VOLUME));
 }
 
 static void test_encoder_interrupt_only_notifies_ui_when_kernel_is_active(void) {
@@ -234,7 +240,7 @@ static void test_encoder_interrupt_only_notifies_ui_when_kernel_is_active(void) 
   HAL_TIM_IC_CaptureCallback(&other);
   TEST_ASSERT_EQUAL_UINT32(0U, encoder_flags);
   HAL_TIM_IC_CaptureCallback(&htim4);
-  TEST_ASSERT_EQUAL_UINT32(GPIO_ROTATARY_ENC_FLAG, encoder_flags);
+  TEST_ASSERT_EQUAL_UINT32(GPIO_ROTARY_ENC_FLAG, encoder_flags);
 }
 
 static void test_navigation_handles_page_boundaries_busy_and_scan_errors(void) {
@@ -374,7 +380,7 @@ static void test_background_navigation_completes_while_equalizer_visible(void) {
   music_view = MUSIC_VIEW_PLAYER;
   music_navigate(false);
   TEST_ASSERT_TRUE(navigation_pending);
-  ui_set_screen(&equalizer_screen);
+  ui_show_screen(&equalizer_screen);
   set_result(1U, 4U, true);
   unsigned before_completion = draw_calls;
   const ui_input_t ready = {.storage_ready = true};
@@ -383,7 +389,7 @@ static void test_background_navigation_completes_while_equalizer_visible(void) {
   TEST_ASSERT_TRUE(!navigation_pending && !scan_pending);
   TEST_ASSERT_EQUAL_STRING("1-0", played);
   TEST_ASSERT_TRUE(draw_calls == before_completion);
-  ui_set_screen(&player_screen);
+  ui_show_screen(&player_screen);
   TEST_ASSERT_EQUAL_STRING("1-0", player_name_text);
 }
 
@@ -398,7 +404,7 @@ static void test_background_playback_keeps_controls_and_library_independent(void
   TEST_ASSERT_TRUE(page == 1U && scan_page == 1U && requested[requests - 1] == 1U);
 
   /* A scan finishing on another screen must not paint a hidden music page. */
-  ui_set_screen(&background_screen);
+  ui_show_screen(&background_screen);
   const ui_input_t ready = {.storage_ready = true};
   unsigned before_background = draw_calls;
   set_result(1U, 4U, true);
@@ -430,10 +436,11 @@ static void test_background_playback_keeps_controls_and_library_independent(void
   music_handle_controls(&background);
   TEST_ASSERT_TRUE(audio_state == AUDIO_PAUSED && speed == AUDIO_SPEED_1_25X);
   TEST_ASSERT_TRUE(volume == 51U && draw_calls == before_background);
-  volume = 199U;
+  volume = AUDIO_MAX_VOLUME - 1U;
   const ui_input_t raise_volume = {.encoder_delta = 8};
   music_handle_controls(&raise_volume);
-  TEST_ASSERT_TRUE(volume == 200U && draw_calls == before_background);
+  TEST_ASSERT_TRUE(volume == AUDIO_MAX_VOLUME &&
+                   draw_calls == before_background);
   const ui_input_t next_track = {.next = true};
   music_handle_controls(&next_track);
   TEST_ASSERT_TRUE(strcmp(played, "second") == 0 && selected_index == 1U);
@@ -453,7 +460,7 @@ static void test_background_playback_keeps_controls_and_library_independent(void
 
   music_open();
   TEST_ASSERT_TRUE(active_test_screen == &library_screen);
-  ui_set_screen(&player_screen);
+  ui_show_screen(&player_screen);
   TEST_ASSERT_EQUAL_STRING("1-0", player_name_text);
   const ui_input_t play_button = {.play = true};
   music_handle_controls(&play_button);
@@ -515,7 +522,7 @@ static void test_speed_button_cycles_all_speeds(void) {
 static void test_touch_buttons_activate_on_release(void) {
   /* Equalizer bands use release-activated minus and plus buttons. */
   equalizer = (audio_eq_t){0};
-  ui_set_screen(&equalizer_screen);
+  ui_show_screen(&equalizer_screen);
   const ui_input_t slider_press = {
       .touch_x = 120,
       .touch_y = 108,

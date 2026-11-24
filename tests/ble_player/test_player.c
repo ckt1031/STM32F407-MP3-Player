@@ -70,7 +70,7 @@ static void test_rejects_empty_malformed_and_out_of_range_writes(void) {
   write_command(0, 0, 0, 0, 1);
   write_command(5, 0, 0, 0, 1);
   write_command(1, 0, 0, 0, 2);
-  write_command(0x10, 201, 0, 0, 2);
+  write_command(0x10, (uint8_t)(AUDIO_MAX_VOLUME + 1U), 0, 0, 2);
   write_command(0x11, 3, 0, 0, 2);
   write_command(0x12, 13, 0, 0, 4);
   write_command(0x12, 0, 0, 0, 3);
@@ -84,12 +84,12 @@ static void test_rejects_empty_malformed_and_out_of_range_writes(void) {
 static void test_queues_valid_wire_commands(void) {
   ble_player_command_t request;
   write_command(1, 0, 0, 0, 1);
-  write_command(0x10, 200, 0, 0, 2);
+  write_command(0x10, AUDIO_MAX_VOLUME, 0, 0, 2);
   write_command(0x12, 0xF4, 0, 12, 4);
   write_command(0x13, 2, 0, 0, 2);
   TEST_ASSERT_TRUE(ble_player_take_command(&request) && request.opcode == 1);
   TEST_ASSERT_TRUE(ble_player_take_command(&request) && request.opcode == 0x10 &&
-         request.value[0] == 200);
+         request.value[0] == AUDIO_MAX_VOLUME);
   TEST_ASSERT_TRUE(ble_player_take_command(&request) && request.opcode == 0x12 &&
          request.value[0] == 0xF4 && request.value[2] == 12);
   TEST_ASSERT_TRUE(ble_player_take_command(&request) && request.opcode == 0x13 &&

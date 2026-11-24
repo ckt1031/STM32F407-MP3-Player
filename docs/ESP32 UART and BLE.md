@@ -1,4 +1,4 @@
-# ESP32-S3 HCI and BLE profile
+# ESP32-S3 HCI controller and BLE profile
 
 The STM32 runs BlueKitchen BTstack as the BLE host. The ESP32-S3 runs
 Espressif's HCI UART controller firmware and owns the radio, so the STM32 talks
@@ -8,23 +8,83 @@ over BLE.
 
 ## HCI link
 
-| Item | Setting |
-| --- | --- |
-| Baud rate | 921600 |
-| Format | 8 data bits, no parity, one stop bit |
-| Flow control | RTS/CTS |
-| ESP32-S3 TX GPIO43 | STM32 PA3 (USART2 RX) |
-| ESP32-S3 RX GPIO44 | STM32 PA2 (USART2 TX) |
-| ESP32-S3 RTS GPIO6 | STM32 PA0 (USART2 CTS) |
-| ESP32-S3 CTS GPIO7 | STM32 PA1 (USART2 RTS) |
+| Item | STM32F407 | ESP32-S3 |
+| --- | --- | --- |
+| Baud rate | 921600, `huart2.Init.BaudRate` from `ELEC3300-Project.ioc` | `CONFIG_EXAMPLE_HCI_UART_BAUDRATE` |
+| Format | 8 data bits, no parity, one stop bit | 8-N-1 |
+| Flow control | `UART_HWCONTROL_RTS_CTS` | `CONFIG_EXAMPLE_HCI_UART_FLOW_CTRL_ENABLE=y` |
 
-The carrier PCB routes only TX/RX, so the two handshake lines are jumpered
-between the module headers. The ESP32-S3 ROM emits boot text on GPIO43 during
-reset; the H4 transport discards bytes that are not a valid HCI packet type and
-resynchronizes.
+| Signal | STM32 | ESP32-S3 | Direction |
+| --- | --- | --- | --- |
+| HCI TX | PA2 / `USART2_TX` | GPIO44 / U1RXD | STM32 to ESP32 |
+| HCI RX | PA3 / `USART2_RX` | GPIO43 / U0TXD | ESP32 to STM32 |
+| HCI RTS | PA1 / `USART2_RTS` | GPIO7 / CTS | STM32 to ESP32 |
+| HCI CTS | PA0 / `USART2_CTS` | GPIO6 / RTS | ESP32 to STM32 |
 
-Flash the controller with the procedure in the [top-level
-README](../README.md#esp32-s3-hci-uart-controller).
+Both ends must use the same baud rate and flow-control setting, or the link
+stays silent. RTS and CTS cross over: the STM32's RTS output drives the
+ESP32's CTS input, and the ESP32's RTS output drives `USART2_CTS`. GPIO6 and
+GPIO7 are free on the DevKitC-1: they are not strapping, flash, PSRAM, or USB
+pins.
+
+The carrier PCB does not route PA0/PA1 or ESP32 GPIO6/GPIO7, and the
+schematic-only J7 debug connector is not fitted. Run two jumper wires between
+the modules: U1 pad 25 (PA0) to J1 pin 6 (GPIO6), and U1 pad 34 (PA1) to J1
+pin 7 (GPIO7). Keep the common ground. USART2 stops transmitting while CTS is
+deasserted, so do not leave PA0 floating; either fit the wire or disable flow
+control on both ends.
+
+## STM32 host configuration
+
+- In `ELEC3300-Project.ioc`, USART2 is asynchronous, 8-N-1, 921600 baud, with
+  hardware flow control **RTS and CTS**. CubeMX assigns PA0 to `USART2_CTS`
+  and PA1 to `USART2_RTS`.
+- In `Application/Src/ble/ble_host.c`, BTstack must use the same rate:
+  `.baudrate_init = 921600`, `.baudrate_main = 921600`, `.flowcontrol = 1`.
+  BTstack's `flowcontrol` field documents the link; the RTSE/CTSE bits come
+  from the CubeMX `HwFlowCtl` value applied by `HAL_UART_Init()`. This port's
+  `hal_uart_dma_set_baud()` only accepts the baud already in
+  `huart2.Init.BaudRate`, so a mismatch is ignored and the link does not come
+  up.
+
+## ESP32-S3 controller build
+
+Connect the ESP32-S3 over USB and run with ESP-IDF:
+
+```sh
+# Make sure you have eim CLI tools installed and ESP-IDF set up.
+eim install -t esp32s3 # Install ESP32-S3 toolchain
+eim shell              # Enter ESP-IDF shell
+
+# Copy the ESP32-S3 HCI UART example to a clean local directory.
+cp -R "$IDF_PATH/examples/bluetooth/hci/controller_hci_uart_esp32c3_and_esp32s3" ./esp-hci-s3
+python scripts/configure-esp-hci-s3.py
+cd esp-hci-s3
+idf.py build
+idf.py flash
+```
+
+The script applies these settings.
+
+- `main/main.c`
+  - TX on GPIO43 and RX on GPIO44
+  - RTS on GPIO6 and CTS on GPIO7
+- `sdkconfig`
+  - ESP32-S3 target
+  - 921600 baud with RTS/CTS flow control
+  - Performance optimization (`-O2`)
+  - 240 MHz CPU frequency
+  - Console output disabled
+
+The build fills in the remaining settings from ESP-IDF and the example's
+`sdkconfig.defaults`.
+
+If the ignored `esp-hci-s3/` directory already contains the example, skip the
+copy and run the script on the existing directory. To configure a copy
+elsewhere, pass its path to the script.
+
+The ESP32-S3 ROM prints boot text on GPIO43 at reset. The H4 transport
+discards bytes that are not a valid packet type and resynchronises.
 
 ## Player Control service
 
@@ -53,7 +113,7 @@ before using previous or next.
 | `02` | none | Pause | `02` |
 | `03` | none | Previous track | `03` |
 | `04` | none | Next track | `04` |
-| `10` | `uint8` volume, 0–200% | Set volume | `1032` (50%) |
+| `10` | `uint8` volume, 0–100% | Set volume | `1032` (50%) |
 | `11` | `uint8` filter: `00` bypass, `01` low-pass, `02` high-pass | Select filter | `1101` |
 | `12` | Three `int8` EQ gains: bass, mid, treble, each −12 to +12 dB | Set EQ | `12FD0003` (−3/0/+3 dB) |
 | `13` | `uint8` speed: `00` 0.75x, `01` 1.0x, `02` 1.25x, `03` 0.5x, `04` 1.5x, `05` 2.0x | Set playback speed | `1302` (1.25x) |

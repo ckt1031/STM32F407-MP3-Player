@@ -36,9 +36,12 @@ typedef struct {
   void (*handle_input)(const ui_input_t *input);
 } ui_screen_t;
 
-void ui_set_screen(const ui_screen_t *screen);
+/* Show a screen immediately, then route input snapshots to the visible
+ * screen. Both run in the UI task. */
+void ui_show_screen(const ui_screen_t *screen);
+void ui_dispatch_input(const ui_input_t *input);
 #ifdef AUDIO_BENCHMARK_INTEGRATION
-/* Dispatch a press and release on the active screen. UI task only. */
+/* Dispatch a press and release on the visible screen. UI task only. */
 void ui_test_tap(int16_t x, int16_t y);
 #endif
 

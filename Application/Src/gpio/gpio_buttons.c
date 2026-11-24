@@ -16,7 +16,7 @@
 static const uint16_t button_pins[] = {GPIO_BUTTON_PLAY, GPIO_BUTTON_SPEED,
                                        GPIO_BUTTON_PREV, GPIO_BUTTON_NEXT};
 
-/* Set once at startup and read by the EXTI callback. The callback only wakes
+/* Set once at startup and read by the EXTI handler. The handler only wakes
  * this Input task. */
 static _Atomic(osThreadId_t) input_task;
 
@@ -24,17 +24,7 @@ void gpio_buttons_set_task(osThreadId_t task) {
   atomic_store(&input_task, task);
 }
 
-/* EXTI only wakes the owning task. Button debounce and touch SPI access run in
- * task context. */
-void HAL_GPIO_EXTI_Callback(uint16_t pin) {
-  if ((pin & TOUCH_IRQ_Pin) != 0U) {
-    xpt2046_irq_handler();
-  }
-
-  if ((pin & GPIO_BUTTONS_FLAGS) == 0U) {
-    return;
-  }
-
+void gpio_buttons_irq_handler(uint16_t pin) {
   osThreadId_t task = atomic_load(&input_task);
   if (task != NULL) {
     (void)osThreadFlagsSet(task, pin);

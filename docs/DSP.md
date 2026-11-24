@@ -16,8 +16,8 @@ Saturation limits samples to the signed 16-bit output range.
 3. Resample for the selected playback speed.
 4. Apply linear volume.
 5. Apply the bypass/low-pass/high-pass filter.
-6. Apply bass, mid, and treble EQ. Round and saturate to signed 16-bit PCM after
-   each active filter or EQ stage.
+6. Apply bass, mid, and treble EQ. Keep the complete cascade in floating point,
+   then round and saturate once to signed 16-bit PCM at the I2S boundary.
 
 Samples remain at the decoded 44.1 or 48 kHz rate. Speed changes how many input
 samples produce each output sample, not the output sample rate.
@@ -40,7 +40,7 @@ x_{\mathrm{resampled}}[n] = x[i] + \delta\,(x[i+1]-x[i]).
 $$
 
 Mono input uses the same value for left and right. The interpolated sample is
-then multiplied by $V/100$, where $V$ is the 0–200% volume setting.
+then multiplied by $V/100$, where $V$ is the 0–100% volume setting.
 
 Changing playback speed also changes pitch.
 
@@ -122,10 +122,17 @@ $$
 
 ### Low shelf
 
-Both shelf filters use this gain-dependent value of $\alpha$:
+The shelf slope is $S=1$. The general RBJ shelf control is
 
 $$
-\alpha=\frac{s}{2}\sqrt{2\left(A+\frac{1}{A}\right)}.
+\alpha=\frac{s}{2}
+\sqrt{\left(A+\frac{1}{A}\right)\left(\frac{1}{S}-1\right)+2},
+$$
+
+which simplifies here to
+
+$$
+\alpha=\frac{s}{\sqrt{2}}.
 $$
 
 $$
@@ -194,8 +201,10 @@ synthetic signal, not a decoded MP3 test fixture.
 - Filter coefficients and state use 32-bit `float`.
 - Coefficient calculations use `sinf`, `cosf`, `powf`, and `sqrtf` only when a
   setting or sample rate changes.
-- Each biquad result is rounded and clamped to `INT16_MIN..INT16_MAX` before
-  the next stage. Large EQ boosts can therefore clip.
+- Intermediate biquad results remain floating point, so an EQ boost can exceed
+  full scale without clipping before the following stage.
+- The completed cascade is rounded and clamped to `INT16_MIN..INT16_MAX` once
+  at the PCM output boundary. Large combined boosts can therefore clip.
 - The processing loop is built with `-O3` in both firmware presets.
 - No dynamic allocation or CMSIS-DSP call occurs in the audio path.
 
