@@ -9,6 +9,7 @@ outputs.
 | Playback speed | 0.5x, 0.75x, 1.0x, 1.25x, 1.5x, 2.0x; speed changes also change pitch |
 | Tone controls | Bypass, 4 kHz low-pass, 200 Hz high-pass |
 | EQ | Bass, mid, and treble, independently -12 to +12 dB |
+| Spectrum | 1024-point CMSIS-DSP FFT, 32 logarithmic bars from 40 Hz to 16 kHz |
 | Output | 16-bit stereo I2S |
 
 Volume, speed, filter, and EQ settings persist between tracks. Changes can take

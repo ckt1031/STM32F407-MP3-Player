@@ -2,6 +2,7 @@
 #include "audio/audio_duration.h"
 #include "audio/audio_output.h"
 #include "audio/audio_pcm_pipeline.h"
+#include "audio/audio_spectrum.h"
 
 #include "app_util.h"
 #include "cmsis_os2.h"
@@ -75,7 +76,7 @@ typedef struct {
 bool audio_init(void) {
   commands =
       osMessageQueueNew(AUDIO_COMMAND_CAPACITY, sizeof(audio_command_t), NULL);
-  return commands != NULL && audio_output_init();
+  return commands != NULL && audio_output_init() && audio_spectrum_init();
 }
 
 audio_state_t audio_get_state(void) {
@@ -474,6 +475,8 @@ void audio_run(void) {
       } else {
         half_eof[half] = last;
         half_position_seconds[half] = audio_prepared_seconds(last);
+        audio_spectrum_update(staged, AUDIO_OUTPUT_HALF_SAMPLES / 2U,
+                              sample_rate);
       }
     }
   }
