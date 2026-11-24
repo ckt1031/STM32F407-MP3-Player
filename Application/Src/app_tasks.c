@@ -19,6 +19,19 @@
   (GPIO_BUTTONS_FLAGS | GPIO_BUTTON_SPEED_LONG | GPIO_ROTARY_ENC_FLAG |        \
    STORAGE_READY_FLAG | TOUCH_IRQ_FLAG)
 
+#ifndef CONTROL_TASK_PRIORITY
+#define CONTROL_TASK_PRIORITY osPriorityNormal
+#endif
+#ifndef STORAGE_TASK_PRIORITY
+#define STORAGE_TASK_PRIORITY osPriorityAboveNormal
+#endif
+#ifndef AUDIO_TASK_PRIORITY
+#define AUDIO_TASK_PRIORITY osPriorityHigh
+#endif
+#ifndef BLE_TASK_PRIORITY
+#define BLE_TASK_PRIORITY osPriorityAboveNormal
+#endif
+
 osThreadId_t UserInterfaceHandle;
 osThreadId_t StorageHandle;
 
@@ -94,28 +107,28 @@ void app_tasks_start(void) {
       .name = "UserInterface",
       /* Drawing, text formatting, and music navigation share this stack. */
       .stack_size = 4096,
-      .priority = osPriorityNormal,
+      .priority = CONTROL_TASK_PRIORITY,
   };
   static const osThreadAttr_t input_attributes = {
       .name = "Input",
       .stack_size = 1024,
-      .priority = osPriorityNormal,
+      .priority = CONTROL_TASK_PRIORITY,
   };
   static const osThreadAttr_t storage_attributes = {
       .name = "Storage",
       .stack_size = 4096,
-      .priority = osPriorityAboveNormal,
+      .priority = STORAGE_TASK_PRIORITY,
   };
   static const osThreadAttr_t audio_attributes = {
       .name = "Audio",
       .stack_size = 24576,
-      .priority = osPriorityHigh,
+      .priority = AUDIO_TASK_PRIORITY,
   };
   static const osThreadAttr_t ble_attributes = {
       .name = "BLE",
       /* BTstack run loop, GATT database setup, and ATT callbacks. */
       .stack_size = 6144,
-      .priority = osPriorityAboveNormal,
+      .priority = BLE_TASK_PRIORITY,
   };
 
   /* Keep tasks from running until their shared handles have been assigned. */

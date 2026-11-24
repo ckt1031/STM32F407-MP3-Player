@@ -20,6 +20,14 @@ option(XPT2046_REVERSED_DEFAULT
 option(AUDIO_BENCHMARK "Collect playback timings and report them over USART1" OFF)
 option(AUDIO_BENCHMARK_AUTORUN "Run the silent playback benchmark suite at boot" OFF)
 option(AUDIO_BENCHMARK_INTEGRATION "Enable silent playback and BLE-driven UI taps for on-board integration tests" OFF)
+set(AUDIO_BENCHMARK_HALF_FRAMES 2304 CACHE STRING
+    "Stereo frames in each benchmark I2S half-buffer")
+set(AUDIO_BENCHMARK_DURATION_MS 45000 CACHE STRING
+    "Fixed duration of each automatic benchmark case in milliseconds")
+set(AUDIO_BENCHMARK_MATRIX "full" CACHE STRING
+    "Automatic benchmark matrix: full, stress, or speed")
+set(AUDIO_BENCHMARK_TASK_PROFILE "current" CACHE STRING
+    "Automatic benchmark task priorities: current, flat, or audio_below")
 if(AUDIO_BENCHMARK_AUTORUN AND AUDIO_BENCHMARK_INTEGRATION)
     message(FATAL_ERROR "Select either the automatic sweep or the interactive integration benchmark")
 endif()
@@ -152,6 +160,37 @@ target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
 )
 if(AUDIO_BENCHMARK_AUTORUN)
     target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE AUDIO_BENCHMARK_AUTORUN)
+    math(EXPR AUDIO_BENCHMARK_HALF_SAMPLES
+         "${AUDIO_BENCHMARK_HALF_FRAMES} * 2")
+    target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
+        AUDIO_OUTPUT_HALF_SAMPLES=${AUDIO_BENCHMARK_HALF_SAMPLES}U
+        AUDIO_BENCHMARK_DURATION_MS=${AUDIO_BENCHMARK_DURATION_MS}U
+    )
+    if(AUDIO_BENCHMARK_MATRIX STREQUAL "stress")
+        target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
+            AUDIO_BENCHMARK_MATRIX_STRESS)
+    elseif(AUDIO_BENCHMARK_MATRIX STREQUAL "speed")
+        target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
+            AUDIO_BENCHMARK_MATRIX_SPEED)
+    elseif(NOT AUDIO_BENCHMARK_MATRIX STREQUAL "full")
+        message(FATAL_ERROR "AUDIO_BENCHMARK_MATRIX must be full, stress, or speed")
+    endif()
+    if(AUDIO_BENCHMARK_TASK_PROFILE STREQUAL "flat")
+        target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
+            CONTROL_TASK_PRIORITY=osPriorityNormal
+            STORAGE_TASK_PRIORITY=osPriorityNormal
+            AUDIO_TASK_PRIORITY=osPriorityNormal
+            BLE_TASK_PRIORITY=osPriorityNormal)
+    elseif(AUDIO_BENCHMARK_TASK_PROFILE STREQUAL "audio_below")
+        target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
+            AUDIO_TASK_PRIORITY=osPriorityBelowNormal)
+    elseif(NOT AUDIO_BENCHMARK_TASK_PROFILE STREQUAL "current")
+        message(FATAL_ERROR "AUDIO_BENCHMARK_TASK_PROFILE must be current, flat, or audio_below")
+    endif()
+    target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
+        AUDIO_BENCHMARK_MATRIX_NAME="${AUDIO_BENCHMARK_MATRIX}"
+        AUDIO_BENCHMARK_TASK_PROFILE_NAME="${AUDIO_BENCHMARK_TASK_PROFILE}"
+    )
 endif()
 if(AUDIO_BENCHMARK_INTEGRATION)
     target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE AUDIO_BENCHMARK_INTEGRATION)

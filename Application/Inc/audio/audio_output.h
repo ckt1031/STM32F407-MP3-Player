@@ -5,11 +5,12 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* Each half holds 2304 stereo frames: 48 ms at 48 kHz, 52.2 ms at 44.1 kHz.
- * HAL counts 16-bit samples, not bytes or stereo frames. Mono input is
+/* HAL counts 16-bit samples, not bytes or stereo frames. Mono input is
  * duplicated to both channels; stereo input retains its left/right channels.
- */
+ * Benchmark builds override the default 2304 stereo-frame half. */
+#ifndef AUDIO_OUTPUT_HALF_SAMPLES
 #define AUDIO_OUTPUT_HALF_SAMPLES 4608U
+#endif
 
 /* All functions below belong exclusively to the Audio task. The callbacks
  * publish completed-half indices through a queue created by init. */

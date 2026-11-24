@@ -25,6 +25,16 @@ static int32_t audio_pcm_pipeline_step_quarters(audio_speed_t speed) {
     return 16;
   case AUDIO_BENCH_SPEED_5_0X:
     return 20;
+  case AUDIO_BENCH_SPEED_6_0X:
+    return 24;
+  case AUDIO_BENCH_SPEED_8_0X:
+    return 32;
+  case AUDIO_BENCH_SPEED_10_0X:
+    return 40;
+  case AUDIO_BENCH_SPEED_12_0X:
+    return 48;
+  case AUDIO_BENCH_SPEED_16_0X:
+    return 64;
 #endif
   default:
     return AUDIO_PCM_QUARTERS_PER_FRAME;

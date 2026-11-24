@@ -19,6 +19,24 @@
 #define RUNTIME_HZ 10000U
 /* Main, Console, UI, Input, Storage, Audio, BLE, Idle and Timer service. */
 #define TASK_SNAPSHOT_CAPACITY 9U
+#ifdef AUDIO_BENCHMARK_AUTORUN
+#if defined(AUDIO_BENCHMARK_MATRIX_STRESS)
+#define MEMORY_LOG_BYTES 10240U
+#elif defined(AUDIO_BENCHMARK_MATRIX_SPEED)
+#define MEMORY_LOG_BYTES 24576U
+#else
+#define MEMORY_LOG_BYTES 32768U
+#endif
+#endif
+#ifndef AUDIO_BENCHMARK_DURATION_MS
+#define AUDIO_BENCHMARK_DURATION_MS 45000U
+#endif
+#ifndef AUDIO_BENCHMARK_MATRIX_NAME
+#define AUDIO_BENCHMARK_MATRIX_NAME "full"
+#endif
+#ifndef AUDIO_BENCHMARK_TASK_PROFILE_NAME
+#define AUDIO_BENCHMARK_TASK_PROFILE_NAME "current"
+#endif
 
 extern SD_HandleTypeDef hsd;
 
@@ -33,6 +51,15 @@ static task_snapshot_t task_end;
 static audio_benchmark_stamp_t runtime_epoch;
 static uint32_t runtime_cycles_per_ms;
 static uint32_t runtime_cycles_per_tick;
+#ifdef AUDIO_BENCHMARK_AUTORUN
+static char benchmark_memory_log[MEMORY_LOG_BYTES]
+    __attribute__((section(".ccmram"), aligned(8), used));
+static volatile uint32_t benchmark_memory_log_size
+    __attribute__((section(".ccmram"), aligned(4), used));
+static volatile uint32_t benchmark_memory_log_complete
+    __attribute__((section(".ccmram"), aligned(4), used));
+static bool benchmark_memory_log_active;
+#endif
 
 void audio_benchmark_runtime_init(void) {
   CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
@@ -245,6 +272,184 @@ static uint32_t percentile_us(const metric_t *data, uint32_t width_us,
   return max_us;
 }
 
+#ifdef AUDIO_BENCHMARK_AUTORUN
+static uint32_t mean_us(const metric_t *data, uint32_t cycles_per_us) {
+  const uint32_t count = data->count != 0U ? data->count : 1U;
+  return (uint32_t)(data->total_cycles / ((uint64_t)count * cycles_per_us));
+}
+
+static void memory_log_begin(void) {
+  benchmark_memory_log_size = 0U;
+  benchmark_memory_log_complete = 0U;
+  benchmark_memory_log_active = true;
+}
+
+static void memory_log_append(const char *format, ...)
+    __attribute__((format(printf, 1, 2)));
+
+static void memory_log_append(const char *format, ...) {
+  if (!benchmark_memory_log_active) {
+    return;
+  }
+  const uint32_t used = benchmark_memory_log_size;
+  if (used >= sizeof(benchmark_memory_log) - 1U) {
+    benchmark_memory_log_active = false;
+    return;
+  }
+  va_list args;
+  va_start(args, format);
+  const int length =
+      vsnprintf(benchmark_memory_log + used,
+                sizeof(benchmark_memory_log) - used, format, args);
+  va_end(args);
+  if (length <= 0 ||
+      (size_t)length >= sizeof(benchmark_memory_log) - used) {
+    benchmark_memory_log_active = false;
+    return;
+  }
+  benchmark_memory_log_size = used + (uint32_t)length;
+}
+
+static void memory_log_tasks(void) {
+  static const char *const included[] = {
+      "Audio", "UserInterface", "BLE", "Console", "Storage", "IDLE",
+  };
+  if (task_start.count == 0U || task_end.count == 0U ||
+      task_end.total <= task_start.total) {
+    memory_log_append("TASK unavailable\n");
+    return;
+  }
+  const uint32_t window = task_end.total - task_start.total;
+  uint64_t included_ticks = 0U;
+  for (UBaseType_t i = 0U; i < task_end.count; ++i) {
+    const TaskStatus_t *task = &task_end.tasks[i];
+    if (task->eCurrentState == eDeleted) {
+      continue;
+    }
+    for (UBaseType_t j = 0U; j < task_start.count; ++j) {
+      const TaskStatus_t *start = &task_start.tasks[j];
+      if (start->xTaskNumber != task->xTaskNumber) {
+        continue;
+      }
+      const uint32_t ticks = task->ulRunTimeCounter - start->ulRunTimeCounter;
+      const uint32_t share = (uint64_t)ticks * 10000U / window;
+      const uint32_t stack_bytes =
+          (uint32_t)task->usStackHighWaterMark * sizeof(StackType_t);
+      for (size_t name = 0U; name < APP_ARRAY_COUNT(included); ++name) {
+        if (strcmp(task->pcTaskName, included[name]) == 0) {
+          memory_log_append("TASK %s cpu_x100=%" PRIu32
+                            " stack_min=%" PRIu32 "\n",
+                            task->pcTaskName, share, stack_bytes);
+          included_ticks += ticks;
+          break;
+        }
+      }
+      break;
+    }
+  }
+  const uint32_t other = window > included_ticks
+                             ? (uint32_t)(((uint64_t)(window - included_ticks) *
+                                           10000U) /
+                                          window)
+                             : 0U;
+  memory_log_append("TASK Other cpu_x100=%" PRIu32 "\n", other);
+}
+
+static void memory_log_case(audio_state_t state) {
+  if (!benchmark_memory_log_active) {
+    return;
+  }
+  static const char *const state_names[] = {
+      [AUDIO_STOPPED] = "stopped", [AUDIO_LOADING] = "loading",
+      [AUDIO_PLAYING] = "playing", [AUDIO_PAUSED] = "paused",
+      [AUDIO_FINISHED] = "eof",     [AUDIO_ERROR] = "error",
+  };
+  static const char *const filter_names[] = {"bypass", "low_pass",
+                                             "high_pass"};
+  const controls_t controls = run.control_samples != 0U ? run.first_controls
+                                                        : run.last_controls;
+  const metric_t *refill = &run.metrics[AUDIO_BENCH_REFILL];
+  const metric_t *refill_max = refill;
+  const metric_t *sd_read = &run.metrics[AUDIO_BENCH_SD_READ];
+  const metric_t *decode = &run.metrics[AUDIO_BENCH_DECODE];
+  const metric_t *dsp = &run.metrics[AUDIO_BENCH_DSP];
+  const uint32_t refill_max_us =
+      refill_max->max_cycles == 0U
+          ? 0U
+          : (uint32_t)((refill_max->max_cycles + run.cycles_per_us - 1U) /
+                       run.cycles_per_us);
+  const uint32_t sd_max_us =
+      sd_read->max_cycles == 0U
+          ? 0U
+          : (uint32_t)((sd_read->max_cycles + run.cycles_per_us - 1U) /
+                       run.cycles_per_us);
+  const unsigned speed_percent[] = {
+      [AUDIO_SPEED_0_5X] = 50U,  [AUDIO_SPEED_0_75X] = 75U,
+      [AUDIO_SPEED_1_0X] = 100U, [AUDIO_SPEED_1_25X] = 125U,
+      [AUDIO_SPEED_1_5X] = 150U, [AUDIO_SPEED_2_0X] = 200U,
+#ifdef AUDIO_BENCHMARK_AUTORUN
+      [AUDIO_BENCH_SPEED_2_5X] = 250U, [AUDIO_BENCH_SPEED_3_0X] = 300U,
+      [AUDIO_BENCH_SPEED_4_0X] = 400U, [AUDIO_BENCH_SPEED_5_0X] = 500U,
+      [AUDIO_BENCH_SPEED_6_0X] = 600U, [AUDIO_BENCH_SPEED_8_0X] = 800U,
+      [AUDIO_BENCH_SPEED_10_0X] = 1000U,
+      [AUDIO_BENCH_SPEED_12_0X] = 1200U,
+      [AUDIO_BENCH_SPEED_16_0X] = 1600U,
+#endif
+  };
+  memory_log_append(
+      "CASE hz=%" PRIu32 " filter=%s speed_pct=%u volume=%u eq=%d:%d:%d"
+      " state=%s half_frames=%u target_ms=%u"
+      " refill_n=%" PRIu32 " refill_p50_us=%" PRIu32
+      " refill_p95_us=%" PRIu32 " refill_p99_us=%" PRIu32
+      " refill_max_us=%" PRIu32 " refill_mean_us=%" PRIu32
+      " sd_p99_us=%" PRIu32 " sd_max_us=%" PRIu32 " sd_mean_us=%" PRIu32
+      " decode_p99_us=%" PRIu32 " decode_mean_us=%" PRIu32
+      " dsp_p99_us=%" PRIu32 " dsp_mean_us=%" PRIu32
+      " pcm_cycles=%" PRIu32 " min_before=%" PRIu32
+      " min_after=%" PRIu32 " controls=%" PRIu32 " changes=%" PRIu32
+      " refill_rejected=%u dma_qf=%u dma_err=%u dma_timeout=%u"
+      " copy_crossed=%" PRIu32 "\n",
+      run.sample_rate, filter_names[controls.filter],
+      speed_percent[controls.speed], (unsigned)controls.volume,
+      (int)controls.eq.bass, (int)controls.eq.mid, (int)controls.eq.treble,
+      state_names[state], AUDIO_OUTPUT_HALF_SAMPLES / 2U,
+      AUDIO_BENCHMARK_DURATION_MS, refill->count,
+      percentile_us(refill, formats[AUDIO_BENCH_REFILL].bucket_us, 50U,
+                    refill_max_us),
+      percentile_us(refill, formats[AUDIO_BENCH_REFILL].bucket_us, 95U,
+                    refill_max_us),
+      percentile_us(refill, formats[AUDIO_BENCH_REFILL].bucket_us, 99U,
+                    refill_max_us),
+      refill_max_us, mean_us(refill, run.cycles_per_us),
+      percentile_us(sd_read, formats[AUDIO_BENCH_SD_READ].bucket_us, 99U,
+                    sd_max_us),
+      sd_max_us, mean_us(sd_read, run.cycles_per_us),
+      percentile_us(decode, formats[AUDIO_BENCH_DECODE].bucket_us, 99U,
+                    decode->max_cycles == 0U
+                        ? 0U
+                        : (uint32_t)((decode->max_cycles + run.cycles_per_us -
+                                      1U) /
+                                     run.cycles_per_us)),
+      mean_us(decode, run.cycles_per_us),
+      percentile_us(dsp, formats[AUDIO_BENCH_DSP].bucket_us, 99U,
+                    dsp->max_cycles == 0U
+                        ? 0U
+                        : (uint32_t)((dsp->max_cycles + run.cycles_per_us - 1U) /
+                                     run.cycles_per_us)),
+      mean_us(dsp, run.cycles_per_us),
+      dsp->work == 0U ? 0U
+                      : (uint32_t)(dsp->total_cycles / dsp->work),
+      run.min_halfwords_before, run.min_halfwords_after,
+      run.control_samples, run.control_changes,
+      atomic_load(&faults[AUDIO_BENCH_REFILL_REJECTED]),
+      atomic_load(&faults[AUDIO_BENCH_DMA_QUEUE_FULL]),
+      atomic_load(&faults[AUDIO_BENCH_DMA_ERROR]),
+      atomic_load(&faults[AUDIO_BENCH_DMA_TIMEOUT]),
+      run.copy_crossed_boundary);
+  memory_log_tasks();
+}
+#endif
+
 static void report_controls(const char *label, controls_t controls) {
   static const unsigned speed_percent[] = {
       [AUDIO_SPEED_0_5X] = 50U,  [AUDIO_SPEED_0_75X] = 75U,
@@ -253,6 +458,10 @@ static void report_controls(const char *label, controls_t controls) {
 #ifdef AUDIO_BENCHMARK_AUTORUN
       [AUDIO_BENCH_SPEED_2_5X] = 250U, [AUDIO_BENCH_SPEED_3_0X] = 300U,
       [AUDIO_BENCH_SPEED_4_0X] = 400U, [AUDIO_BENCH_SPEED_5_0X] = 500U,
+      [AUDIO_BENCH_SPEED_6_0X] = 600U, [AUDIO_BENCH_SPEED_8_0X] = 800U,
+      [AUDIO_BENCH_SPEED_10_0X] = 1000U,
+      [AUDIO_BENCH_SPEED_12_0X] = 1200U,
+      [AUDIO_BENCH_SPEED_16_0X] = 1600U,
 #endif
   };
   static const char *const filters[AUDIO_FILTER_COUNT] = {"bypass", "low_pass",
@@ -351,6 +560,9 @@ void audio_benchmark_finish(audio_state_t state) {
   }
   report_tasks();
   report("AB END\r\n");
+#ifdef AUDIO_BENCHMARK_AUTORUN
+  memory_log_case(state);
+#endif
 }
 
 #ifdef AUDIO_BENCHMARK_AUTORUN
@@ -374,6 +586,11 @@ bool audio_benchmark_case_passed(const audio_benchmark_case_t *test) {
 }
 
 void audio_benchmark_run_suite(void) {
+  typedef struct {
+    const char *name;
+    audio_filter_t filter;
+    audio_eq_t eq;
+  } benchmark_profile_t;
   static const struct {
     const char *filename;
     uint32_t rate;
@@ -381,11 +598,27 @@ void audio_benchmark_run_suite(void) {
       {"Stardew Valley OST - Stardew Valley Overture.mp3", 48000U},
       {"Wiz Khalifa - See You Again.mp3", 44100U},
   };
-  static const struct {
-    const char *name;
-    audio_filter_t filter;
-    audio_eq_t eq;
-  } profiles[] = {
+#if defined(AUDIO_BENCHMARK_MATRIX_STRESS)
+  static const benchmark_profile_t profiles[] = {
+      {"hpf_eq", AUDIO_FILTER_HIGH_PASS, {6, -6, 12}},
+  };
+  static const audio_speed_t speeds[] = {
+      AUDIO_SPEED_1_0X,
+      AUDIO_SPEED_2_0X,
+  };
+#elif defined(AUDIO_BENCHMARK_MATRIX_SPEED)
+  static const benchmark_profile_t profiles[] = {
+      {"hpf_eq", AUDIO_FILTER_HIGH_PASS, {6, -6, 12}},
+  };
+  static const audio_speed_t speeds[] = {
+      AUDIO_SPEED_2_0X,       AUDIO_BENCH_SPEED_2_5X,
+      AUDIO_BENCH_SPEED_3_0X, AUDIO_BENCH_SPEED_4_0X,
+      AUDIO_BENCH_SPEED_5_0X, AUDIO_BENCH_SPEED_6_0X,
+      AUDIO_BENCH_SPEED_8_0X, AUDIO_BENCH_SPEED_10_0X,
+      AUDIO_BENCH_SPEED_12_0X, AUDIO_BENCH_SPEED_16_0X,
+  };
+#else
+  static const benchmark_profile_t profiles[] = {
       {"hpf_flat", AUDIO_FILTER_HIGH_PASS, {0, 0, 0}},
       {"bypass_flat", AUDIO_FILTER_BYPASS, {0, 0, 0}},
       {"bypass_eq", AUDIO_FILTER_BYPASS, {6, -6, 12}},
@@ -397,7 +630,8 @@ void audio_benchmark_run_suite(void) {
       AUDIO_SPEED_1_5X,
       AUDIO_SPEED_2_0X,
   };
-  const uint32_t duration_ms = 45000U;
+#endif
+  const uint32_t duration_ms = AUDIO_BENCHMARK_DURATION_MS;
   const unsigned cases =
       (unsigned)(APP_ARRAY_COUNT(profiles) * APP_ARRAY_COUNT(speeds) *
                  APP_ARRAY_COUNT(tracks));
@@ -405,6 +639,13 @@ void audio_benchmark_run_suite(void) {
   unsigned failed = 0U;
   /* Give the UI time to initialize before the first measured playback. */
   (void)osDelay(APP_MS_TO_TICKS(1000U));
+  memory_log_begin();
+  memory_log_append(
+      "LOG v=1 matrix=%s task_profile=%s duration_ms=%" PRIu32
+      " half_frames=%u cases=%u sdio_div=%" PRIu32 " sdio_hz=%" PRIu32 "\n",
+      AUDIO_BENCHMARK_MATRIX_NAME, AUDIO_BENCHMARK_TASK_PROFILE_NAME,
+      duration_ms, AUDIO_OUTPUT_HALF_SAMPLES / 2U, cases, hsd.Init.ClockDiv,
+      HAL_RCC_GetPCLK2Freq() / (2U + hsd.Init.ClockDiv));
   report("AB SUITE BEGIN cases=%u duration_ms=%" PRIu32
          " speaker=off sdio_clock_div=%" PRIu32 " sdio_clock_hz=%" PRIu32
          "\r\n",
@@ -434,10 +675,18 @@ void audio_benchmark_run_suite(void) {
                number, profiles[profile].name, tracks[track].rate,
                result.passed ? "pass" : "fail", result.elapsed_ms,
                result.rewinds);
+        memory_log_append(
+            "CASE_END profile=%s result=%s elapsed_ms=%" PRIu32
+            " rewinds=%" PRIu32 "\n",
+            profiles[profile].name, result.passed ? "pass" : "fail",
+            result.elapsed_ms, result.rewinds);
       }
     }
   }
   report("AB SUITE END passed=%u failed=%u\r\n", cases - failed, failed);
+  memory_log_append("SUITE passed=%u failed=%u\n", cases - failed, failed);
+  benchmark_memory_log_active = false;
+  benchmark_memory_log_complete = 1U;
 }
 #endif
 
