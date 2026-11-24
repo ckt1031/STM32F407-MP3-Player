@@ -1,0 +1,95 @@
+BLE: advertising as ELEC3300 Music 32
+AB SUITE BEGIN cases=4 duration_ms=45000 speaker=off sdio_clock_div=0 sdio_clock_hz=24000000
+AB CASE BEGIN case=1 profile=hpf_eq expected_hz=48000 target_ms=45000 track=Stardew Valley OST - Stardew Valley Overture.mp3
+AB controls=expected speed_pct=100 volume_pct=50 filter=high_pass eq_db=6,-6,12
+Audio: refill missed
+AB BEGIN v=1 result=error track_hz=48000 half_frames=256 touch_timeout_ms=20 cpu_hz=168000000
+AB track=Stardew Valley OST - Stardew Valley Overture.mp3
+AB controls=first speed_pct=100 volume_pct=50 filter=high_pass eq_db=6,-6,12
+AB controls=last speed_pct=100 volume_pct=50 filter=high_pass eq_db=6,-6,12
+AB control_changes=0 refill_rejected=1 dma_queue_full=0 dma_errors=0 dma_timeouts=0 copy_crossed=0
+AB metric=dma_to_task n=1 p50_le_us=9 p95_le_us=9 p99_le_us=9 max_us=9 mean_us=8 cycles_per_output_frame=0
+AB metric=dma_to_staged n=1 p50_le_us=596 p95_le_us=596 p99_le_us=596 max_us=596 mean_us=595 cycles_per_output_frame=0
+AB metric=pcm_pipeline n=1 p50_le_us=584 p95_le_us=584 p99_le_us=584 max_us=584 mean_us=583 cycles_per_output_frame=382
+AB task_window_ticks=67 task_clock_hz=10000
+AB task="Audio" cpu_pct=22.38 runtime_ticks=15 stack_min_free_bytes=7520
+AB task="Console" cpu_pct=79.10 runtime_ticks=53 stack_min_free_bytes=728
+AB task="IDLE" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=432
+AB task="BLE" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=5408
+AB task="UserInterface" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=3520
+AB task="Storage" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=3164
+AB task="Tmr Svc" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=872
+AB task="Input" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=788
+AB END
+AB CASE END case=1 profile=hpf_eq expected_hz=48000 result=fail elapsed_ms=6 rewinds=0
+AB CASE BEGIN case=2 profile=hpf_eq expected_hz=44100 target_ms=45000 track=Wiz Khalifa - See You Again.mp3
+AB controls=expected speed_pct=100 volume_pct=50 filter=high_pass eq_db=6,-6,12
+Audio: refill missed
+AB BEGIN v=1 result=error track_hz=44100 half_frames=256 touch_timeout_ms=20 cpu_hz=168000000
+AB track=Wiz Khalifa - See You Again.mp3
+AB controls=first speed_pct=100 volume_pct=50 filter=high_pass eq_db=6,-6,12
+AB controls=last speed_pct=100 volume_pct=50 filter=high_pass eq_db=6,-6,12
+AB control_changes=0 refill_rejected=1 dma_queue_full=0 dma_errors=0 dma_timeouts=0 copy_crossed=0
+AB metric=dma_to_task n=1 p50_le_us=9 p95_le_us=9 p99_le_us=9 max_us=9 mean_us=8 cycles_per_output_frame=0
+AB metric=dma_to_staged n=1 p50_le_us=597 p95_le_us=597 p99_le_us=597 max_us=597 mean_us=596 cycles_per_output_frame=0
+AB metric=pcm_pipeline n=1 p50_le_us=584 p95_le_us=584 p99_le_us=584 max_us=584 mean_us=583 cycles_per_output_frame=383
+AB task_window_ticks=73 task_clock_hz=10000
+AB task="Audio" cpu_pct=19.17 runtime_ticks=14 stack_min_free_bytes=7416
+AB task="Console" cpu_pct=79.45 runtime_ticks=58 stack_min_free_bytes=728
+AB task="IDLE" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=432
+AB task="UserInterface" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=3520
+AB task="BLE" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=5408
+AB task="Input" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=788
+AB task="Storage" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=3164
+AB task="Tmr Svc" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=872
+AB END
+AB CASE END case=2 profile=hpf_eq expected_hz=44100 result=fail elapsed_ms=6 rewinds=0
+AB CASE BEGIN case=3 profile=hpf_eq expected_hz=48000 target_ms=45000 track=Stardew Valley OST - Stardew Valley Overture.mp3
+AB controls=expected speed_pct=200 volume_pct=50 filter=high_pass eq_db=6,-6,12
+Audio: refill missed
+AB BEGIN v=1 result=error track_hz=48000 half_frames=256 touch_timeout_ms=20 cpu_hz=168000000
+AB track=Stardew Valley OST - Stardew Valley Overture.mp3
+AB controls=first speed_pct=200 volume_pct=50 filter=high_pass eq_db=6,-6,12
+AB controls=last speed_pct=200 volume_pct=50 filter=high_pass eq_db=6,-6,12
+AB control_changes=0 refill_rejected=1 dma_queue_full=0 dma_errors=0 dma_timeouts=0 copy_crossed=0
+AB metric=dma_to_task n=1 p50_le_us=9 p95_le_us=9 p99_le_us=9 max_us=9 mean_us=8 cycles_per_output_frame=0
+AB metric=dma_to_staged n=1 p50_le_us=4111 p95_le_us=4111 p99_le_us=4111 max_us=4111 mean_us=4110 cycles_per_output_frame=0
+AB metric=sd_mutex_wait n=1 p50_le_us=3 p95_le_us=3 p99_le_us=3 max_us=3 mean_us=2 cycles_per_output_frame=0
+AB metric=mp3_decode n=1 p50_le_us=3348 p95_le_us=3348 p99_le_us=3348 max_us=3348 mean_us=3347 cycles_per_output_frame=0
+AB metric=pcm_pipeline n=2 p50_le_us=200 p95_le_us=439 p99_le_us=439 max_us=439 mean_us=292 cycles_per_output_frame=384
+AB task_window_ticks=103 task_clock_hz=10000
+AB task="Audio" cpu_pct=49.51 runtime_ticks=51 stack_min_free_bytes=7416
+AB task="Console" cpu_pct=50.48 runtime_ticks=52 stack_min_free_bytes=728
+AB task="IDLE" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=432
+AB task="UserInterface" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=3520
+AB task="BLE" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=5408
+AB task="Tmr Svc" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=872
+AB task="Input" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=788
+AB task="Storage" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=3164
+AB END
+AB CASE END case=3 profile=hpf_eq expected_hz=48000 result=fail elapsed_ms=10 rewinds=0
+AB CASE BEGIN case=4 profile=hpf_eq expected_hz=44100 target_ms=45000 track=Wiz Khalifa - See You Again.mp3
+AB controls=expected speed_pct=200 volume_pct=50 filter=high_pass eq_db=6,-6,12
+Audio: refill missed
+AB BEGIN v=1 result=error track_hz=44100 half_frames=256 touch_timeout_ms=20 cpu_hz=168000000
+AB track=Wiz Khalifa - See You Again.mp3
+AB controls=first speed_pct=200 volume_pct=50 filter=high_pass eq_db=6,-6,12
+AB controls=last speed_pct=200 volume_pct=50 filter=high_pass eq_db=6,-6,12
+AB control_changes=0 refill_rejected=1 dma_queue_full=0 dma_errors=0 dma_timeouts=0 copy_crossed=0
+AB metric=dma_to_task n=1 p50_le_us=9 p95_le_us=9 p99_le_us=9 max_us=9 mean_us=8 cycles_per_output_frame=0
+AB metric=dma_to_staged n=1 p50_le_us=4112 p95_le_us=4112 p99_le_us=4112 max_us=4112 mean_us=4111 cycles_per_output_frame=0
+AB metric=sd_mutex_wait n=1 p50_le_us=2 p95_le_us=2 p99_le_us=2 max_us=2 mean_us=2 cycles_per_output_frame=0
+AB metric=mp3_decode n=1 p50_le_us=3369 p95_le_us=3369 p99_le_us=3369 max_us=3369 mean_us=3368 cycles_per_output_frame=0
+AB metric=pcm_pipeline n=2 p50_le_us=200 p95_le_us=440 p99_le_us=440 max_us=440 mean_us=294 cycles_per_output_frame=386
+AB task_window_ticks=107 task_clock_hz=10000
+AB task="Audio" cpu_pct=45.79 runtime_ticks=49 stack_min_free_bytes=7416
+AB task="Console" cpu_pct=54.20 runtime_ticks=58 stack_min_free_bytes=728
+AB task="IDLE" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=432
+AB task="UserInterface" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=3520
+AB task="BLE" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=5408
+AB task="Storage" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=3164
+AB task="Tmr Svc" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=872
+AB task="Input" cpu_pct=0.00 runtime_ticks=0 stack_min_free_bytes=788
+AB END
+AB CASE END case=4 profile=hpf_eq expected_hz=44100 result=fail elapsed_ms=10 rewinds=0
+AB SUITE END passed=0 failed=4
