@@ -33,7 +33,7 @@ Copy these stereo MP3s to the SD card's `music/` directory.
 
 The suite starts at boot and runs 32 isolated 45-second cases at 50% PCM volume. Each sample rate is tested at 0.5×, 1.0×, 1.5×, and 2.0× with the high-pass filter and flat EQ, bypass and flat EQ, bypass and EQ at +6/−6/+12 dB, and the high-pass filter with the same EQ. Low-pass is omitted because it uses the same filter workload as high-pass. No setting changes during a case, and the suite does not use BLE.
 
-Each case starts at the beginning of the track and rewinds as needed with DMA running. PD12 holds the MAX98357A in shutdown while I2S2 DMA streams to the PCM5102A headphone output. SDIO runs from PCLK2 at 42 MHz with `ClockDiv=0`.
+Each case starts at the beginning of the track and rewinds as needed with DMA running. PD12 holds the MAX98357A in shutdown while I2S2 DMA streams to the PCM5102A headphone output. SDIO uses PLL48CLK at 48 MHz; with `ClockDiv=0` and bypass disabled, `SDIO_CK` is 24 MHz.
 
 Start capture before flashing or resetting the board. On macOS, set `port` to the 3.3 V USB-to-UART adapter connected to PA9 (TX) and ground.
 
@@ -42,18 +42,18 @@ port=/dev/cu.usbserial-1130
 {
   stty 115200 raw -echo cs8 -parenb -cstopb &&
     awk '{ sub(/\r$/, ""); print; fflush() } /^AB SUITE END / { exit }'
-} < "$port" | tee benchmark/benchmark_result-sdio42.log
+} < "$port" | tee benchmark/benchmark_result-sdio24.log
 ```
 
-Flash from another terminal with `mise run flash-benchmark`. The suite takes about 24 minutes of playback plus startup and reporting. The header records `sdio_clock_div=0` and `sdio_clock_hz=42000000`. Each `AB CASE BEGIN` identifies the track, filter/EQ profile, expected sample rate, and target time. The `AB BEGIN` through `AB END` block contains the observed settings and timing metrics.
+Flash from another terminal with `mise run flash-benchmark`. The suite takes about 24 minutes of playback plus startup and reporting. The header records `sdio_clock_div=0` and `sdio_clock_hz=24000000`. Each `AB CASE BEGIN` identifies the track, filter/EQ profile, expected sample rate, and target time. The `AB BEGIN` through `AB END` block contains the observed settings and timing metrics.
 
 A case passes when it reaches the target time, applies the requested speed, filter, and EQ throughout, records a refill for every serviced DMA completion, has no DMA or refill faults or copy boundary crossings, and stops cleanly. The suite continues after a case fails, and capture exits at `AB SUITE END`.
 
 Verify the complete log and extract a CSV for plotting:
 
 ```sh
-python3 benchmark/verify_playback.py benchmark/benchmark_result-sdio42.log \
-  --csv benchmark/benchmark_result-sdio42.csv
+python3 benchmark/verify_playback.py benchmark/benchmark_result-sdio24.log \
+  --csv benchmark/benchmark_result-sdio24.csv
 ```
 
 ### Full-system integration
@@ -115,7 +115,7 @@ Generate the comparison chart from the matrix, UART, and client logs:
 
 ```sh
 uv run --with matplotlib python benchmark/plot_soak.py \
-  benchmark/benchmark_result-sdio42.log benchmark/integration-soak-uart.log \
+  benchmark/benchmark_result-sdio24.log benchmark/integration-soak-uart.log \
   benchmark/integration-soak-ble.log benchmark/soak-ble-gui.png
 ```
 

@@ -1,5 +1,5 @@
 BLE: advertising as ELEC3300 Music 32
-AB SUITE BEGIN cases=32 duration_ms=45000 speaker=off sdio_clock_div=0 sdio_clock_hz=42000000
+AB SUITE BEGIN cases=32 duration_ms=45000 speaker=off sdio_clock_div=0 sdio_clock_hz=24000000
 AB CASE BEGIN case=1 profile=hpf_flat expected_hz=48000 target_ms=45000 track=Stardew Valley OST - Stardew Valley Overture.mp3
 AB controls=expected speed_pct=50 volume_pct=50 filter=high_pass eq_db=0,0,0
 AB BEGIN v=1 result=stopped track_hz=48000 half_frames=2304 touch_timeout_ms=20 cpu_hz=168000000

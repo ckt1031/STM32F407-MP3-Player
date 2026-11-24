@@ -69,7 +69,7 @@ def parse(path: Path) -> tuple[list[Case], dict[str, str]]:
     )
     if not suite:
         raise ValueError("suite header does not describe the 32-case matrix")
-    if suite.groups() != ("0", "42000000"):
+    if suite.groups() != ("0", "24000000"):
         raise ValueError(f"unexpected SDIO clock: {suite.groups()}")
     errors = re.findall(r"^(?:Audio|Storage): .+$", text, re.M)
     if errors:
@@ -207,7 +207,7 @@ def write_csv(cases: list[Case], path: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Verify a complete SDIO ClockDiv=0 playback benchmark log"
+        description="Verify a complete 24 MHz SDIO, ClockDiv=0 playback benchmark log"
     )
     parser.add_argument("log", type=Path)
     parser.add_argument("--csv", type=Path)

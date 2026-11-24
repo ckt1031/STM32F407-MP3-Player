@@ -164,7 +164,7 @@ def main() -> None:
         fontsize=10,
     )
     figure.suptitle(
-        "Playback under SDIO ClockDiv=0 (42 MHz), 45 s per case",
+        "Playback under 24 MHz SDIO (ClockDiv=0, bypass off), 45 s per case",
         x=0.06,
         y=0.992,
         ha="left",

@@ -4,7 +4,7 @@ The STM32F407ZGTx project uses STM32CubeMX 6.18.1 and STM32CubeF4 1.28.3. [`ELEC
 
 ## Clocks
 
-- The 16 MHz HSI feeds the main PLL: M=16, N=336, P=2, Q=7. SYSCLK and HCLK are 168 MHz; PLLQ supplies 48 MHz.
+- The 8 MHz HSE feeds the main PLL: M=8, N=336, P=2, Q=7. SYSCLK and HCLK are 168 MHz; PLLQ supplies 48 MHz.
 - APB1 runs at 42 MHz with 84 MHz timer clocks. APB2 runs at 84 MHz with 168 MHz timer clocks.
 - Voltage scale is 1 and flash latency is 5 wait states. PLLI2S N=336, R=2 supplies the nominal 168 MHz I2S clock.
 
@@ -13,7 +13,7 @@ The STM32F407ZGTx project uses STM32CubeMX 6.18.1 and STM32CubeF4 1.28.3. [`ELEC
 | Peripheral | Configuration |
 | --- | --- |
 | SPI1 | Master, two-line, 8-bit, mode 0, MSB first, software NSS. The LCD uses `/8` (10.5 MHz); the UI task switches to `/64` (1.3125 MHz) for touch and restores `/8`. The LCD clock is above the ILI9341 nominal 10 MHz limit. |
-| SDIO / FatFs | Rising edge, `ClockDiv=0`, clock bypass, power save and hardware flow control disabled. The card driver initializes in one-bit mode, then selects four-bit mode. FatFs mutexes are enabled. |
+| SDIO / FatFs | Rising edge, `ClockDiv=0`, clock bypass, power save and hardware flow control disabled. PLL48CLK is 48 MHz, so `SDIO_CK` is 48 / (0 + 2) = 24 MHz. The card driver initializes in one-bit mode, then selects four-bit mode. FatFs mutexes are enabled. |
 | I2S2 | Master transmit, Philips standard, 16-bit, 48 kHz requested, MCLK off, low clock polarity and full duplex off. CubeMX reports 48.165 kHz. |
 | USART1 | 115200 baud, 8-N-1, TX/RX, no flow control. PA9 supplies console output; RX is unused. |
 | USART2 | 921600 baud, 8-N-1, TX/RX with RTS/CTS hardware flow control on PA1/PA0. RX and TX transfer BTstack blocks directly using normal DMA for the ESP32-S3 HCI H4 link. |

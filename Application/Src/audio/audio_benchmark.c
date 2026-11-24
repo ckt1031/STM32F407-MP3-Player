@@ -20,6 +20,9 @@
 /* Main, Console, UI, Input, Storage, Audio, BLE, Idle and Timer service. */
 #define TASK_SNAPSHOT_CAPACITY 9U
 #ifdef AUDIO_BENCHMARK_AUTORUN
+/* The F407 routes PLL48CLK to SDIO. PLLQ=7 with the 336 MHz VCO gives 48 MHz;
+ * SDIO_CK is that clock divided by ClockDiv+2 unless bypass is enabled. */
+#define SDIO_KERNEL_CLOCK_HZ 48000000U
 #if defined(AUDIO_BENCHMARK_MATRIX_STRESS)
 #define MEMORY_LOG_BYTES 10240U
 #elif defined(AUDIO_BENCHMARK_MATRIX_SPEED)
@@ -59,6 +62,13 @@ static volatile uint32_t benchmark_memory_log_size
 static volatile uint32_t benchmark_memory_log_complete
     __attribute__((section(".ccmram"), aligned(4), used));
 static bool benchmark_memory_log_active;
+
+static uint32_t sdio_card_clock_hz(void) {
+  if (hsd.Init.ClockBypass == SDIO_CLOCK_BYPASS_ENABLE) {
+    return SDIO_KERNEL_CLOCK_HZ;
+  }
+  return SDIO_KERNEL_CLOCK_HZ / (2U + hsd.Init.ClockDiv);
+}
 #endif
 
 void audio_benchmark_runtime_init(void) {
@@ -645,12 +655,11 @@ void audio_benchmark_run_suite(void) {
       " half_frames=%u cases=%u sdio_div=%" PRIu32 " sdio_hz=%" PRIu32 "\n",
       AUDIO_BENCHMARK_MATRIX_NAME, AUDIO_BENCHMARK_TASK_PROFILE_NAME,
       duration_ms, AUDIO_OUTPUT_HALF_SAMPLES / 2U, cases, hsd.Init.ClockDiv,
-      HAL_RCC_GetPCLK2Freq() / (2U + hsd.Init.ClockDiv));
+      sdio_card_clock_hz());
   report("AB SUITE BEGIN cases=%u duration_ms=%" PRIu32
          " speaker=off sdio_clock_div=%" PRIu32 " sdio_clock_hz=%" PRIu32
          "\r\n",
-         cases, duration_ms, hsd.Init.ClockDiv,
-         HAL_RCC_GetPCLK2Freq() / (2U + hsd.Init.ClockDiv));
+         cases, duration_ms, hsd.Init.ClockDiv, sdio_card_clock_hz());
   for (size_t profile = 0U; profile < APP_ARRAY_COUNT(profiles); ++profile) {
     for (size_t speed = 0U; speed < APP_ARRAY_COUNT(speeds); ++speed) {
       for (size_t track = 0U; track < APP_ARRAY_COUNT(tracks); ++track) {
