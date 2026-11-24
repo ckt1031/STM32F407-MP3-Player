@@ -30,8 +30,10 @@ static AUDIO_CPU_RAM uint8_t input[AUDIO_INPUT_BYTES];
 static AUDIO_CPU_RAM mp3d_sample_t decoded[MINIMP3_MAX_SAMPLES_PER_FRAME];
 /* I2S DMA requires main SRAM, never CCM. */
 static int16_t output[2][AUDIO_OUTPUT_HALF_SAMPLES];
-static int16_t staged[AUDIO_OUTPUT_HALF_SAMPLES];
-static audio_pcm_pipeline_t postprocess;
+/* Staging and DSP state are CPU-only. The stage buffer is fully overwritten
+ * before each refill, and the pipeline is reset for each track. */
+static AUDIO_CPU_RAM int16_t staged[AUDIO_OUTPUT_HALF_SAMPLES];
+static AUDIO_CPU_RAM audio_pcm_pipeline_t postprocess;
 static size_t input_size;
 static size_t decoded_frames;
 static uint8_t decoded_channels;
@@ -152,10 +154,18 @@ bool audio_set_eq(audio_eq_t value) {
   return true;
 }
 
-bool audio_play(const char *filename) {
-  size_t length = strlen(filename);
+static size_t audio_filename_length(const char *filename) {
+  const size_t length = strlen(filename);
   if (length == 0U || length >= STORAGE_NAME_SIZE ||
       strpbrk(filename, "/\\") != NULL) {
+    return 0U;
+  }
+  return length;
+}
+
+bool audio_play(const char *filename) {
+  const size_t length = audio_filename_length(filename);
+  if (length == 0U) {
     return false;
   }
   audio_command_t command = {.type = AUDIO_COMMAND_PLAY};
@@ -172,8 +182,8 @@ bool audio_set_playing(bool playing, const char *filename) {
   audio_command_t command = {.type = playing ? AUDIO_COMMAND_RESUME
                                              : AUDIO_COMMAND_PAUSE};
   if (playing) {
-    size_t length = strlen(filename);
-    if (length == 0U || length >= sizeof(command.filename)) {
+    const size_t length = audio_filename_length(filename);
+    if (length == 0U) {
       return false;
     }
     memcpy(command.filename, filename, length + 1U);

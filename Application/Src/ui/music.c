@@ -470,7 +470,8 @@ static void music_play_selection(const char *filename, size_t index) {
   command_busy = !audio_play(filename);
   if (!command_busy) {
     selected_index = index;
-    snprintf(selected_filename, sizeof(selected_filename), "%s", filename);
+    snprintf(selected_filename, sizeof(selected_filename), "%.*s",
+             (int)(sizeof(selected_filename) - 1U), filename);
     ble_player_set_title(selected_filename);
   }
 }
@@ -488,7 +489,8 @@ static void music_player_open(size_t index) {
   memcpy(selected_names, result->names, sizeof(selected_names));
   selected_count = result->count;
   selected_has_next = result->has_next;
-  snprintf(selected_filename, sizeof(selected_filename), "%s", filename);
+  snprintf(selected_filename, sizeof(selected_filename), "%.*s",
+           (int)(sizeof(selected_filename) - 1U), filename);
   ble_player_set_title(selected_filename);
   encoder_partial_counts = 0;
   gpio_rotary_enc_snapshot();

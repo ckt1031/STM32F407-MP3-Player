@@ -9,6 +9,6 @@
 - STM32 configuration: [`CONFIG.md`](CONFIG.md)
 - Pin assignments and wiring: [`PINS.md`](PINS.md)
 - ESP32-S3 HCI controller and BLE profile: [`ESP32 UART and BLE.md`](<ESP32 UART and BLE.md>)
-- KiCad custom symbols: [`symbols/README.md`](symbols/README.md)
-- Module footprints and pad maps: [`footprints/ELEC3300-Group32.pretty/README.md`](footprints/ELEC3300-Group32.pretty/README.md)
+- KiCad custom symbols: [`symbols/`](symbols/)
+- Module footprints: [`footprints/ELEC3300-Group32.pretty/`](footprints/ELEC3300-Group32.pretty/)
 - Carrier PCB status: [`KiCad project README`](../KiCAD/ELEC3300-Project-PCB/README.md)
