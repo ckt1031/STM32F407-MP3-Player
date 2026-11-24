@@ -17,8 +17,8 @@
 
 #define UI_TOUCH_POLL_MS 20U
 #define UI_WAKE_FLAGS                                                          \
-  (GPIO_BUTTONS_FLAGS | GPIO_BUTTON_SPEED_LONG | GPIO_ROTARY_ENC_FLAG |        \
-   STORAGE_READY_FLAG | TOUCH_IRQ_FLAG)
+  (GPIO_BUTTONS_FLAGS | GPIO_BUTTON_SPEED_LONG | GPIO_BUTTON_NEXT_LONG |       \
+   GPIO_ROTARY_ENC_FLAG | STORAGE_READY_FLAG | TOUCH_IRQ_FLAG)
 
 osThreadId_t UserInterfaceHandle;
 osThreadId_t StorageHandle;
@@ -59,6 +59,7 @@ static void app_ui_task(void *argument) {
         .next = (flags & GPIO_BUTTON_NEXT) != 0U,
         .speed = (flags & GPIO_BUTTON_SPEED) != 0U,
         .speaker_toggle = (flags & GPIO_BUTTON_SPEED_LONG) != 0U,
+        .cycle_repeat = (flags & GPIO_BUTTON_NEXT_LONG) != 0U,
         .storage_ready = (flags & STORAGE_READY_FLAG) != 0U,
         .encoder_delta = (flags & GPIO_ROTARY_ENC_FLAG) != 0U
                              ? gpio_rotary_enc_read_delta()
@@ -70,8 +71,8 @@ static void app_ui_task(void *argument) {
     };
     touch_was_down = sample.pressed;
     music_handle_controls(&input);
-    music_service();
     ui_dispatch_input(&input);
+    music_service();
   }
 }
 

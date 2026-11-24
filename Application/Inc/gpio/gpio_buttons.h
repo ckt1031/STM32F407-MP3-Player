@@ -10,12 +10,13 @@
 #define GPIO_BUTTON_PREV ((uint32_t)BTN_PREV_Pin)
 #define GPIO_BUTTON_NEXT ((uint32_t)BTN_NEXT_Pin)
 #define GPIO_BUTTON_SPEED_LONG (1U << 6)
+#define GPIO_BUTTON_NEXT_LONG (1U << 7)
 #define GPIO_BUTTONS_FLAGS                                                     \
   (GPIO_BUTTON_PLAY | GPIO_BUTTON_SPEED | GPIO_BUTTON_PREV | GPIO_BUTTON_NEXT)
 
 /* Run as the Input task, passing the receiving task's osThreadId_t as argument.
- * Buttons are active low and debounced for 30 ms. SPEED reports a short press
- * on release or one long press after a 1 s hold. Other buttons report on press.
+ * Buttons are active low and debounced for 30 ms. SPEED and NEXT report a short
+ * press on release or a long press after 1 s. Other buttons report on press.
  * A button held at startup must first be released. Flags coalesce until
  * consumed.
  *

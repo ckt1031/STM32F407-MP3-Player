@@ -48,9 +48,9 @@ uint32_t osThreadFlagsWait(uint32_t flags, uint32_t options, uint32_t timeout) {
 uint32_t osThreadFlagsSet(osThreadId_t thread, uint32_t flags) {
   notified_task = thread;
   notified_flags = flags;
-  TEST_ASSERT_TRUE((flags & ~(GPIO_BUTTONS_FLAGS | GPIO_BUTTON_SPEED_LONG)) == 0U);
+  TEST_ASSERT_TRUE((flags & ~(GPIO_BUTTONS_FLAGS | GPIO_BUTTON_SPEED_LONG | GPIO_BUTTON_NEXT_LONG)) == 0U);
   if ((flags & test_pin) != 0U) ++presses;
-  if ((flags & GPIO_BUTTON_SPEED_LONG) != 0U) ++long_presses;
+  if ((flags & (test_pin == GPIO_BUTTON_NEXT ? GPIO_BUTTON_NEXT_LONG : GPIO_BUTTON_SPEED_LONG)) != 0U) ++long_presses;
   return flags;
 }
 static void run(const interval_t *events, size_t count, uint32_t until,
@@ -103,10 +103,12 @@ static void test_speed_hold_rearms_after_release_and_ignores_startup_hold(void) 
   run(startup, 2, 5200, 0, 1);
 }
 
-static void test_next_hold_is_a_single_press(void) {
+static void test_next_short_and_long_press(void) {
   const interval_t long_press[] = {{100, 4000}};
   test_pin = GPIO_BUTTON_NEXT;
-  run(long_press, 1, 4200, 1, 0);
+  const interval_t short_press[] = {{100, 400}};
+  run(short_press, 1, 600, 1, 0);
+  run(long_press, 1, 4200, 0, 1);
 }
 
 static void test_buttons_debounce_and_ignore_brief_pulses(void) {
@@ -126,7 +128,7 @@ int main(void) {
   RUN_TEST(test_irq_routes_only_known_buttons_after_initialization);
   RUN_TEST(test_speed_press_and_hold_at_threshold);
   RUN_TEST(test_speed_hold_rearms_after_release_and_ignores_startup_hold);
-  RUN_TEST(test_next_hold_is_a_single_press);
+  RUN_TEST(test_next_short_and_long_press);
   RUN_TEST(test_buttons_debounce_and_ignore_brief_pulses);
   return UNITY_END();
 }

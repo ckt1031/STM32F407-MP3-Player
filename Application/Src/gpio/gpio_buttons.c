@@ -10,7 +10,7 @@
  * rising-edge interrupt. A press or release must remain stable for 30 ms. */
 #define BUTTON_DEBOUNCE_MS 30U
 #define BUTTON_SAMPLE_MS 5U
-#define SPEED_LONG_PRESS_MS 1000U
+#define BUTTON_LONG_PRESS_MS 1000U
 #define BUTTON_COUNT APP_ARRAY_COUNT(button_pins)
 
 static const uint16_t button_pins[] = {GPIO_BUTTON_PLAY, GPIO_BUTTON_SPEED,
@@ -36,6 +36,8 @@ void gpio_buttons_run(void *argument) {
   struct button_state {
     bool sampled_down;
     bool pressed;
+    bool hold_pending;
+    uint32_t pressed_at;
     uint32_t debounce_started_at;
   } buttons[BUTTON_COUNT];
 
@@ -43,9 +45,7 @@ void gpio_buttons_run(void *argument) {
 
   const uint32_t debounce_ticks = APP_MS_TO_TICKS(BUTTON_DEBOUNCE_MS);
   const uint32_t sample_ticks = APP_MS_TO_TICKS(BUTTON_SAMPLE_MS);
-  const uint32_t speed_hold_ticks = APP_MS_TO_TICKS(SPEED_LONG_PRESS_MS);
-  bool speed_pending = false;
-  uint32_t speed_pressed_at = 0U;
+  const uint32_t hold_ticks = APP_MS_TO_TICKS(BUTTON_LONG_PRESS_MS);
   uint32_t now = osKernelGetTickCount();
 
   /* A button held at startup must be released before its first press event. */
@@ -53,6 +53,7 @@ void gpio_buttons_run(void *argument) {
     bool down = HAL_GPIO_ReadPin(GPIOE, button_pins[i]) == GPIO_PIN_RESET;
     buttons[i].sampled_down = down;
     buttons[i].pressed = down;
+    buttons[i].hold_pending = false;
     buttons[i].debounce_started_at = now;
   }
 
@@ -75,6 +76,9 @@ void gpio_buttons_run(void *argument) {
       }
 
       bool down = HAL_GPIO_ReadPin(GPIOE, pin) == GPIO_PIN_RESET;
+      uint32_t long_flag = pin == GPIO_BUTTON_SPEED ? GPIO_BUTTON_SPEED_LONG
+                           : pin == GPIO_BUTTON_NEXT ? GPIO_BUTTON_NEXT_LONG
+                                                     : 0U;
 
       /* A new level or additional falling edge restarts debounce. */
       if (down != buttons[i].sampled_down || (woken_flags & pin) != 0U) {
@@ -89,9 +93,9 @@ void gpio_buttons_run(void *argument) {
 
       if (down && !buttons[i].pressed) {
         buttons[i].pressed = true;
-        if (pin == GPIO_BUTTON_SPEED) {
-          speed_pressed_at = buttons[i].debounce_started_at;
-          speed_pending = true;
+        if (long_flag != 0U) {
+          buttons[i].pressed_at = buttons[i].debounce_started_at;
+          buttons[i].hold_pending = true;
         } else {
           press_flags |= pin;
         }
@@ -107,16 +111,16 @@ void gpio_buttons_run(void *argument) {
         sampling_mask &= ~(uint32_t)pin;
       }
 
-      if (pin == GPIO_BUTTON_SPEED && speed_pending) {
+      if (buttons[i].hold_pending) {
         /* A debounced release uses the release edge time, excluding debounce.
          */
         uint32_t held_until = down ? now : buttons[i].debounce_started_at;
-        if (held_until - speed_pressed_at >= speed_hold_ticks) {
-          press_flags |= GPIO_BUTTON_SPEED_LONG;
-          speed_pending = false;
+        if (held_until - buttons[i].pressed_at >= hold_ticks) {
+          press_flags |= long_flag;
+          buttons[i].hold_pending = false;
         } else if (!down) {
-          press_flags |= GPIO_BUTTON_SPEED;
-          speed_pending = false;
+          press_flags |= pin;
+          buttons[i].hold_pending = false;
         }
       }
     }

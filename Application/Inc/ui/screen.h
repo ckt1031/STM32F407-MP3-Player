@@ -21,6 +21,7 @@ typedef struct {
   bool next;
   bool speed;
   bool speaker_toggle;
+  bool cycle_repeat;
   bool storage_ready;
   int32_t encoder_delta;
   int16_t touch_x;
