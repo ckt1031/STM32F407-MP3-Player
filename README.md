@@ -44,8 +44,9 @@ These controls work on every screen. The music library is the root screen;
 select a track to open the player, and use Back to return. Play pauses or
 resumes, Speed cycles from 0.5x to 2.0x, Previous/Next change tracks, and the
 encoder adjusts volume. SET on the library or player opens settings for the
-equalizer, spectrum, music files, and a GUI test page showing RGB565 color
-bars, the live touch IRQ level, and touch coordinates.
+equalizer, spectrum, music files, a BLE page with the current address and a
+disconnect control, and a GUI test page showing RGB565 color bars, the live
+touch IRQ level, and touch coordinates.
 
 ## Host tests
 

@@ -73,6 +73,9 @@ add_host_test(xpt2046 touch/test_xpt2046.c "${app}/Src/display/xpt2046.c")
 target_include_directories(xpt2046 BEFORE PRIVATE touch/stubs)
 add_host_test(ui_gui_test ui/test_gui_test.c)
 target_include_directories(ui_gui_test BEFORE PRIVATE ui/stubs)
+add_host_test(ui_ble_settings ui/test_ble_settings.c
+  "${app}/Src/ui/button.c")
+target_include_directories(ui_ble_settings BEFORE PRIVATE ui/stubs)
 
 set(fixtures "${CMAKE_CURRENT_BINARY_DIR}/fixtures")
 add_test(NAME audio_fixtures COMMAND sh

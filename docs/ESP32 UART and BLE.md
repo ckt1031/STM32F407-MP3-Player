@@ -158,7 +158,9 @@ For example, the title `Hello` has the value `0148656c6c6f`; `00` clears it.
 
 The player starts advertising as `ELEC3300 Music 32` when the BLE controller is
 ready. Advertising pauses while a client is connected and resumes when it
-disconnects. UART errors and overruns are logged to the console.
+disconnects. The BLE settings page shows the current local LE address and
+connection state, and can disconnect the active client. UART errors and
+overruns are logged to the console.
 
 ## BLE limits
 
