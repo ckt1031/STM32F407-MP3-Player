@@ -933,7 +933,11 @@ static void music_player_handle_input(const ui_input_t *input) {
 
 static void music_settings_handle_input(const ui_input_t *input) {
   if (ui_page_back_clicked(input)) {
-    ui_show_screen(settings_return_screen);
+    if (settings_return_screen == &library_screen) {
+      music_library_open(page);
+    } else {
+      ui_show_screen(settings_return_screen);
+    }
     return;
   }
   if (ui_button_update(&settings_eq_button, input)) {

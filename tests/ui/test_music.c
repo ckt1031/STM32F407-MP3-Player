@@ -23,6 +23,7 @@ static bool speaker_enabled = true;
 static bool displayed_speaker_enabled;
 static const ui_screen_t *active_test_screen;
 static const ui_screen_t *gui_test_return_screen;
+static bool back_clicked;
 static unsigned draw_calls;
 const uint8_t test_tim4 = 0U;
 TIM_HandleTypeDef htim4 = {.Instance = TIM4};
@@ -89,7 +90,7 @@ void ui_show_screen(const ui_screen_t *screen) {
 
 bool ui_page_back_clicked(const ui_input_t *input) {
   (void)input;
-  return false;
+  return back_clicked;
 }
 
 void ui_page_draw(const char *title) { (void)title; }
@@ -201,6 +202,7 @@ void setUp(void) {
   remote_count = remote_next = 0U;
   active_test_screen = NULL;
   gui_test_return_screen = NULL;
+  back_clicked = false;
   played[0] = selected_filename[0] = '\0';
   reject_play = reject_scan = saw_scan_error = false;
   scan_pending = scan_start_failed = false;
@@ -681,6 +683,37 @@ static void test_settings_hub_opens_from_library_and_player(void) {
   TEST_ASSERT_TRUE(active_test_screen == &library_screen);
 }
 
+static void test_settings_back_reloads_library_after_background_scan(void) {
+  set_result(0U, 4U, true);
+  page = 0U;
+  scan_pending = false;
+  scan_start_failed = false;
+  selected_page = 0U;
+  selected_index = 3U;
+  selected_count = 4U;
+  selected_has_next = true;
+  memcpy(selected_names, result.names, sizeof(selected_names));
+
+  music_settings_open(&library_screen);
+  music_navigate(false);
+  TEST_ASSERT_TRUE(navigation_pending && scan_pending);
+
+  set_result(1U, 4U, true);
+  const ui_input_t ready = {.storage_ready = true};
+  music_handle_controls(&ready);
+  TEST_ASSERT_TRUE(!navigation_pending && !scan_pending);
+  TEST_ASSERT_TRUE(storage_result()->page == 1U && page == 0U);
+
+  int prior_requests = requests;
+  back_clicked = true;
+  const ui_input_t back = {0};
+  music_settings_handle_input(&back);
+  TEST_ASSERT_TRUE(active_test_screen == &library_screen);
+  TEST_ASSERT_TRUE(scan_pending && scan_page == 0U);
+  TEST_ASSERT_TRUE(requests == prior_requests + 1);
+  TEST_ASSERT_TRUE(requested[requests - 1] == 0U);
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_encoder_counter_wraps_in_both_directions);
@@ -694,5 +727,6 @@ int main(void) {
   RUN_TEST(test_equalizer_bars_follow_touch);
   RUN_TEST(test_list_rows_activate_on_release);
   RUN_TEST(test_settings_hub_opens_from_library_and_player);
+  RUN_TEST(test_settings_back_reloads_library_after_background_scan);
   return UNITY_END();
 }
