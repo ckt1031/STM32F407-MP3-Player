@@ -125,6 +125,16 @@ uint32_t osThreadFlagsWait(uint32_t flags, uint32_t options, uint32_t timeout) {
 }
 bool audio_output_init(void) { return true; }
 bool audio_output_stop(void) { return stop_ok; }
+uint32_t audio_perf_now(void) { return 0U; }
+bool audio_perf_init(void) { return true; }
+void audio_perf_start(uint32_t sample_rate) { (void)sample_rate; }
+void audio_perf_record(audio_perf_stage_t stage, uint32_t cycles) {
+  (void)stage;
+  (void)cycles;
+}
+void audio_perf_record_half(uint32_t cycles) { (void)cycles; }
+void audio_perf_service(void) {}
+void audio_perf_finish(void) {}
 bool audio_output_start(int16_t samples[2][AUDIO_OUTPUT_HALF_SAMPLES],
                         uint32_t rate) {
   (void)samples;

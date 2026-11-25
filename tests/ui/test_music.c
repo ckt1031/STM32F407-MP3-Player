@@ -25,6 +25,7 @@ static const ui_screen_t *active_test_screen;
 static const ui_screen_t *gui_test_return_screen;
 static bool back_clicked;
 static const ui_screen_t *ble_settings_return_screen;
+static const ui_screen_t *performance_return_screen;
 static unsigned draw_calls;
 const uint8_t test_tim4 = 0U;
 TIM_HandleTypeDef htim4 = {.Instance = TIM4};
@@ -104,6 +105,10 @@ void ui_open_gui_test(const ui_screen_t *return_screen) {
 
 void ui_open_ble_settings(const ui_screen_t *return_screen) {
   ble_settings_return_screen = return_screen;
+}
+
+void ui_open_performance(const ui_screen_t *parent) {
+  performance_return_screen = parent;
 }
 
 static void background_test_draw(void) {}
@@ -209,6 +214,7 @@ void setUp(void) {
   gui_test_return_screen = NULL;
   back_clicked = false;
   ble_settings_return_screen = NULL;
+  performance_return_screen = NULL;
   played[0] = selected_filename[0] = '\0';
   reject_play = reject_scan = saw_scan_error = false;
   scan_pending = scan_start_failed = false;
@@ -703,6 +709,21 @@ static void test_settings_hub_opens_from_library_and_player(void) {
   const ui_input_t ble_release = {.touch_x = ble_x, .touch_y = ble_y};
   music_settings_handle_input(&ble_release);
   TEST_ASSERT_TRUE(ble_settings_return_screen == &settings_screen);
+
+  const int16_t perf_x = (int16_t)(settings_perf_button.rect.x +
+                                   settings_perf_button.rect.width / 2U);
+  const int16_t perf_y = (int16_t)(settings_perf_button.rect.y +
+                                   settings_perf_button.rect.height / 2U);
+  const ui_input_t perf_press = {
+      .touch_x = perf_x,
+      .touch_y = perf_y,
+      .touch_pressed = true,
+      .touch_active = true,
+  };
+  music_settings_handle_input(&perf_press);
+  const ui_input_t perf_release = {.touch_x = perf_x, .touch_y = perf_y};
+  music_settings_handle_input(&perf_release);
+  TEST_ASSERT_TRUE(performance_return_screen == &settings_screen);
 }
 
 static void test_settings_back_reloads_library_after_background_scan(void) {
