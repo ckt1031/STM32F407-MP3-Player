@@ -30,9 +30,6 @@
 #define PLAYER_ACCENT ILI9341_RGB565(115, 250, 173)
 #define PLAYER_TITLE_WIDTH 208U
 #define PLAYER_PROGRESS_WIDTH 208U
-#define EQUALIZER_BUTTON_WIDTH 64U
-#define EQUALIZER_BUTTON_HEIGHT 32U
-#define EQUALIZER_LABEL_OFFSET 24U
 #define SPECTRUM_PLOT_X 8U
 #define SPECTRUM_PLOT_Y 88U
 #define SPECTRUM_PLOT_WIDTH 224U
@@ -85,21 +82,10 @@ static ui_button_t player_next_button = {
     .rect = {164U, 155U, 52U, 48U},
     .face = UI_THEME_PANEL,
 };
-static ui_button_t equalizer_minus_buttons[3] = {
-    {.rect = {16U, 100U, EQUALIZER_BUTTON_WIDTH, EQUALIZER_BUTTON_HEIGHT},
-     .face = UI_THEME_PANEL},
-    {.rect = {16U, 164U, EQUALIZER_BUTTON_WIDTH, EQUALIZER_BUTTON_HEIGHT},
-     .face = UI_THEME_PANEL},
-    {.rect = {16U, 228U, EQUALIZER_BUTTON_WIDTH, EQUALIZER_BUTTON_HEIGHT},
-     .face = UI_THEME_PANEL},
-};
-static ui_button_t equalizer_plus_buttons[3] = {
-    {.rect = {160U, 100U, EQUALIZER_BUTTON_WIDTH, EQUALIZER_BUTTON_HEIGHT},
-     .face = UI_THEME_PANEL},
-    {.rect = {160U, 164U, EQUALIZER_BUTTON_WIDTH, EQUALIZER_BUTTON_HEIGHT},
-     .face = UI_THEME_PANEL},
-    {.rect = {160U, 228U, EQUALIZER_BUTTON_WIDTH, EQUALIZER_BUTTON_HEIGHT},
-     .face = UI_THEME_PANEL},
+static const ui_rect_t equalizer_bars[3] = {
+    {.x = 16U, .y = 100U, .width = 208U, .height = 16U},
+    {.x = 16U, .y = 164U, .width = 208U, .height = 16U},
+    {.x = 16U, .y = 228U, .width = 208U, .height = 16U},
 };
 static ui_button_t equalizer_reset_button = {
     .rect = {70U, 274U, 100U, 36U},
@@ -182,6 +168,35 @@ void music_screen_entered(const ui_screen_t *screen) {
   } else if (screen == &spectrum_screen) {
     music_view = MUSIC_VIEW_SPECTRUM;
   }
+}
+
+static void music_bar_draw(ui_rect_t rect, int32_t value, int32_t minimum,
+                           int32_t maximum) {
+  if (value < minimum) {
+    value = minimum;
+  } else if (value > maximum) {
+    value = maximum;
+  }
+  uint16_t filled =
+      (uint16_t)(((uint32_t)(value - minimum) * rect.width) /
+                 (uint32_t)(maximum - minimum));
+  ui_draw_fill(rect.x, rect.y, rect.width, rect.height, UI_THEME_PANEL);
+  if (filled > 0U) {
+    ui_draw_fill(rect.x, rect.y, filled, rect.height, UI_THEME_FOCUS);
+  }
+}
+
+static int32_t music_bar_value(ui_rect_t rect, int16_t x, int32_t minimum,
+                               int32_t maximum) {
+  if (x <= (int16_t)rect.x) {
+    return minimum;
+  }
+  if (x >= (int16_t)(rect.x + rect.width)) {
+    return maximum;
+  }
+  uint32_t offset = (uint16_t)(x - (int16_t)rect.x);
+  return minimum + (int32_t)(offset * (uint32_t)(maximum - minimum) /
+                             (rect.width - 1U));
 }
 
 static const char *audio_status_text(audio_state_t state) {
@@ -387,14 +402,13 @@ static void music_eq_band_draw(size_t band) {
   static const char *const names[] = {"BASS", "MID", "TREBLE"};
   const audio_eq_t equalizer = audio_get_eq();
   const int gains[3] = {equalizer.bass, equalizer.mid, equalizer.treble};
-  uint16_t y = equalizer_minus_buttons[band].rect.y;
 
   char text[24];
   snprintf(text, sizeof(text), "%s: %+d DB", names[band], gains[band]);
-  ui_draw_text(0U, (uint16_t)(y - EQUALIZER_LABEL_OFFSET), ILI9341_WIDTH, text,
-               UI_THEME_TEXT, UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
-  ui_button_draw(&equalizer_minus_buttons[band], "-", UI_THEME_TEXT);
-  ui_button_draw(&equalizer_plus_buttons[band], "+", UI_THEME_TEXT);
+  ui_draw_text(0U, (uint16_t)(equalizer_bars[band].y - 24U), ILI9341_WIDTH,
+               text, UI_THEME_TEXT, UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
+  music_bar_draw(equalizer_bars[band], gains[band], AUDIO_EQ_GAIN_MIN_DB,
+                 AUDIO_EQ_GAIN_MAX_DB);
 }
 
 static void music_eq_draw(void) {
@@ -842,16 +856,10 @@ static void music_player_handle_input(const ui_input_t *input) {
   }
 }
 
-static void music_eq_adjust(size_t band, int32_t delta) {
+static void music_eq_adjust(size_t band, int32_t value) {
   audio_eq_t equalizer = audio_get_eq();
   int8_t *gain = band == 0U ? &equalizer.bass
                             : (band == 1U ? &equalizer.mid : &equalizer.treble);
-  int32_t value = (int32_t)*gain + delta;
-  if (value < AUDIO_EQ_GAIN_MIN_DB) {
-    value = AUDIO_EQ_GAIN_MIN_DB;
-  } else if (value > AUDIO_EQ_GAIN_MAX_DB) {
-    value = AUDIO_EQ_GAIN_MAX_DB;
-  }
   if (*gain == value) {
     return;
   }
@@ -873,14 +881,18 @@ static void music_equalizer_handle_input(const ui_input_t *input) {
     }
     return;
   }
-  for (size_t band = 0U; band < 3U; ++band) {
-    if (ui_button_update(&equalizer_minus_buttons[band], input)) {
-      music_eq_adjust(band, -1);
-      return;
-    }
-    if (ui_button_update(&equalizer_plus_buttons[band], input)) {
-      music_eq_adjust(band, 1);
-      return;
+  if (input->touch_active) {
+    for (size_t band = 0U; band < 3U; ++band) {
+      ui_rect_t rect = equalizer_bars[band];
+      if (input->touch_x >= (int16_t)rect.x &&
+          input->touch_x < (int16_t)(rect.x + rect.width) &&
+          input->touch_y >= (int16_t)(rect.y - 8U) &&
+          input->touch_y < (int16_t)(rect.y + rect.height + 8U)) {
+        music_eq_adjust(band, music_bar_value(rect, input->touch_x,
+                                             AUDIO_EQ_GAIN_MIN_DB,
+                                             AUDIO_EQ_GAIN_MAX_DB));
+        return;
+      }
     }
   }
 }

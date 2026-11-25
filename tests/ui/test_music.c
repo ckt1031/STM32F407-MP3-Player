@@ -528,71 +528,65 @@ static void test_speed_button_cycles_all_speeds(void) {
   }
 }
 
-static void test_touch_buttons_activate_on_release(void) {
-  /* Equalizer bands use release-activated minus and plus buttons. */
+static void test_equalizer_bars_follow_touch(void) {
   equalizer = (audio_eq_t){0};
   ui_show_screen(&equalizer_screen);
-  const ui_input_t slider_press = {
-      .touch_x = 120,
-      .touch_y = 108,
+
+  ui_input_t drag = {
+      .touch_x =
+          (int16_t)(equalizer_bars[0].x + equalizer_bars[0].width - 1U),
+      .touch_y =
+          (int16_t)(equalizer_bars[0].y + equalizer_bars[0].height / 2U),
       .touch_pressed = true,
       .touch_active = true,
   };
-  music_equalizer_handle_input(&slider_press);
-  const ui_input_t slider_release = {
-      .touch_x = 120,
-      .touch_y = 108,
+  music_equalizer_handle_input(&drag);
+  TEST_ASSERT_EQUAL_INT(AUDIO_EQ_GAIN_MAX_DB, equalizer.bass);
+
+  drag.touch_x = (int16_t)(equalizer_bars[0].x + equalizer_bars[0].width / 2U);
+  music_equalizer_handle_input(&drag);
+  TEST_ASSERT_EQUAL_INT(0, equalizer.bass);
+
+  drag.touch_x = (int16_t)equalizer_bars[1].x;
+  drag.touch_y = (int16_t)(equalizer_bars[1].y - 8U);
+  music_equalizer_handle_input(&drag);
+  TEST_ASSERT_EQUAL_INT(AUDIO_EQ_GAIN_MIN_DB, equalizer.mid);
+  TEST_ASSERT_EQUAL_INT(0, equalizer.bass);
+
+  drag.touch_x = (int16_t)(equalizer_bars[2].x + equalizer_bars[2].width / 2U);
+  drag.touch_y = (int16_t)equalizer_bars[2].y;
+  music_equalizer_handle_input(&drag);
+  TEST_ASSERT_EQUAL_INT(0, equalizer.treble);
+  TEST_ASSERT_EQUAL_INT(AUDIO_EQ_GAIN_MIN_DB, equalizer.mid);
+
+  drag.touch_x = 0;
+  drag.touch_y =
+      (int16_t)(equalizer_bars[0].y + equalizer_bars[0].height / 2U);
+  music_equalizer_handle_input(&drag);
+  TEST_ASSERT_EQUAL_INT(0, equalizer.treble);
+
+  equalizer = (audio_eq_t){.bass = 3, .mid = -4, .treble = 5};
+  const ui_input_t reset_press = {
+      .touch_x =
+          (int16_t)(equalizer_reset_button.rect.x +
+                    equalizer_reset_button.rect.width / 2U),
+      .touch_y =
+          (int16_t)(equalizer_reset_button.rect.y +
+                    equalizer_reset_button.rect.height / 2U),
+      .touch_pressed = true,
+      .touch_active = true,
   };
-  music_equalizer_handle_input(&slider_release);
+  music_equalizer_handle_input(&reset_press);
+  const ui_input_t reset_release = {
+      .touch_x = reset_press.touch_x,
+      .touch_y = reset_press.touch_y,
+  };
+  music_equalizer_handle_input(&reset_release);
   TEST_ASSERT_TRUE(equalizer.bass == 0 && equalizer.mid == 0 &&
                    equalizer.treble == 0);
+}
 
-  const int16_t plus_x =
-      (int16_t)(equalizer_plus_buttons[0].rect.x +
-                equalizer_plus_buttons[0].rect.width / 2U);
-  const int16_t plus_y =
-      (int16_t)(equalizer_plus_buttons[0].rect.y +
-                equalizer_plus_buttons[0].rect.height / 2U);
-  const ui_input_t bass_plus_press = {
-      .touch_x = plus_x,
-      .touch_y = plus_y,
-      .touch_pressed = true,
-      .touch_active = true,
-  };
-  music_equalizer_handle_input(&bass_plus_press);
-  TEST_ASSERT_TRUE(equalizer_plus_buttons[0].pressed && equalizer.bass == 0);
-  const ui_input_t bass_plus_release = {
-      .touch_x = plus_x,
-      .touch_y = plus_y,
-  };
-  music_equalizer_handle_input(&bass_plus_release);
-  TEST_ASSERT_TRUE(!equalizer_plus_buttons[0].pressed && equalizer.bass == 1);
-
-  const int16_t minus_x =
-      (int16_t)(equalizer_minus_buttons[1].rect.x +
-                equalizer_minus_buttons[1].rect.width / 2U);
-  const int16_t minus_y =
-      (int16_t)(equalizer_minus_buttons[1].rect.y +
-                equalizer_minus_buttons[1].rect.height / 2U);
-  const ui_input_t mid_minus_press = {
-      .touch_x = minus_x,
-      .touch_y = minus_y,
-      .touch_pressed = true,
-      .touch_active = true,
-  };
-  music_equalizer_handle_input(&mid_minus_press);
-  const ui_input_t mid_minus_release = {
-      .touch_x = minus_x,
-      .touch_y = minus_y,
-  };
-  music_equalizer_handle_input(&mid_minus_release);
-  TEST_ASSERT_TRUE(equalizer.mid == -1);
-
-  equalizer = (audio_eq_t){.bass = AUDIO_EQ_GAIN_MAX_DB};
-  music_equalizer_handle_input(&bass_plus_press);
-  music_equalizer_handle_input(&bass_plus_release);
-  TEST_ASSERT_TRUE(equalizer.bass == AUDIO_EQ_GAIN_MAX_DB);
-
+static void test_list_rows_activate_on_release(void) {
   /* List rows use the same press feedback and release activation. */
   set_result(0U, 2U, false);
   page = 0U;
@@ -629,6 +623,7 @@ int main(void) {
   RUN_TEST(test_background_navigation_completes_while_equalizer_visible);
   RUN_TEST(test_background_playback_keeps_controls_and_library_independent);
   RUN_TEST(test_speed_button_cycles_all_speeds);
-  RUN_TEST(test_touch_buttons_activate_on_release);
+  RUN_TEST(test_equalizer_bars_follow_touch);
+  RUN_TEST(test_list_rows_activate_on_release);
   return UNITY_END();
 }
