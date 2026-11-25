@@ -21,6 +21,8 @@ static bool read_failed;
 static bool stop_ok = true;
 static unsigned int start_calls;
 static unsigned int read_calls;
+static unsigned int seek_calls;
+static uint64_t last_seek_offset;
 static uint32_t output_sample_rate;
 static size_t library_tracks;
 static FRESULT directory_result;
@@ -38,6 +40,7 @@ FRESULT f_open(FIL *file, const char *path, BYTE mode) {
   TEST_ASSERT_TRUE(size >= 0);
   file->size = (uint32_t)size;
   rewind(file->handle);
+  file->cltbl = NULL;
   return FR_OK;
 }
 FRESULT f_read(FIL *file, void *buffer, UINT size, UINT *read_size) {
@@ -51,6 +54,18 @@ FRESULT f_read(FIL *file, void *buffer, UINT size, UINT *read_size) {
     return FR_DISK_ERR;
   *read_size = (UINT)fread(buffer, 1U, size, file->handle);
   return FR_OK;
+}
+FRESULT f_lseek(FIL *file, FSIZE_t offset) {
+  TEST_ASSERT_TRUE(filesystem_locked);
+  if (offset == CREATE_LINKMAP) {
+    TEST_ASSERT_NOT_NULL(file->cltbl);
+    return FR_OK;
+  }
+  TEST_ASSERT_TRUE(offset <= file->size);
+  ++seek_calls;
+  last_seek_offset = offset;
+  return fseek(file->handle, (long)offset, SEEK_SET) == 0 ? FR_OK
+                                                          : FR_DISK_ERR;
 }
 FRESULT f_close(FIL *file) {
   TEST_ASSERT_TRUE(filesystem_locked);
@@ -187,10 +202,6 @@ osStatus_t osMessageQueueGet(osMessageQueueId_t q, void *item, uint8_t *p,
   memcpy(item, queue[0], sizeof(audio_command_t));
   --queue_count;
   memmove(queue, queue + 1, queue_count * sizeof(audio_command_t));
-  return osOK;
-}
-osStatus_t osDelay(uint32_t ticks) {
-  TEST_ASSERT_EQUAL_UINT32(1U, ticks);
   return osOK;
 }
 uint32_t osKernelGetTickCount(void) { return 0U; }
@@ -387,7 +398,8 @@ void setUp(void) {
   directory_opens = 0U;
   library_tracks = 0U;
   retSD = 0U;
-  queue_count = abort_calls = start_calls = read_calls = 0U;
+  queue_count = abort_calls = start_calls = read_calls = seek_calls = 0U;
+  last_seek_offset = 0U;
   atomic_store(&state, AUDIO_STOPPED);
   audio_set_speed(AUDIO_SPEED_1_0X);
   audio_set_filter(AUDIO_FILTER_BYPASS);
@@ -628,6 +640,8 @@ static void test_seek_restarts_at_the_target_and_preserves_pause(void) {
   TEST_ASSERT_EQUAL_UINT32(3U, audio_get_position_seconds());
   TEST_ASSERT_EQUAL_UINT32(12U, audio_get_duration_seconds());
   TEST_ASSERT_EQUAL_UINT(2U, start_calls);
+  TEST_ASSERT_EQUAL_UINT(1U, seek_calls);
+  TEST_ASSERT_TRUE(last_seek_offset > 0U && last_seek_offset < track_bytes);
   TEST_ASSERT_EQUAL_UINT32(3U, half_position_seconds[0]);
 
   TEST_ASSERT_TRUE(audio_toggle_pause());
@@ -637,10 +651,12 @@ static void test_seek_restarts_at_the_target_and_preserves_pause(void) {
   TEST_ASSERT_EQUAL_INT(AUDIO_PAUSED, audio_get_state());
   TEST_ASSERT_EQUAL_UINT32(1U, audio_get_position_seconds());
   TEST_ASSERT_EQUAL_UINT(2U, start_calls);
+  TEST_ASSERT_EQUAL_UINT(2U, seek_calls);
 
   TEST_ASSERT_TRUE(audio_seek_seconds("old-track.mp3", 0U));
   audio_process_command();
   TEST_ASSERT_EQUAL_UINT32(1U, audio_get_position_seconds());
+  TEST_ASSERT_EQUAL_UINT(2U, seek_calls);
   TEST_ASSERT_TRUE(audio_toggle_pause());
   audio_process_command();
   TEST_ASSERT_EQUAL_INT(AUDIO_PLAYING, audio_get_state());

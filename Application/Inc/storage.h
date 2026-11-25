@@ -28,6 +28,8 @@ bool storage_init(void);
 bool storage_music_open(const char *filename);
 /* Size in bytes of the stream just opened by the Audio task. */
 uint64_t storage_music_size(void);
+/* Seek the open stream. Called exclusively by the Audio task. */
+bool storage_music_seek(uint64_t offset);
 /* Fill available capacity in whole 512-byte sectors, using requests of up to
  * four sectors. The final read may be shorter at EOF. The destination is
  * borrowed only during this call and may be in CCM or unaligned. A capacity

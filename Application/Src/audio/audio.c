@@ -24,7 +24,7 @@
 #define AUDIO_COMMAND_CAPACITY 4U
 #define AUDIO_EVENT_WAIT_MS 10U
 #define AUDIO_DMA_TIMEOUT_MS 200U
-#define AUDIO_SEEK_FRAMES_PER_SLICE 16U
+#define AUDIO_SEEK_PREROLL_FRAMES 8U
 #define AUDIO_EQ_STORAGE_BIAS 12U
 
 static AUDIO_CPU_RAM mp3dec_t decoder;
@@ -41,6 +41,8 @@ static size_t decoded_frames;
 static uint8_t decoded_channels;
 static uint32_t sample_rate;
 static uint64_t track_bytes;
+static uint64_t input_file_offset;
+static uint64_t audio_data_offset;
 static uint64_t decoded_source_frames;
 static uint32_t half_position_seconds[2];
 static bool input_eof;
@@ -245,6 +247,8 @@ static audio_decode_result_t audio_decode_frame(void) {
     mp3dec_frame_info_t info = {0};
     const int frames =
         mp3dec_decode_frame(&decoder, input, (int)input_size, decoded, &info);
+    const uint64_t frame_file_offset =
+        input_file_offset + (uint64_t)info.frame_offset;
     if (info.frame_bytes <= 0) {
       if (!input_eof) {
         printf("Audio: decoder could not advance through MP3 data\r\n");
@@ -271,6 +275,7 @@ static audio_decode_result_t audio_decode_frame(void) {
     }
     input_size -= consumed;
     memmove(input, input + consumed, input_size);
+    input_file_offset += consumed;
     if (frames == 0) {
       continue;
     }
@@ -281,6 +286,7 @@ static audio_decode_result_t audio_decode_frame(void) {
         printf("Audio: expected 44.1/48 kHz MP3; got %d Hz\r\n", info.hz);
         return AUDIO_DECODE_ERROR;
       }
+      audio_data_offset = frame_file_offset;
       if (header_duration_known) {
         atomic_store(&duration_seconds, header_duration_seconds);
       } else if (info.bitrate_kbps > 0) {
@@ -363,29 +369,41 @@ static uint32_t audio_prepared_seconds(bool last) {
          ((uint64_t)sample_rate * AUDIO_PCM_QUARTERS_PER_FRAME);
 }
 
-/* Decode through the bit reservoir, then keep PCM from the target sample. */
-static audio_decode_result_t audio_skip_to(uint32_t seconds) {
-  unsigned frames_until_yield = AUDIO_SEEK_FRAMES_PER_SLICE;
-  for (;;) {
+/* Use the byte fraction as a seek estimate, then synchronize and pre-roll the
+ * decoder so Layer III's bit reservoir is populated before playback. */
+static audio_decode_result_t audio_seek_to(uint32_t seconds,
+                                           uint32_t duration) {
+  if (track_bytes == 0U) {
+    return AUDIO_DECODE_ERROR;
+  }
+  const uint64_t audio_bytes =
+      track_bytes > audio_data_offset ? track_bytes - audio_data_offset : 0U;
+  uint64_t offset = audio_data_offset;
+  if (audio_bytes != 0U && duration != 0U) {
+    offset += audio_bytes * seconds / duration;
+  }
+  if (offset >= track_bytes) {
+    offset = track_bytes - 1U;
+  }
+  if (!storage_music_seek(offset)) {
+    return AUDIO_DECODE_ERROR;
+  }
+
+  input_file_offset = offset;
+  input_size = decoded_frames = 0U;
+  input_eof = false;
+  decoded_source_frames = (uint64_t)seconds * sample_rate;
+  mp3dec_init(&decoder);
+  audio_pcm_pipeline_reset(&postprocess);
+
+  const unsigned preroll = seconds == 0U ? 0U : AUDIO_SEEK_PREROLL_FRAMES;
+  for (unsigned frame = 0U; frame < preroll; ++frame) {
     const audio_decode_result_t result = audio_decode_frame();
     if (result != AUDIO_DECODE_FRAME_READY) {
       return result;
     }
-    const uint64_t target = (uint64_t)seconds * sample_rate;
-    if (decoded_source_frames > target) {
-      const size_t frames = (size_t)(decoded_source_frames - target);
-      const size_t skip = decoded_frames - frames;
-      audio_pcm_pipeline_begin_frame(&postprocess,
-                                     decoded + skip * decoded_channels, frames,
-                                     decoded_channels);
-      return AUDIO_DECODE_FRAME_READY;
-    }
-    if (--frames_until_yield == 0U) {
-      /* Let lower-priority UI and BLE tasks run during a long seek. */
-      (void)osDelay(1U);
-      frames_until_yield = AUDIO_SEEK_FRAMES_PER_SLICE;
-    }
   }
+  return AUDIO_DECODE_FRAME_READY;
 }
 
 static bool audio_finish(audio_state_t final_state) {
@@ -409,6 +427,8 @@ static bool audio_finish(audio_state_t final_state) {
 
 static bool audio_start_song(const audio_command_t *command, bool paused) {
   const bool seeking = command->type == AUDIO_COMMAND_SEEK;
+  const uint32_t previous_sample_rate = sample_rate;
+  const uint8_t previous_channels = decoded_channels;
   /* Do not prime the output buffers until I2S has released them. */
   if (!audio_finish(seeking ? AUDIO_SEEKING : AUDIO_STOPPED)) {
     return false;
@@ -424,11 +444,14 @@ static bool audio_start_song(const audio_command_t *command, bool paused) {
   mp3dec_init(&decoder);
   audio_pcm_pipeline_reset(&postprocess);
   input_size = decoded_frames = 0U;
-  sample_rate = 0U;
+  input_file_offset = 0U;
   input_eof = false;
 
   if (seeking) {
-    const audio_decode_result_t result = audio_skip_to(command->seconds);
+    sample_rate = previous_sample_rate;
+    decoded_channels = previous_channels;
+    const audio_decode_result_t result =
+        audio_seek_to(command->seconds, audio_get_duration_seconds());
     if (result == AUDIO_DECODE_ERROR || sample_rate == 0U) {
       return false;
     }
@@ -439,6 +462,10 @@ static bool audio_start_song(const audio_command_t *command, bool paused) {
       atomic_store(&duration_seconds, end);
       return audio_finish(AUDIO_FINISHED);
     }
+  } else {
+    sample_rate = 0U;
+    decoded_channels = 0U;
+    audio_data_offset = 0U;
   }
 
   for (uint8_t half = 0U; half < 2U; ++half) {

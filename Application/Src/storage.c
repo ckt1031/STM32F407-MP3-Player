@@ -9,6 +9,7 @@
 #define STORAGE_LAST_PAGE UINT32_MAX
 #define STORAGE_SECTOR_BYTES 512U
 #define STORAGE_READ_BYTES (4U * STORAGE_SECTOR_BYTES)
+#define STORAGE_SEEK_MAP_ENTRIES 64U
 
 _Static_assert(STORAGE_NAME_SIZE == _MAX_LFN + 1U,
                "Storage filenames must match the FatFs long-name limit");
@@ -24,6 +25,9 @@ static uint32_t requested_page;
 static FIL music_file;
 static bool music_file_open;
 static _Alignas(4) uint8_t music_read_buffer[STORAGE_READ_BYTES];
+#if _USE_FASTSEEK
+static DWORD music_seek_map[STORAGE_SEEK_MAP_ENTRIES];
+#endif
 
 /**
  * Check if a filename ends with ".mp3" (case-sensitive).
@@ -63,6 +67,21 @@ static void storage_check_result(FRESULT operation_result) {
   }
 }
 
+/* Build the optional cluster map used by f_lseek(). Failure leaves the file on
+ * FatFs's normal seek path rather than rejecting playback. */
+static void storage_music_prepare_seek(void) {
+#if _USE_FASTSEEK
+  music_seek_map[0] = STORAGE_SEEK_MAP_ENTRIES;
+  music_file.cltbl = music_seek_map;
+  const FRESULT map_result = f_lseek(&music_file, CREATE_LINKMAP);
+  if (map_result != FR_OK) {
+    music_file.cltbl = NULL;
+    printf("Storage: could not build music seek map (%d)\r\n",
+           (int)map_result);
+  }
+#endif
+}
+
 bool storage_music_open(const char *filename) {
   char path[sizeof SDPath + sizeof "music/" + STORAGE_NAME_SIZE];
   snprintf(path, sizeof(path), "%smusic/%s", SDPath, filename);
@@ -73,6 +92,9 @@ bool storage_music_open(const char *filename) {
                             ? FR_NOT_READY
                             : f_open(&music_file, path, FA_READ);
   music_file_open = open_result == FR_OK;
+  if (music_file_open) {
+    storage_music_prepare_seek();
+  }
   storage_check_result(open_result);
   (void)osMutexRelease(filesystem_mutex);
   if (open_result != FR_OK) {
@@ -82,6 +104,20 @@ bool storage_music_open(const char *filename) {
 }
 
 uint64_t storage_music_size(void) { return f_size(&music_file); }
+
+bool storage_music_seek(uint64_t offset) {
+  if (osMutexAcquire(filesystem_mutex, osWaitForever) != osOK) {
+    return false;
+  }
+  FRESULT seek_result =
+      filesystem_unavailable ? FR_NOT_READY : f_lseek(&music_file, offset);
+  storage_check_result(seek_result);
+  (void)osMutexRelease(filesystem_mutex);
+  if (seek_result != FR_OK) {
+    printf("Storage: music seek failed (%d)\r\n", (int)seek_result);
+  }
+  return seek_result == FR_OK;
+}
 
 bool storage_music_read(uint8_t *data, size_t capacity, size_t *read_size,
                         bool *eof) {
