@@ -416,17 +416,16 @@ static void music_spectrum_timing_draw(void) {
   char text[40];
   if (!spectrum_timing_valid) {
     const audio_state_t state = audio_get_state();
-    const char *label =
-        state == AUDIO_PLAYING || state == AUDIO_PAUSED ? "WAITING FOR AUDIO"
-                                                        : "AUDIO STOPPED";
+    const char *label = state == AUDIO_PLAYING || state == AUDIO_PAUSED
+                            ? "WAITING FOR AUDIO"
+                            : "AUDIO STOPPED";
     ui_draw_text(0U, 260U, ILI9341_WIDTH, label, UI_THEME_MUTED,
                  UI_THEME_BACKGROUND, UI_ALIGN_CENTER);
     return;
   }
 
-  const uint32_t hundredths =
-      (uint32_t)((uint64_t)spectrum_frame.fft_cycles * 100000U /
-                 SystemCoreClock);
+  const uint32_t hundredths = (uint32_t)((uint64_t)spectrum_frame.fft_cycles *
+                                         100000U / SystemCoreClock);
   const uint32_t sample_rate = spectrum_frame.sample_rate;
   snprintf(text, sizeof(text), "%lu.%lu KHZ  FFT %lu.%02lu MS",
            (unsigned long)(sample_rate / 1000U),
@@ -496,8 +495,7 @@ static void music_spectrum_handle_input(const ui_input_t *input) {
   }
 
   const audio_state_t state = audio_get_state();
-  if (spectrum_frame_valid && state != AUDIO_PLAYING &&
-      state != AUDIO_PAUSED) {
+  if (spectrum_frame_valid && state != AUDIO_PLAYING && state != AUDIO_PAUSED) {
     music_spectrum_plot_draw();
     memset(spectrum_drawn_height, 0, sizeof(spectrum_drawn_height));
     spectrum_frame_valid = false;

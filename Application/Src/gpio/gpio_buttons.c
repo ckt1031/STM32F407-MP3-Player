@@ -76,7 +76,7 @@ void gpio_buttons_run(void *argument) {
       }
 
       bool down = HAL_GPIO_ReadPin(GPIOE, pin) == GPIO_PIN_RESET;
-      uint32_t long_flag = pin == GPIO_BUTTON_SPEED ? GPIO_BUTTON_SPEED_LONG
+      uint32_t long_flag = pin == GPIO_BUTTON_SPEED  ? GPIO_BUTTON_SPEED_LONG
                            : pin == GPIO_BUTTON_NEXT ? GPIO_BUTTON_NEXT_LONG
                                                      : 0U;
 

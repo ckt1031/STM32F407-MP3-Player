@@ -14,7 +14,8 @@ typedef struct {
   uint32_t fft_cycles;
 } audio_spectrum_frame_t;
 
-/* Create the spectrum queue and initialize CMSIS-DSP. Call once before tasks. */
+/* Create the spectrum queue and initialize CMSIS-DSP. Call once before tasks.
+ */
 bool audio_spectrum_init(void);
 
 /* Audio task only. Analyze the newest 1024 frames of interleaved stereo PCM. */

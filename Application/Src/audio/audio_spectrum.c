@@ -1,8 +1,8 @@
 #include "audio/audio_spectrum.h"
 
+#include "arm_math.h"
 #include "cmsis_os2.h"
 #include "stm32f4xx_hal.h"
-#include "arm_math.h"
 #include <math.h>
 #include <string.h>
 
@@ -44,10 +44,9 @@ static void map_bars(uint32_t sample_rate) {
   const float ratio = SPECTRUM_MAX_HZ / SPECTRUM_MIN_HZ;
   uint16_t previous = 1U;
   for (size_t bar = 0U; bar < AUDIO_SPECTRUM_BAR_COUNT; ++bar) {
-    const float fraction =
-        (float)(bar + 1U) / (float)AUDIO_SPECTRUM_BAR_COUNT;
-    uint16_t next = frequency_to_bin(
-        SPECTRUM_MIN_HZ * powf(ratio, fraction), sample_rate);
+    const float fraction = (float)(bar + 1U) / (float)AUDIO_SPECTRUM_BAR_COUNT;
+    uint16_t next =
+        frequency_to_bin(SPECTRUM_MIN_HZ * powf(ratio, fraction), sample_rate);
     if (next <= previous) {
       next = previous + 1U;
     }
@@ -67,23 +66,20 @@ static uint8_t amplitude_to_height(float amplitude) {
     return AUDIO_SPECTRUM_MAX_HEIGHT;
   }
   return (uint8_t)((decibels - SPECTRUM_MIN_DB) *
-                       (float)AUDIO_SPECTRUM_MAX_HEIGHT /
-                       (-SPECTRUM_MIN_DB) +
+                       (float)AUDIO_SPECTRUM_MAX_HEIGHT / (-SPECTRUM_MIN_DB) +
                    0.5f);
 }
 
 bool audio_spectrum_init(void) {
-  frames =
-      osMessageQueueNew(SPECTRUM_QUEUE_DEPTH, sizeof(audio_spectrum_frame_t),
-                        NULL);
+  frames = osMessageQueueNew(SPECTRUM_QUEUE_DEPTH,
+                             sizeof(audio_spectrum_frame_t), NULL);
   if (frames == NULL) {
     return false;
   }
 
   const float denominator = (float)SPECTRUM_FFT_SIZE;
   for (uint16_t i = 0U; i < SPECTRUM_FFT_SIZE; ++i) {
-    window[i] = 0.5f -
-                0.5f * cosf(2.0f * SPECTRUM_PI * (float)i / denominator);
+    window[i] = 0.5f - 0.5f * cosf(2.0f * SPECTRUM_PI * (float)i / denominator);
   }
   memset(smoothed, 0, sizeof(smoothed));
 
@@ -102,12 +98,10 @@ void audio_spectrum_update(const int16_t *pcm, size_t frames_available,
     map_bars(sample_rate);
   }
 
-  const int16_t *source =
-      pcm + (frames_available - SPECTRUM_FFT_SIZE) * 2U;
+  const int16_t *source = pcm + (frames_available - SPECTRUM_FFT_SIZE) * 2U;
   for (uint16_t i = 0U; i < SPECTRUM_FFT_SIZE; ++i) {
-    const float mono =
-        ((float)source[2U * i] + (float)source[2U * i + 1U]) *
-        (0.5f / 32768.0f);
+    const float mono = ((float)source[2U * i] + (float)source[2U * i + 1U]) *
+                       (0.5f / 32768.0f);
     fft_input[i] = mono * window[i];
   }
 
