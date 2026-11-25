@@ -1,7 +1,6 @@
 #ifndef AUDIO_PERF_H
 #define AUDIO_PERF_H
 
-#include "stm32f4xx_hal.h"
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -24,7 +23,7 @@ typedef struct {
   uint32_t half_count;
 } audio_perf_snapshot_t;
 
-static inline uint32_t audio_perf_now(void) { return DWT->CYCCNT; }
+uint32_t audio_perf_now(void);
 
 /* Create the snapshot queue and enable DWT. Call before application tasks. */
 bool audio_perf_init(void);

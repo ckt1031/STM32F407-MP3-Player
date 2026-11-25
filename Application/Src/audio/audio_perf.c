@@ -24,6 +24,8 @@ static bool active;
 
 static void publish(uint32_t elapsed_ms);
 
+uint32_t audio_perf_now(void) { return DWT->CYCCNT; }
+
 bool audio_perf_init(void) {
   const osMessageQueueAttr_t attributes = {
       .cb_mem = &queue_control,
