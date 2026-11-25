@@ -376,8 +376,8 @@ static audio_decode_result_t audio_skip_to(uint32_t seconds) {
       const size_t frames = (size_t)(decoded_source_frames - target);
       const size_t skip = decoded_frames - frames;
       audio_pcm_pipeline_begin_frame(&postprocess,
-                                     decoded + skip * decoded_channels,
-                                     frames, decoded_channels);
+                                     decoded + skip * decoded_channels, frames,
+                                     decoded_channels);
       return AUDIO_DECODE_FRAME_READY;
     }
     if (--frames_until_yield == 0U) {
@@ -495,9 +495,8 @@ static void audio_process_command(void) {
              (command.type == AUDIO_COMMAND_RESUME &&
               current == AUDIO_PAUSED)) {
     const bool paused = current == AUDIO_PLAYING;
-    const bool ready = output_pending
-                           ? audio_output_start(output, sample_rate)
-                           : audio_output_pause(paused);
+    const bool ready = output_pending ? audio_output_start(output, sample_rate)
+                                      : audio_output_pause(paused);
     output_pending = false;
     if (!ready) {
       audio_finish(AUDIO_ERROR);
