@@ -24,6 +24,7 @@ static bool displayed_speaker_enabled;
 static const ui_screen_t *active_test_screen;
 static const ui_screen_t *gui_test_return_screen;
 static bool back_clicked;
+static const ui_screen_t *ble_settings_return_screen;
 static unsigned draw_calls;
 const uint8_t test_tim4 = 0U;
 TIM_HandleTypeDef htim4 = {.Instance = TIM4};
@@ -99,6 +100,10 @@ void ui_page_draw_back(void) { ++draw_calls; }
 
 void ui_open_gui_test(const ui_screen_t *return_screen) {
   gui_test_return_screen = return_screen;
+}
+
+void ui_open_ble_settings(const ui_screen_t *return_screen) {
+  ble_settings_return_screen = return_screen;
 }
 
 static void background_test_draw(void) {}
@@ -203,6 +208,7 @@ void setUp(void) {
   active_test_screen = NULL;
   gui_test_return_screen = NULL;
   back_clicked = false;
+  ble_settings_return_screen = NULL;
   played[0] = selected_filename[0] = '\0';
   reject_play = reject_scan = saw_scan_error = false;
   scan_pending = scan_start_failed = false;
@@ -681,6 +687,22 @@ static void test_settings_hub_opens_from_library_and_player(void) {
   const ui_input_t files_release = {.touch_x = files_x, .touch_y = files_y};
   music_settings_handle_input(&files_release);
   TEST_ASSERT_TRUE(active_test_screen == &library_screen);
+
+  ui_show_screen(&settings_screen);
+  const int16_t ble_x = (int16_t)(settings_ble_button.rect.x +
+                                  settings_ble_button.rect.width / 2U);
+  const int16_t ble_y = (int16_t)(settings_ble_button.rect.y +
+                                  settings_ble_button.rect.height / 2U);
+  const ui_input_t ble_press = {
+      .touch_x = ble_x,
+      .touch_y = ble_y,
+      .touch_pressed = true,
+      .touch_active = true,
+  };
+  music_settings_handle_input(&ble_press);
+  const ui_input_t ble_release = {.touch_x = ble_x, .touch_y = ble_y};
+  music_settings_handle_input(&ble_release);
+  TEST_ASSERT_TRUE(ble_settings_return_screen == &settings_screen);
 }
 
 static void test_settings_back_reloads_library_after_background_scan(void) {

@@ -8,6 +8,7 @@
 #include "btstack.h"
 #include "btstack_run_loop_freertos.h"
 #include "btstack_uart_block.h"
+#include "cmsis_os2.h"
 #include "hal_time_ms.h"
 #include "hci_transport_h4.h"
 #include "stm32f4xx_hal.h"
@@ -23,8 +24,14 @@ const btstack_uart_block_t *btstack_uart_block_freertos_instance(void);
 #define BLE_CONTROLLER_BOOT_GRACE_MS 500U
 #define BLE_POLL_PERIOD_MS 100U
 #define BLE_RANDOM_ADDRESS_UPDATE_MS (120U * 60U * 1000U)
+#define BLE_HOST_REQUEST_DISCONNECT 1U
 
 static hci_con_handle_t connection_handle = HCI_CON_HANDLE_INVALID;
+static osMessageQueueId_t request_queue;
+static osMutexId_t status_mutex;
+static ble_host_status_t published_status;
+static bool stack_ready;
+static uint32_t connection_generation;
 
 /*
  * HCI UART to the ESP32-S3 controller.
@@ -48,6 +55,72 @@ static btstack_timer_source_t poll_timer;
 static uint8_t adv_data[31];
 
 uint32_t hal_time_ms(void) { return HAL_GetTick(); }
+
+bool ble_host_init(void) {
+  const osMutexAttr_t mutex_attributes = {.attr_bits = osMutexPrioInherit};
+  status_mutex = osMutexNew(&mutex_attributes);
+  request_queue = osMessageQueueNew(1U, sizeof(uint8_t), NULL);
+  published_status = (ble_host_status_t){.state = BLE_HOST_STATE_STARTING};
+  return status_mutex != NULL && request_queue != NULL;
+}
+
+bool ble_host_status_get(ble_host_status_t *status) {
+  if (osMutexAcquire(status_mutex, 0U) != osOK) {
+    return false;
+  }
+  *status = published_status;
+  return osMutexRelease(status_mutex) == osOK;
+}
+
+bool ble_host_disconnect(void) {
+  const uint8_t request = BLE_HOST_REQUEST_DISCONNECT;
+  return osMessageQueuePut(request_queue, &request, 0U, 0U) == osOK;
+}
+
+static void ble_host_publish_status(void) {
+  ble_host_status_t status = {
+      .state = !stack_ready ? BLE_HOST_STATE_STARTING
+               : connection_handle == HCI_CON_HANDLE_INVALID
+                   ? BLE_HOST_STATE_ADVERTISING
+                   : BLE_HOST_STATE_CONNECTED,
+      .connection_generation = connection_generation,
+  };
+
+  if (stack_ready) {
+    uint8_t address_type;
+    bd_addr_t address;
+    gap_le_get_own_address(&address_type, address);
+    (void)address_type;
+
+    const bd_addr_t empty_address = {0};
+    if (memcmp(address, empty_address, sizeof(address)) != 0) {
+      status.address_available = true;
+      memcpy(status.address, bd_addr_to_str(address), sizeof(status.address));
+    }
+  }
+
+  if (osMutexAcquire(status_mutex, osWaitForever) != osOK) {
+    return;
+  }
+  published_status = status;
+  (void)osMutexRelease(status_mutex);
+}
+
+static void ble_host_process_request(void) {
+  uint8_t request;
+  if (osMessageQueueGet(request_queue, &request, NULL, 0U) != osOK) {
+    return;
+  }
+  if (request != BLE_HOST_REQUEST_DISCONNECT ||
+      connection_handle == HCI_CON_HANDLE_INVALID) {
+    return;
+  }
+
+  uint8_t status = gap_disconnect(connection_handle);
+  if (status != ERROR_CODE_SUCCESS) {
+    printf("BLE: disconnect request failed 0x%02X\r\n", (unsigned)status);
+  }
+}
 
 static void ble_host_configure_advertising(void) {
   size_t length = 0U;
@@ -81,7 +154,8 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
 
   switch (hci_event_packet_get_type(packet)) {
   case BTSTACK_EVENT_STATE:
-    if (btstack_event_state_get_state(packet) == HCI_STATE_WORKING) {
+    stack_ready = btstack_event_state_get_state(packet) == HCI_STATE_WORKING;
+    if (stack_ready) {
       // Rotate the local advertising address every two hours. Peers cannot
       // resolve a non-resolvable address to the device's identity.
       gap_random_address_set_update_period(BLE_RANDOM_ADDRESS_UPDATE_MS);
@@ -91,6 +165,7 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
       gap_advertisements_enable(1);
       printf("BLE: advertising as %s\r\n", BLE_HOST_DEVICE_NAME);
     }
+    ble_host_publish_status();
     break;
   case HCI_EVENT_LE_META:
     if (hci_event_le_meta_get_subevent_code(packet) ==
@@ -103,9 +178,11 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
         hci_subevent_le_connection_complete_get_peer_address(packet,
                                                              peer_address);
         connection_handle = handle;
+        ++connection_generation;
         ble_profile_connected(handle);
         printf("BLE: connected handle 0x%04X %s\r\n", (unsigned)handle,
                bd_addr_to_str(peer_address));
+        ble_host_publish_status();
       } else {
         printf("BLE: connection failed 0x%02X\r\n", status);
       }
@@ -116,8 +193,10 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
         hci_event_disconnection_complete_get_connection_handle(packet);
     if (connection_handle == handle) {
       connection_handle = HCI_CON_HANDLE_INVALID;
+      ++connection_generation;
       ble_profile_disconnected(handle);
       printf("BLE: disconnected handle 0x%04X\r\n", (unsigned)handle);
+      ble_host_publish_status();
     }
     break;
   }
@@ -131,7 +210,9 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
 }
 
 static void ble_host_poll_timer(struct btstack_timer_source *timer) {
+  ble_host_process_request();
   ble_profile_update(ble_player_process());
+  ble_host_publish_status();
 
   uint32_t error = ble_uart_error_take();
   if (error != 0U) {
