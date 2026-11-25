@@ -108,11 +108,11 @@ static ui_button_t settings_spectrum_button = {
     .face = UI_THEME_PANEL,
 };
 static ui_button_t settings_gui_test_button = {
-    .rect = {12U, 156U, SETTINGS_BUTTON_WIDTH, SETTINGS_BUTTON_HEIGHT},
+    .rect = {12U, 168U, SETTINGS_BUTTON_WIDTH, SETTINGS_BUTTON_HEIGHT},
     .face = UI_THEME_PANEL,
 };
 static ui_button_t settings_files_button = {
-    .rect = {124U, 156U, SETTINGS_BUTTON_WIDTH, SETTINGS_BUTTON_HEIGHT},
+    .rect = {124U, 168U, SETTINGS_BUTTON_WIDTH, SETTINGS_BUTTON_HEIGHT},
     .face = UI_THEME_PANEL,
 };
 static ui_button_t library_row_buttons[STORAGE_PAGE_SIZE];
@@ -644,7 +644,7 @@ static void music_settings_draw(void) {
                UI_ALIGN_LEFT);
   ui_button_draw(&settings_eq_button, "EQUALIZER", UI_THEME_TEXT);
   ui_button_draw(&settings_spectrum_button, "FFT", UI_THEME_TEXT);
-  ui_draw_text(12U, 136U, 216U, "SYSTEM", UI_THEME_MUTED, UI_THEME_BACKGROUND,
+  ui_draw_text(12U, 148U, 216U, "SYSTEM", UI_THEME_MUTED, UI_THEME_BACKGROUND,
                UI_ALIGN_LEFT);
   ui_button_draw(&settings_gui_test_button, "GUI TEST", UI_THEME_TEXT);
   ui_button_draw(&settings_files_button, "MUSIC FILES", UI_THEME_TEXT);
