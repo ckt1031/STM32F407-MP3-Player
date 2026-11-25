@@ -31,6 +31,7 @@ static osMessageQueueId_t request_queue;
 static osMutexId_t status_mutex;
 static ble_host_status_t published_status;
 static bool stack_ready;
+static uint32_t connection_generation;
 
 /*
  * HCI UART to the ESP32-S3 controller.
@@ -82,6 +83,7 @@ static void ble_host_publish_status(void) {
                : connection_handle == HCI_CON_HANDLE_INVALID
                    ? BLE_HOST_STATE_ADVERTISING
                    : BLE_HOST_STATE_CONNECTED,
+      .connection_generation = connection_generation,
   };
 
   if (stack_ready) {
@@ -176,6 +178,7 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
         hci_subevent_le_connection_complete_get_peer_address(packet,
                                                              peer_address);
         connection_handle = handle;
+        ++connection_generation;
         ble_profile_connected(handle);
         printf("BLE: connected handle 0x%04X %s\r\n", (unsigned)handle,
                bd_addr_to_str(peer_address));
@@ -190,6 +193,7 @@ static void ble_host_event_handler(uint8_t packet_type, uint16_t channel,
         hci_event_disconnection_complete_get_connection_handle(packet);
     if (connection_handle == handle) {
       connection_handle = HCI_CON_HANDLE_INVALID;
+      ++connection_generation;
       ble_profile_disconnected(handle);
       printf("BLE: disconnected handle 0x%04X\r\n", (unsigned)handle);
       ble_host_publish_status();

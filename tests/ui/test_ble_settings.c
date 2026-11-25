@@ -129,6 +129,7 @@ static ui_input_t button_release(const ui_button_t *button) {
 static void test_connected_page_shows_address_and_disconnects(void) {
   host_status = (ble_host_status_t){
       .state = BLE_HOST_STATE_CONNECTED,
+      .connection_generation = 1U,
       .address_available = true,
       .address = "AA:BB:CC:DD:EE:FF",
   };
@@ -153,12 +154,39 @@ static void test_connected_page_shows_address_and_disconnects(void) {
   TEST_ASSERT_TRUE(saw_disconnecting);
 
   host_status.state = BLE_HOST_STATE_ADVERTISING;
+  host_status.connection_generation = 2U;
   tick = BLE_SETTINGS_STATUS_MS;
   reset_text_flags();
   ble_settings_handle_input(&(const ui_input_t){0});
   TEST_ASSERT_TRUE(!disconnect_pending);
   TEST_ASSERT_TRUE(saw_advertising);
   TEST_ASSERT_TRUE(saw_not_connected);
+}
+
+static void test_disconnect_pending_clears_after_fast_reconnect(void) {
+  host_status = (ble_host_status_t){
+      .state = BLE_HOST_STATE_CONNECTED,
+      .connection_generation = 1U,
+  };
+  ui_open_ble_settings(&parent_screen);
+
+  const ui_input_t press = button_press(&disconnect_button);
+  ble_settings_handle_input(&press);
+  const ui_input_t release = button_release(&disconnect_button);
+  ble_settings_handle_input(&release);
+  TEST_ASSERT_TRUE(disconnect_pending);
+
+  /* Disconnect and reconnect can both complete before the next UI poll. */
+  host_status.connection_generation = 3U;
+  tick = BLE_SETTINGS_STATUS_MS;
+  reset_text_flags();
+  ble_settings_handle_input(&(const ui_input_t){0});
+
+  TEST_ASSERT_TRUE(!disconnect_pending);
+  TEST_ASSERT_TRUE(!disconnect_button.disabled);
+  TEST_ASSERT_TRUE(saw_connected);
+  TEST_ASSERT_TRUE(saw_disconnect);
+  TEST_ASSERT_TRUE(!saw_disconnecting);
 }
 
 static void test_page_uses_status_button_when_address_is_unavailable(void) {
@@ -197,6 +225,7 @@ static void test_page_back_returns_to_settings(void) {
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_connected_page_shows_address_and_disconnects);
+  RUN_TEST(test_disconnect_pending_clears_after_fast_reconnect);
   RUN_TEST(test_page_uses_status_button_when_address_is_unavailable);
   RUN_TEST(test_page_refreshes_address_when_ble_publishes_it);
   RUN_TEST(test_page_back_returns_to_settings);

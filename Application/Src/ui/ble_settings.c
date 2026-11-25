@@ -27,6 +27,7 @@ static const ui_screen_t *ble_settings_return_screen;
 static ble_host_status_t displayed_status;
 static bool displayed_status_valid;
 static bool disconnect_pending;
+static uint32_t disconnect_generation;
 static uint32_t status_tick;
 
 static void ble_settings_draw(void);
@@ -59,6 +60,7 @@ static const char *ble_settings_button_text(const ble_host_status_t *status) {
 static bool ble_settings_status_equal(const ble_host_status_t *left,
                                       const ble_host_status_t *right) {
   return left->state == right->state &&
+         left->connection_generation == right->connection_generation &&
          left->address_available == right->address_available &&
          (!left->address_available ||
           strcmp(left->address, right->address) == 0);
@@ -123,7 +125,9 @@ static void ble_settings_refresh(void) {
       ble_settings_status_equal(&status, &displayed_status)) {
     return;
   }
-  if (status.state != BLE_HOST_STATE_CONNECTED) {
+  if (disconnect_pending &&
+      (status.state != BLE_HOST_STATE_CONNECTED ||
+       status.connection_generation != disconnect_generation)) {
     disconnect_pending = false;
   }
   ble_settings_render(&status);
@@ -138,6 +142,7 @@ static void ble_settings_handle_input(const ui_input_t *input) {
   if (ui_button_update(&disconnect_button, input)) {
     if (ble_host_disconnect()) {
       disconnect_pending = true;
+      disconnect_generation = displayed_status.connection_generation;
       ble_settings_render(&displayed_status);
     }
     return;

@@ -2,6 +2,7 @@
 #define BLE_HOST_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #define BLE_HOST_ADDRESS_SIZE 18U
 
@@ -13,6 +14,8 @@ typedef enum {
 
 typedef struct {
   ble_host_state_t state;
+  /* Increments on each completed connection or disconnection event. */
+  uint32_t connection_generation;
   bool address_available;
   char address[BLE_HOST_ADDRESS_SIZE];
 } ble_host_status_t;
