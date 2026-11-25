@@ -106,6 +106,8 @@ void ui_open_ble_settings(const ui_screen_t *return_screen) {
   ble_settings_return_screen = return_screen;
 }
 
+void ui_open_performance(const ui_screen_t *parent) { (void)parent; }
+
 static void background_test_draw(void) {}
 static const ui_screen_t background_screen = {.draw = background_test_draw};
 

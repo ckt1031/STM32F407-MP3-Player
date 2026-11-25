@@ -2,6 +2,7 @@
 #include "audio/audio_duration.h"
 #include "audio/audio_output.h"
 #include "audio/audio_pcm_pipeline.h"
+#include "audio/audio_perf.h"
 #include "audio/audio_spectrum.h"
 
 #include "app_util.h"
@@ -76,7 +77,8 @@ typedef struct {
 bool audio_init(void) {
   commands =
       osMessageQueueNew(AUDIO_COMMAND_CAPACITY, sizeof(audio_command_t), NULL);
-  return commands != NULL && audio_output_init() && audio_spectrum_init();
+  return commands != NULL && audio_output_init() && audio_spectrum_init() &&
+         audio_perf_init();
 }
 
 audio_state_t audio_get_state(void) {
@@ -203,8 +205,10 @@ static bool audio_read_input(void) {
     return true;
   }
   size_t read_size = 0U;
+  const uint32_t perf_start = audio_perf_now();
   bool read_ok = storage_music_read(
       input + input_size, sizeof(input) - input_size, &read_size, &input_eof);
+  audio_perf_record(AUDIO_PERF_SD_READ, audio_perf_now() - perf_start);
   input_size += read_size;
   return read_ok;
 }
@@ -226,8 +230,10 @@ static audio_decode_result_t audio_decode_frame(void) {
       return AUDIO_DECODE_EOF;
     }
     mp3dec_frame_info_t info = {0};
+    const uint32_t perf_start = audio_perf_now();
     const int frames =
         mp3dec_decode_frame(&decoder, input, (int)input_size, decoded, &info);
+    audio_perf_record(AUDIO_PERF_DECODE, audio_perf_now() - perf_start);
     if (info.frame_bytes <= 0) {
       if (!input_eof) {
         printf("Audio: decoder could not advance through MP3 data\r\n");
@@ -301,9 +307,12 @@ static bool audio_fill_half(int16_t *samples, bool *last) {
       audio_pcm_pipeline_configure(&postprocess, sample_rate, playback_filter,
                                    playback_equalizer);
     }
-    written += audio_pcm_pipeline_write(&postprocess, playback_speed,
-                                        playback_volume, samples + written * 2U,
-                                        half_frames - written, false);
+    const uint32_t perf_start = audio_perf_now();
+    const size_t produced = audio_pcm_pipeline_write(
+        &postprocess, playback_speed, playback_volume, samples + written * 2U,
+        half_frames - written, false);
+    audio_perf_record(AUDIO_PERF_DSP, audio_perf_now() - perf_start);
+    written += produced;
     if (written == half_frames) {
       return true;
     }
@@ -312,9 +321,12 @@ static bool audio_fill_half(int16_t *samples, bool *last) {
       return false;
     }
     if (result == AUDIO_DECODE_EOF) {
-      written += audio_pcm_pipeline_write(
+      const uint32_t tail_start = audio_perf_now();
+      const size_t tail = audio_pcm_pipeline_write(
           &postprocess, playback_speed, playback_volume, samples + written * 2U,
           half_frames - written, true);
+      audio_perf_record(AUDIO_PERF_DSP, audio_perf_now() - tail_start);
+      written += tail;
       memset(samples + written * 2U, 0,
              (AUDIO_OUTPUT_HALF_SAMPLES - written * 2U) * sizeof(*samples));
       *last = true;
@@ -347,6 +359,7 @@ static uint32_t audio_prepared_seconds(bool last) {
 }
 
 static bool audio_finish(audio_state_t final_state) {
+  audio_perf_finish();
   bool stopped = audio_output_stop();
   if (!stopped) {
     printf("Audio: I2S stop failed; restart required\r\n");
@@ -395,6 +408,7 @@ static bool audio_start_song(const char *filename) {
     printf("Audio: I2S DMA start failed\r\n");
     return false;
   }
+  audio_perf_start(sample_rate);
   last_dma_tick = osKernelGetTickCount();
 
   atomic_store(&state, AUDIO_PLAYING);
@@ -429,6 +443,11 @@ static void audio_process_command(void) {
     if (!audio_output_pause(paused)) {
       audio_finish(AUDIO_ERROR);
     } else {
+      if (paused) {
+        audio_perf_finish();
+      } else {
+        audio_perf_start(sample_rate);
+      }
       last_dma_tick = osKernelGetTickCount();
       atomic_store(&state, paused ? AUDIO_PAUSED : AUDIO_PLAYING);
     }
@@ -438,6 +457,7 @@ static void audio_process_command(void) {
 void audio_run(void) {
   for (;;) {
     audio_process_command();
+    audio_perf_service();
     const audio_state_t current = audio_get_state();
     if (current != AUDIO_PLAYING && current != AUDIO_PAUSED) {
       continue;
@@ -466,17 +486,29 @@ void audio_run(void) {
       audio_finish(AUDIO_FINISHED);
     } else {
       bool last;
-      if (!audio_fill_half(staged, &last)) {
+      const uint32_t half_start = audio_perf_now();
+      const bool filled = audio_fill_half(staged, &last);
+      const uint32_t half_cycles = audio_perf_now() - half_start;
+      if (!filled) {
         audio_finish(AUDIO_ERROR);
         printf("Audio: fill failed\r\n");
-      } else if (!audio_output_refill(half, staged)) {
-        audio_finish(AUDIO_ERROR);
-        printf("Audio: refill missed\r\n");
       } else {
-        half_eof[half] = last;
-        half_position_seconds[half] = audio_prepared_seconds(last);
-        audio_spectrum_update(staged, AUDIO_OUTPUT_HALF_SAMPLES / 2U,
-                              sample_rate);
+        const uint32_t copy_start = audio_perf_now();
+        const bool refilled = audio_output_refill(half, staged);
+        audio_perf_record(AUDIO_PERF_COPY, audio_perf_now() - copy_start);
+        if (!refilled) {
+          audio_finish(AUDIO_ERROR);
+          printf("Audio: refill missed\r\n");
+        } else {
+          audio_perf_record_half(half_cycles);
+          half_eof[half] = last;
+          half_position_seconds[half] = audio_prepared_seconds(last);
+          const uint32_t spectrum_start = audio_perf_now();
+          audio_spectrum_update(staged, AUDIO_OUTPUT_HALF_SAMPLES / 2U,
+                                sample_rate);
+          audio_perf_record(AUDIO_PERF_SPECTRUM,
+                            audio_perf_now() - spectrum_start);
+        }
       }
     }
   }

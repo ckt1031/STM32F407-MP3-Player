@@ -14,6 +14,7 @@
 #include "ui/font8x16.h"
 #include "ui/gui_test.h"
 #include "ui/page.h"
+#include "ui/performance.h"
 #include "ui/screen.h"
 #include "ui/theme.h"
 #include <stdbool.h>
@@ -117,7 +118,11 @@ static ui_button_t settings_files_button = {
     .face = UI_THEME_PANEL,
 };
 static ui_button_t settings_ble_button = {
-    .rect = {12U, 248U, 216U, 44U},
+    .rect = {12U, 248U, SETTINGS_BUTTON_WIDTH, SETTINGS_BUTTON_HEIGHT},
+    .face = UI_THEME_PANEL,
+};
+static ui_button_t settings_perf_button = {
+    .rect = {124U, 248U, SETTINGS_BUTTON_WIDTH, SETTINGS_BUTTON_HEIGHT},
     .face = UI_THEME_PANEL,
 };
 static ui_button_t library_row_buttons[STORAGE_PAGE_SIZE];
@@ -653,9 +658,12 @@ static void music_settings_draw(void) {
                UI_ALIGN_LEFT);
   ui_button_draw(&settings_gui_test_button, "GUI TEST", UI_THEME_TEXT);
   ui_button_draw(&settings_files_button, "MUSIC FILES", UI_THEME_TEXT);
-  ui_draw_text(12U, 228U, 216U, "CONNECTIVITY", UI_THEME_MUTED,
+  ui_draw_text(12U, 228U, SETTINGS_BUTTON_WIDTH, "CONNECTIVITY", UI_THEME_MUTED,
                UI_THEME_BACKGROUND, UI_ALIGN_LEFT);
   ui_button_draw(&settings_ble_button, "BLE", UI_THEME_TEXT);
+  ui_draw_text(124U, 228U, SETTINGS_BUTTON_WIDTH, "DIAGNOSTICS", UI_THEME_MUTED,
+               UI_THEME_BACKGROUND, UI_ALIGN_LEFT);
+  ui_button_draw(&settings_perf_button, "PERFORMANCE", UI_THEME_TEXT);
 }
 
 static void music_repeat_draw(void) {
@@ -968,6 +976,10 @@ static void music_settings_handle_input(const ui_input_t *input) {
   }
   if (ui_button_update(&settings_ble_button, input)) {
     ui_open_ble_settings(&settings_screen);
+    return;
+  }
+  if (ui_button_update(&settings_perf_button, input)) {
+    ui_open_performance(&settings_screen);
   }
 }
 

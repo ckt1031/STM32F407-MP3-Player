@@ -20,3 +20,17 @@ restart. A failed SD read can block the Audio task for up to 30 seconds.
 
 For filter and EQ design details, see [DSP equations and response plots](DSP.md).
 Peripheral configuration is documented in [CONFIG.md](CONFIG.md).
+
+## On-device timing
+
+Settings > Diagnostics > Performance shows the last one-second playback
+window for MP3 decode, DSP, SD read, PCM copy, and spectrum analysis. Each
+row reports cycles, milliseconds, and its share of the one-second window.
+The `HALF` line reports the average time to prepare one 2304-stereo-frame
+DMA half: decode, SD read, and DSP, before the PCM copy.
+Timings are elapsed time for each stage, so preemption and blocking are
+included. The percentage column is the average stage cycles per half divided
+by the cycles available in one half (48.0 ms at 48 kHz or 52.2 ms at 44.1
+kHz), not the share of the one-second window and not whole-task CPU
+utilization. The page uses normal playback and does not require UART capture
+or a benchmark build.
