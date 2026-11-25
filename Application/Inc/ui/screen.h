@@ -14,7 +14,8 @@ typedef struct {
 } ui_rect_t;
 
 /* One UI-loop snapshot. touch_pressed is the transition into a press and
- * touch_active remains true while held. touch_x/y are display coordinates. */
+ * touch_active remains true while held. touch_x/y are display coordinates;
+ * on release they are the last coordinates sampled while pressed. */
 typedef struct {
   bool play;
   bool previous;

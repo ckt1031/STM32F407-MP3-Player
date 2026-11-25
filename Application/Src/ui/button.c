@@ -60,5 +60,5 @@ bool ui_button_update(ui_button_t *button, const ui_input_t *input) {
   if (!button->borderless) {
     ui_button_border(button, false);
   }
-  return true;
+  return ui_input_contains(input, button->rect);
 }

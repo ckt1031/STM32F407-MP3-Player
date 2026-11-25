@@ -150,17 +150,23 @@ HAL_StatusTypeDef xpt2046_poll(xpt2046_sample_t *sample) {
     return status;
   }
 
+  /* A lift-off during conversion makes the ADC values meaningless as a
+   * position. Keep the last coordinate sampled while the pen was down so the
+   * release snapshot retains the last position observed before lift-off. */
+  bool pressed =
+      HAL_GPIO_ReadPin(TOUCH_IRQ_GPIO_Port, TOUCH_IRQ_Pin) == GPIO_PIN_RESET;
+  if (!pressed) {
+    return HAL_OK;
+  }
+
   sample->x = scale_axis(x, TOUCH_X_MIN, TOUCH_X_MAX, ILI9341_WIDTH);
   sample->y = scale_axis(y, TOUCH_Y_MIN, TOUCH_Y_MAX, ILI9341_HEIGHT);
-
   if (XPT2046_REVERSED_DEFAULT) {
     sample->x = (int16_t)(ILI9341_WIDTH - 1U - (uint16_t)sample->x);
   } else {
     sample->y = (int16_t)(ILI9341_HEIGHT - 1U - (uint16_t)sample->y);
   }
 
-  sample->pressed =
-      HAL_GPIO_ReadPin(TOUCH_IRQ_GPIO_Port, TOUCH_IRQ_Pin) == GPIO_PIN_RESET;
-
+  sample->pressed = true;
   return HAL_OK;
 }

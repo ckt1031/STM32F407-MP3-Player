@@ -495,7 +495,7 @@ static void test_background_playback_keeps_controls_and_library_independent(void
   music_player_handle_input(&release);
   TEST_ASSERT_TRUE(!player_play_button.pressed && audio_state == AUDIO_PAUSED);
 
-  /* The release is the click; lift-off coordinates are not required. */
+  /* Releasing outside the button cancels the click. */
   audio_state = AUDIO_PLAYING;
   music_player_handle_input(&press);
   const ui_input_t release_outside = {
@@ -503,7 +503,9 @@ static void test_background_playback_keeps_controls_and_library_independent(void
       .touch_y = touch_y,
   };
   music_player_handle_input(&release_outside);
-  TEST_ASSERT_TRUE(!player_play_button.pressed && audio_state == AUDIO_PAUSED);
+  TEST_ASSERT_TRUE(!player_play_button.pressed &&
+                   audio_state == AUDIO_PLAYING);
+  audio_state = AUDIO_PAUSED;
 
   const ui_input_t speaker_button = {.speaker_toggle = true};
   TEST_ASSERT_TRUE(speaker_enabled && displayed_speaker_enabled);
