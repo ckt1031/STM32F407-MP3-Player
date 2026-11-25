@@ -22,7 +22,8 @@ void ui_button_draw(const ui_button_t *button, const char *label,
 /* Draw the face and optional border for a button with custom content. */
 void ui_button_draw_frame(const ui_button_t *button);
 
-/* Update press feedback and return true once when a press is released. */
+/* Update press feedback and return true once when a press is released inside
+ * the button. A release elsewhere cancels the click. */
 bool ui_button_update(ui_button_t *button, const ui_input_t *input);
 
 #endif
