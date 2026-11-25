@@ -24,6 +24,7 @@
 #define AUDIO_COMMAND_CAPACITY 4U
 #define AUDIO_EVENT_WAIT_MS 10U
 #define AUDIO_DMA_TIMEOUT_MS 200U
+#define AUDIO_SEEK_FRAMES_PER_SLICE 16U
 #define AUDIO_EQ_STORAGE_BIAS 12U
 
 static AUDIO_CPU_RAM mp3dec_t decoder;
@@ -45,6 +46,8 @@ static uint32_t half_position_seconds[2];
 static bool input_eof;
 static bool half_eof[2];
 static uint32_t last_dma_tick;
+static bool output_pending; /* Buffers are primed; DMA starts on resume. */
+static char active_filename[STORAGE_NAME_SIZE];
 
 static atomic_int state = AUDIO_STOPPED;
 static atomic_uint position_seconds;
@@ -65,11 +68,15 @@ typedef enum {
   AUDIO_COMMAND_STOP,
   AUDIO_COMMAND_RESUME,
   AUDIO_COMMAND_PAUSE,
-  AUDIO_COMMAND_SPEAKER
+  AUDIO_COMMAND_SPEAKER,
+  AUDIO_COMMAND_SEEK
 } audio_command_type_t;
 typedef struct {
   audio_command_type_t type;
-  bool speaker_enabled;
+  union {
+    bool speaker_enabled;
+    uint32_t seconds;
+  };
   char filename[STORAGE_NAME_SIZE];
 } audio_command_t;
 
@@ -170,6 +177,16 @@ bool audio_play(const char *filename) {
     return false;
   }
   audio_command_t command = {.type = AUDIO_COMMAND_PLAY};
+  memcpy(command.filename, filename, length + 1U);
+  return osMessageQueuePut(commands, &command, 0U, 0U) == osOK;
+}
+
+bool audio_seek_seconds(const char *filename, uint32_t seconds) {
+  const size_t length = audio_filename_length(filename);
+  if (length == 0U) {
+    return false;
+  }
+  audio_command_t command = {.type = AUDIO_COMMAND_SEEK, .seconds = seconds};
   memcpy(command.filename, filename, length + 1U);
   return osMessageQueuePut(commands, &command, 0U, 0U) == osOK;
 }
@@ -346,13 +363,40 @@ static uint32_t audio_prepared_seconds(bool last) {
          ((uint64_t)sample_rate * AUDIO_PCM_QUARTERS_PER_FRAME);
 }
 
+/* Decode through the bit reservoir, then keep PCM from the target sample. */
+static audio_decode_result_t audio_skip_to(uint32_t seconds) {
+  unsigned frames_until_yield = AUDIO_SEEK_FRAMES_PER_SLICE;
+  for (;;) {
+    const audio_decode_result_t result = audio_decode_frame();
+    if (result != AUDIO_DECODE_FRAME_READY) {
+      return result;
+    }
+    const uint64_t target = (uint64_t)seconds * sample_rate;
+    if (decoded_source_frames > target) {
+      const size_t frames = (size_t)(decoded_source_frames - target);
+      const size_t skip = decoded_frames - frames;
+      audio_pcm_pipeline_begin_frame(&postprocess,
+                                     decoded + skip * decoded_channels,
+                                     frames, decoded_channels);
+      return AUDIO_DECODE_FRAME_READY;
+    }
+    if (--frames_until_yield == 0U) {
+      /* Let lower-priority UI and BLE tasks run during a long seek. */
+      (void)osDelay(1U);
+      frames_until_yield = AUDIO_SEEK_FRAMES_PER_SLICE;
+    }
+  }
+}
+
 static bool audio_finish(audio_state_t final_state) {
+  output_pending = false;
   bool stopped = audio_output_stop();
   if (!stopped) {
     printf("Audio: I2S stop failed; restart required\r\n");
     final_state = AUDIO_ERROR;
   }
-  if (!storage_music_close()) {
+  const bool closed = storage_music_close();
+  if (!closed) {
     final_state = AUDIO_ERROR;
   }
   if (final_state == AUDIO_STOPPED) {
@@ -360,16 +404,19 @@ static bool audio_finish(audio_state_t final_state) {
     atomic_store(&duration_seconds, 0U);
   }
   atomic_store(&state, final_state);
-  return stopped;
+  return stopped && closed;
 }
 
-static bool audio_start_song(const char *filename) {
+static bool audio_start_song(const audio_command_t *command, bool paused) {
+  const bool seeking = command->type == AUDIO_COMMAND_SEEK;
   /* Do not prime the output buffers until I2S has released them. */
-  if (!audio_finish(AUDIO_STOPPED)) {
+  if (!audio_finish(seeking ? AUDIO_SEEKING : AUDIO_STOPPED)) {
     return false;
   }
-  atomic_store(&state, AUDIO_LOADING);
-  if (!storage_music_open(filename)) {
+  if (!seeking) {
+    atomic_store(&state, AUDIO_LOADING);
+  }
+  if (!storage_music_open(command->filename)) {
     return false;
   }
   track_bytes = storage_music_size();
@@ -379,6 +426,20 @@ static bool audio_start_song(const char *filename) {
   input_size = decoded_frames = 0U;
   sample_rate = 0U;
   input_eof = false;
+
+  if (seeking) {
+    const audio_decode_result_t result = audio_skip_to(command->seconds);
+    if (result == AUDIO_DECODE_ERROR || sample_rate == 0U) {
+      return false;
+    }
+    if (result == AUDIO_DECODE_EOF) {
+      /* A bitrate-based duration estimate can extend past the real EOF. */
+      const uint32_t end = audio_prepared_seconds(true);
+      atomic_store(&position_seconds, end);
+      atomic_store(&duration_seconds, end);
+      return audio_finish(AUDIO_FINISHED);
+    }
+  }
 
   for (uint8_t half = 0U; half < 2U; ++half) {
     if (!audio_fill_half(output[half], &half_eof[half])) {
@@ -391,13 +452,16 @@ static bool audio_start_song(const char *filename) {
     printf("Audio: could not decode MP3 data\r\n");
     return false;
   }
-  if (!audio_output_start(output, sample_rate)) {
+  if (!paused && !audio_output_start(output, sample_rate)) {
     printf("Audio: I2S DMA start failed\r\n");
     return false;
   }
   last_dma_tick = osKernelGetTickCount();
 
-  atomic_store(&state, AUDIO_PLAYING);
+  output_pending = paused;
+  memcpy(active_filename, command->filename, sizeof(active_filename));
+  atomic_store(&position_seconds, seeking ? command->seconds : 0U);
+  atomic_store(&state, paused ? AUDIO_PAUSED : AUDIO_PLAYING);
   return true;
 }
 
@@ -412,8 +476,13 @@ static void audio_process_command(void) {
     return;
   }
   if (command.type == AUDIO_COMMAND_PLAY ||
-      (command.type == AUDIO_COMMAND_RESUME && !active)) {
-    if (!audio_start_song(command.filename)) {
+      (command.type == AUDIO_COMMAND_RESUME && !active) ||
+      (command.type == AUDIO_COMMAND_SEEK && active &&
+       command.seconds < audio_get_duration_seconds() &&
+       strcmp(command.filename, active_filename) == 0)) {
+    const bool stay_paused =
+        command.type == AUDIO_COMMAND_SEEK && current == AUDIO_PAUSED;
+    if (!audio_start_song(&command, stay_paused)) {
       audio_finish(AUDIO_ERROR);
     }
   } else if (command.type == AUDIO_COMMAND_STOP) {
@@ -426,7 +495,11 @@ static void audio_process_command(void) {
              (command.type == AUDIO_COMMAND_RESUME &&
               current == AUDIO_PAUSED)) {
     const bool paused = current == AUDIO_PLAYING;
-    if (!audio_output_pause(paused)) {
+    const bool ready = output_pending
+                           ? audio_output_start(output, sample_rate)
+                           : audio_output_pause(paused);
+    output_pending = false;
+    if (!ready) {
       audio_finish(AUDIO_ERROR);
     } else {
       last_dma_tick = osKernelGetTickCount();

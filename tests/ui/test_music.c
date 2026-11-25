@@ -9,6 +9,8 @@ static ble_player_command_t remote_commands[2];
 static size_t remote_count;
 static size_t remote_next;
 static unsigned pauses;
+static unsigned seek_calls;
+static uint32_t seek_position;
 static char played[STORAGE_NAME_SIZE];
 static bool reject_play;
 static bool reject_scan;
@@ -107,6 +109,13 @@ bool audio_play(const char *filename) {
   return true;
 }
 
+bool audio_seek_seconds(const char *filename, uint32_t seconds) {
+  TEST_ASSERT_EQUAL_STRING(selected_filename, filename);
+  ++seek_calls;
+  seek_position = seconds;
+  return true;
+}
+
 bool audio_toggle_pause(void) {
   audio_state = audio_state == AUDIO_PLAYING ? AUDIO_PAUSED : AUDIO_PLAYING;
   return true;
@@ -192,7 +201,7 @@ static void set_result(uint32_t result_page, size_t count, bool has_next) {
 
 void setUp(void) {
   set_result(0U, 0U, false);
-  requests = draw_calls = pauses = 0;
+  requests = draw_calls = pauses = seek_calls = 0;
   remote_count = remote_next = 0U;
   active_test_screen = NULL;
   played[0] = selected_filename[0] = '\0';
@@ -526,6 +535,34 @@ static void test_speed_button_cycles_all_speeds(void) {
   }
 }
 
+static void test_progress_tap_seeks_once_and_dragging_out_cancels(void) {
+  strcpy(selected_filename, "track.mp3");
+  audio_state = AUDIO_PAUSED;
+  ui_show_screen(&player_screen);
+
+  ui_input_t tap = {.touch_x = PLAYER_PROGRESS_X + PLAYER_PROGRESS_WIDTH / 2U,
+                    .touch_y = PLAYER_PROGRESS_Y,
+                    .touch_pressed = true,
+                    .touch_active = true};
+  music_player_handle_input(&tap);
+  TEST_ASSERT_EQUAL_UINT(0U, seek_calls);
+  tap.touch_pressed = tap.touch_active = false;
+  music_player_handle_input(&tap);
+  music_player_handle_input(&tap);
+  TEST_ASSERT_EQUAL_UINT(1U, seek_calls);
+  TEST_ASSERT_EQUAL_UINT32(99U, seek_position);
+
+  tap.touch_pressed = tap.touch_active = true;
+  music_player_handle_input(&tap);
+  tap.touch_pressed = false;
+  tap.touch_y = PLAYER_PROGRESS_TOUCH_Y - 1U;
+  music_player_handle_input(&tap);
+  tap.touch_active = false;
+  tap.touch_y = PLAYER_PROGRESS_Y;
+  music_player_handle_input(&tap);
+  TEST_ASSERT_EQUAL_UINT(1U, seek_calls);
+}
+
 static void test_touch_buttons_activate_on_release(void) {
   /* Equalizer bands use release-activated minus and plus buttons. */
   equalizer = (audio_eq_t){0};
@@ -627,6 +664,7 @@ int main(void) {
   RUN_TEST(test_background_navigation_completes_while_equalizer_visible);
   RUN_TEST(test_background_playback_keeps_controls_and_library_independent);
   RUN_TEST(test_speed_button_cycles_all_speeds);
+  RUN_TEST(test_progress_tap_seeks_once_and_dragging_out_cancels);
   RUN_TEST(test_touch_buttons_activate_on_release);
   return UNITY_END();
 }

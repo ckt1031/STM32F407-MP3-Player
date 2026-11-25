@@ -26,6 +26,7 @@ osStatus_t osMessageQueueGet(osMessageQueueId_t queue, void *item,
                              uint8_t *priority, uint32_t timeout);
 osStatus_t osMessageQueueReset(osMessageQueueId_t queue);
 uint32_t osMessageQueueGetCount(osMessageQueueId_t queue);
+osStatus_t osDelay(uint32_t ticks);
 uint32_t osKernelGetTickCount(void);
 uint32_t osKernelGetTickFreq(void);
 osThreadId_t osThreadGetId(void);

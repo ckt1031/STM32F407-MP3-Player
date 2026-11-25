@@ -189,6 +189,10 @@ osStatus_t osMessageQueueGet(osMessageQueueId_t q, void *item, uint8_t *p,
   memmove(queue, queue + 1, queue_count * sizeof(audio_command_t));
   return osOK;
 }
+osStatus_t osDelay(uint32_t ticks) {
+  TEST_ASSERT_EQUAL_UINT32(1U, ticks);
+  return osOK;
+}
 uint32_t osKernelGetTickCount(void) { return 0U; }
 uint32_t osKernelGetTickFreq(void) { return 1000U; }
 osThreadId_t osThreadGetId(void) { return (osThreadId_t)2; }
@@ -609,33 +613,67 @@ static void test_stream_pcm_continuity_at_non_default_speeds(void) {
   check_stream_at("music/44100-stereo.mp3", 100U, AUDIO_SPEED_2_0X);
 }
 
+static bool start_test_song(const char *filename) {
+  audio_command_t command = {.type = AUDIO_COMMAND_PLAY};
+  strcpy(command.filename, filename);
+  return audio_start_song(&command, false);
+}
+
+static void test_seek_restarts_at_the_target_and_preserves_pause(void) {
+  TEST_ASSERT_TRUE(audio_play("vbr.mp3"));
+  audio_process_command();
+  TEST_ASSERT_TRUE(audio_seek_seconds("vbr.mp3", 3U));
+  audio_process_command();
+  TEST_ASSERT_EQUAL_INT(AUDIO_PLAYING, audio_get_state());
+  TEST_ASSERT_EQUAL_UINT32(3U, audio_get_position_seconds());
+  TEST_ASSERT_EQUAL_UINT32(12U, audio_get_duration_seconds());
+  TEST_ASSERT_EQUAL_UINT(2U, start_calls);
+  TEST_ASSERT_EQUAL_UINT32(3U, half_position_seconds[0]);
+
+  TEST_ASSERT_TRUE(audio_toggle_pause());
+  audio_process_command();
+  TEST_ASSERT_TRUE(audio_seek_seconds("vbr.mp3", 1U));
+  audio_process_command();
+  TEST_ASSERT_EQUAL_INT(AUDIO_PAUSED, audio_get_state());
+  TEST_ASSERT_EQUAL_UINT32(1U, audio_get_position_seconds());
+  TEST_ASSERT_EQUAL_UINT(2U, start_calls);
+
+  TEST_ASSERT_TRUE(audio_seek_seconds("old-track.mp3", 0U));
+  audio_process_command();
+  TEST_ASSERT_EQUAL_UINT32(1U, audio_get_position_seconds());
+  TEST_ASSERT_TRUE(audio_toggle_pause());
+  audio_process_command();
+  TEST_ASSERT_EQUAL_INT(AUDIO_PLAYING, audio_get_state());
+  TEST_ASSERT_EQUAL_UINT(3U, start_calls);
+}
+
 static void test_start_reconfigures_i2s_between_tracks(void) {
-  TEST_ASSERT_TRUE(audio_start_song("stereo.mp3"));
+  TEST_ASSERT_TRUE(start_test_song("stereo.mp3"));
   TEST_ASSERT_TRUE(audio_get_state() == AUDIO_PLAYING && decoded_channels == 2U);
   TEST_ASSERT_TRUE(output_sample_rate == 48000U);
   TEST_ASSERT_TRUE(audio_get_position_seconds() == 0U);
   TEST_ASSERT_TRUE(audio_get_duration_seconds() == 1U);
-  TEST_ASSERT_TRUE(audio_start_song("vbr.mp3"));
+  TEST_ASSERT_TRUE(start_test_song("vbr.mp3"));
   TEST_ASSERT_TRUE(audio_get_state() == AUDIO_PLAYING && decoded_channels == 2U);
   TEST_ASSERT_TRUE(output_sample_rate == 48000U);
   TEST_ASSERT_TRUE(audio_get_duration_seconds() == 12U);
-  TEST_ASSERT_TRUE(audio_start_song("44100-stereo.mp3"));
+  TEST_ASSERT_TRUE(start_test_song("44100-stereo.mp3"));
   TEST_ASSERT_TRUE(audio_get_state() == AUDIO_PLAYING && decoded_channels == 2U);
   TEST_ASSERT_TRUE(output_sample_rate == 44100U);
-  TEST_ASSERT_TRUE(audio_start_song("44100.mp3"));
+  TEST_ASSERT_TRUE(start_test_song("44100.mp3"));
   TEST_ASSERT_TRUE(audio_get_state() == AUDIO_PLAYING && decoded_channels == 1U);
   TEST_ASSERT_TRUE(output_sample_rate == 44100U);
-  TEST_ASSERT_TRUE(audio_start_song("mono.mp3"));
+  TEST_ASSERT_TRUE(start_test_song("mono.mp3"));
   TEST_ASSERT_TRUE(audio_get_state() == AUDIO_PLAYING && decoded_channels == 1U);
   TEST_ASSERT_TRUE(output_sample_rate == 48000U);
   audio_finish(AUDIO_STOPPED);
 }
 
 static void test_rejects_unsupported_mixed_and_invalid_streams(void) {
-  TEST_ASSERT_FALSE(audio_start_song("32000.mp3"));
+  TEST_ASSERT_FALSE(start_test_song("32000.mp3"));
   audio_finish(AUDIO_ERROR);
   /* A new track may change rate; an active stream must retain its clock. */
-  TEST_ASSERT_TRUE(audio_start_song("mixed-rate.mp3"));
+  TEST_ASSERT_TRUE(start_test_song("mixed-rate.mp3"));
   bool filled = true;
   bool last = false;
   while (filled && !last) {
@@ -643,13 +681,13 @@ static void test_rejects_unsupported_mixed_and_invalid_streams(void) {
   }
   TEST_ASSERT_TRUE(!filled && output_sample_rate == 48000U);
   audio_finish(AUDIO_ERROR);
-  TEST_ASSERT_FALSE(audio_start_song("invalid.mp3"));
+  TEST_ASSERT_FALSE(start_test_song("invalid.mp3"));
   audio_finish(AUDIO_ERROR);
 }
 
 static void test_sd_disk_error_aborts_and_latches_until_restart(void) {
   read_failed = true;
-  TEST_ASSERT_FALSE(audio_start_song("mono.mp3"));
+  TEST_ASSERT_FALSE(start_test_song("mono.mp3"));
   audio_finish(AUDIO_ERROR);
   read_failed = false;
   TEST_ASSERT_TRUE(abort_calls == 1U);
@@ -658,7 +696,7 @@ static void test_sd_disk_error_aborts_and_latches_until_restart(void) {
   TEST_ASSERT_TRUE(read_calls == reads_after_failure);
   /* Simulate a fresh boot after the latched SD error. */
   filesystem_unavailable = false;
-  TEST_ASSERT_TRUE(audio_start_song("mono.mp3"));
+  TEST_ASSERT_TRUE(start_test_song("mono.mp3"));
   TEST_ASSERT_TRUE(audio_get_state() == AUDIO_PLAYING);
   audio_finish(AUDIO_FINISHED);
   TEST_ASSERT_TRUE(audio_get_state() == AUDIO_FINISHED && !music_file_open);
@@ -669,7 +707,7 @@ static void test_failed_stop_prevents_decoder_and_dma_buffer_reuse(void) {
   stop_ok = false;
   unsigned int starts_before = start_calls;
   unsigned int reads_before = read_calls;
-  TEST_ASSERT_FALSE(audio_start_song("mono.mp3"));
+  TEST_ASSERT_FALSE(start_test_song("mono.mp3"));
   TEST_ASSERT_TRUE(start_calls == starts_before && read_calls == reads_before);
 }
 
@@ -686,6 +724,7 @@ int main(void) {
   RUN_TEST(test_filename_bounds_and_pause_without_a_filename);
   RUN_TEST(test_stream_pcm_continuity_through_metadata_eof_and_volume);
   RUN_TEST(test_stream_pcm_continuity_at_non_default_speeds);
+  RUN_TEST(test_seek_restarts_at_the_target_and_preserves_pause);
   RUN_TEST(test_start_reconfigures_i2s_between_tracks);
   RUN_TEST(test_rejects_unsupported_mixed_and_invalid_streams);
   RUN_TEST(test_sd_disk_error_aborts_and_latches_until_restart);

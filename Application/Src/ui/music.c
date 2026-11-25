@@ -29,9 +29,12 @@
 #define PLAYER_CARD_COLOR ILI9341_RGB565(31, 48, 67)
 #define PLAYER_ACCENT ILI9341_RGB565(115, 250, 173)
 #define PLAYER_TITLE_WIDTH 208U
+#define PLAYER_PROGRESS_X 16U
 #define PLAYER_PROGRESS_Y 220U
 #define PLAYER_PROGRESS_WIDTH 208U
 #define PLAYER_PROGRESS_HEIGHT 12U
+#define PLAYER_PROGRESS_TOUCH_Y 212U
+#define PLAYER_PROGRESS_TOUCH_HEIGHT 24U
 #define EQUALIZER_BUTTON_WIDTH 64U
 #define EQUALIZER_BUTTON_HEIGHT 32U
 #define EQUALIZER_LABEL_OFFSET 24U
@@ -121,6 +124,7 @@ static char selected_filename[STORAGE_NAME_SIZE];
 static char selected_names[STORAGE_PAGE_SIZE][STORAGE_NAME_SIZE];
 static int32_t encoder_partial_counts;
 static bool command_busy;
+static bool progress_pressed;
 static bool navigation_pending;
 static bool navigation_error;
 static bool navigation_previous;
@@ -175,6 +179,7 @@ static const ui_screen_t spectrum_screen = {
 
 void music_screen_entered(const ui_screen_t *screen) {
   music_view = MUSIC_VIEW_NONE;
+  progress_pressed = false;
   if (screen == &library_screen) {
     music_view = MUSIC_VIEW_LIBRARY;
   } else if (screen == &player_screen) {
@@ -192,6 +197,8 @@ static const char *audio_status_text(audio_state_t state) {
     return "STOPPED";
   case AUDIO_LOADING:
     return "LOADING...";
+  case AUDIO_SEEKING:
+    return "SEEKING...";
   case AUDIO_PLAYING:
     return "PLAYING";
   case AUDIO_PAUSED:
@@ -367,11 +374,11 @@ static void music_player_progress_draw(void) {
     filled = (uint64_t)position * PLAYER_PROGRESS_WIDTH / duration;
   }
 
-  ui_draw_fill(16U, PLAYER_PROGRESS_Y, PLAYER_PROGRESS_WIDTH,
+  ui_draw_fill(PLAYER_PROGRESS_X, PLAYER_PROGRESS_Y, PLAYER_PROGRESS_WIDTH,
                PLAYER_PROGRESS_HEIGHT, UI_THEME_PANEL);
   if (filled > 0U) {
-    ui_draw_fill(16U, PLAYER_PROGRESS_Y, filled, PLAYER_PROGRESS_HEIGHT,
-                 PLAYER_ACCENT);
+    ui_draw_fill(PLAYER_PROGRESS_X, PLAYER_PROGRESS_Y, filled,
+                 PLAYER_PROGRESS_HEIGHT, PLAYER_ACCENT);
   }
   char time[16];
   snprintf(time, sizeof(time), "%u:%02u", position / 60U, position % 60U);
@@ -629,8 +636,8 @@ static void music_player_open(size_t index) {
   const storage_result_t *result = storage_result();
   const char *filename = result->names[index];
   bool current_track = strcmp(selected_filename, filename) == 0 &&
-                       (state == AUDIO_LOADING || state == AUDIO_PLAYING ||
-                        state == AUDIO_PAUSED);
+                       (state == AUDIO_LOADING || state == AUDIO_SEEKING ||
+                        state == AUDIO_PLAYING || state == AUDIO_PAUSED);
   navigation_error = false;
   selected_index = index;
   selected_page = page;
@@ -686,7 +693,8 @@ static void music_library_handle_input(const ui_input_t *input) {
 
 static void music_toggle_playback(void) {
   audio_state_t state = audio_get_state();
-  if (state == AUDIO_PLAYING || state == AUDIO_PAUSED) {
+  if (state == AUDIO_PLAYING || state == AUDIO_PAUSED ||
+      state == AUDIO_SEEKING) {
     command_busy = !audio_toggle_pause();
   } else if (selected_filename[0] != '\0') {
     music_request_play(selected_filename);
@@ -813,7 +821,42 @@ void music_handle_controls(const ui_input_t *input) {
   }
 }
 
+static void music_progress_handle_input(const ui_input_t *input) {
+  const ui_rect_t target = {
+      PLAYER_PROGRESS_X,
+      PLAYER_PROGRESS_TOUCH_Y,
+      PLAYER_PROGRESS_WIDTH,
+      PLAYER_PROGRESS_TOUCH_HEIGHT,
+  };
+  const bool inside = ui_input_contains(input, target);
+  if (input->touch_active) {
+    progress_pressed = inside && (input->touch_pressed || progress_pressed);
+    return;
+  }
+
+  /* The touch driver retains its last coordinates on lift-off. */
+  const bool clicked = progress_pressed && inside;
+  progress_pressed = false;
+  if (!clicked) {
+    return;
+  }
+  const uint32_t duration = audio_get_duration_seconds();
+  const audio_state_t state = audio_get_state();
+  if (duration == 0U || (state != AUDIO_PLAYING && state != AUDIO_PAUSED)) {
+    return;
+  }
+  const uint32_t x = (uint32_t)input->touch_x - PLAYER_PROGRESS_X;
+  const uint32_t span = PLAYER_PROGRESS_WIDTH - 1U;
+  uint32_t seconds = ((uint64_t)x * duration + span / 2U) / span;
+  if (seconds >= duration) {
+    seconds = duration - 1U;
+  }
+  command_busy = !audio_seek_seconds(selected_filename, seconds);
+  music_player_status_draw();
+}
+
 static void music_player_handle_input(const ui_input_t *input) {
+  music_progress_handle_input(input);
   if (ui_page_back_clicked(input)) {
     music_library_open(selected_page);
     return;

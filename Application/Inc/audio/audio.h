@@ -40,6 +40,7 @@ typedef enum {
   AUDIO_PAUSED,
   AUDIO_FINISHED,
   AUDIO_ERROR,
+  AUDIO_SEEKING,
 } audio_state_t;
 
 /* Create the command queue before starting application tasks. */
@@ -51,6 +52,8 @@ void audio_run(void);
 /* UI-task commands. Names are copied into a bounded queue, so callers retain
  * ownership. A full queue returns false; the UI must report busy. */
 bool audio_play(const char *filename);
+/* Seek the active track in original-track seconds, preserving pause. */
+bool audio_seek_seconds(const char *filename, uint32_t seconds);
 bool audio_toggle_pause(void);
 /* Explicit remote play/pause; play starts filename if no track is active. */
 bool audio_set_playing(bool playing, const char *filename);
