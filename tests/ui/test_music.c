@@ -22,6 +22,7 @@ static uint8_t volume = 50U;
 static bool speaker_enabled = true;
 static bool displayed_speaker_enabled;
 static const ui_screen_t *active_test_screen;
+static const ui_screen_t *gui_test_return_screen;
 static unsigned draw_calls;
 const uint8_t test_tim4 = 0U;
 TIM_HandleTypeDef htim4 = {.Instance = TIM4};
@@ -94,6 +95,10 @@ bool ui_page_back_clicked(const ui_input_t *input) {
 void ui_page_draw(const char *title) { (void)title; }
 
 void ui_page_draw_back(void) { ++draw_calls; }
+
+void ui_open_gui_test(const ui_screen_t *return_screen) {
+  gui_test_return_screen = return_screen;
+}
 
 static void background_test_draw(void) {}
 static const ui_screen_t background_screen = {.draw = background_test_draw};
@@ -195,6 +200,7 @@ void setUp(void) {
   requests = draw_calls = pauses = 0;
   remote_count = remote_next = 0U;
   active_test_screen = NULL;
+  gui_test_return_screen = NULL;
   played[0] = selected_filename[0] = '\0';
   reject_play = reject_scan = saw_scan_error = false;
   scan_pending = scan_start_failed = false;
@@ -613,6 +619,68 @@ static void test_list_rows_activate_on_release(void) {
   TEST_ASSERT_EQUAL_STRING("0-0", selected_filename);
 }
 
+static void test_settings_hub_opens_from_library_and_player(void) {
+  set_result(0U, 2U, false);
+  page = 0U;
+  scan_pending = false;
+  scan_start_failed = false;
+  music_library_draw();
+
+  const int16_t settings_x =
+      (int16_t)(settings_button.rect.x + settings_button.rect.width / 2U);
+  const int16_t settings_y =
+      (int16_t)(settings_button.rect.y + settings_button.rect.height / 2U);
+  const ui_input_t settings_press = {
+      .touch_x = settings_x,
+      .touch_y = settings_y,
+      .touch_pressed = true,
+      .touch_active = true,
+  };
+  music_library_handle_input(&settings_press);
+  TEST_ASSERT_TRUE(settings_button.pressed);
+  const ui_input_t settings_release = {
+      .touch_x = settings_x,
+      .touch_y = settings_y,
+  };
+  music_library_handle_input(&settings_release);
+  TEST_ASSERT_TRUE(active_test_screen == &settings_screen);
+
+  ui_show_screen(&player_screen);
+  music_player_handle_input(&settings_press);
+  music_player_handle_input(&settings_release);
+  TEST_ASSERT_TRUE(active_test_screen == &settings_screen);
+
+  const int16_t gui_x = (int16_t)(settings_gui_test_button.rect.x +
+                                  settings_gui_test_button.rect.width / 2U);
+  const int16_t gui_y = (int16_t)(settings_gui_test_button.rect.y +
+                                  settings_gui_test_button.rect.height / 2U);
+  const ui_input_t gui_press = {
+      .touch_x = gui_x,
+      .touch_y = gui_y,
+      .touch_pressed = true,
+      .touch_active = true,
+  };
+  music_settings_handle_input(&gui_press);
+  const ui_input_t gui_release = {.touch_x = gui_x, .touch_y = gui_y};
+  music_settings_handle_input(&gui_release);
+  TEST_ASSERT_TRUE(gui_test_return_screen == &settings_screen);
+
+  const int16_t files_x = (int16_t)(settings_files_button.rect.x +
+                                    settings_files_button.rect.width / 2U);
+  const int16_t files_y = (int16_t)(settings_files_button.rect.y +
+                                    settings_files_button.rect.height / 2U);
+  const ui_input_t files_press = {
+      .touch_x = files_x,
+      .touch_y = files_y,
+      .touch_pressed = true,
+      .touch_active = true,
+  };
+  music_settings_handle_input(&files_press);
+  const ui_input_t files_release = {.touch_x = files_x, .touch_y = files_y};
+  music_settings_handle_input(&files_release);
+  TEST_ASSERT_TRUE(active_test_screen == &library_screen);
+}
+
 int main(void) {
   UNITY_BEGIN();
   RUN_TEST(test_encoder_counter_wraps_in_both_directions);
@@ -625,5 +693,6 @@ int main(void) {
   RUN_TEST(test_speed_button_cycles_all_speeds);
   RUN_TEST(test_equalizer_bars_follow_touch);
   RUN_TEST(test_list_rows_activate_on_release);
+  RUN_TEST(test_settings_hub_opens_from_library_and_player);
   return UNITY_END();
 }
