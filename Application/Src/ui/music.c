@@ -11,6 +11,7 @@
 #include "ui/button.h"
 #include "ui/draw.h"
 #include "ui/font8x16.h"
+#include "ui/gui_test.h"
 #include "ui/page.h"
 #include "ui/screen.h"
 #include "ui/theme.h"
@@ -37,6 +38,8 @@
 #define SPECTRUM_BAR_WIDTH 4U
 #define SPECTRUM_BAR_STEP 7U
 #define SPECTRUM_TIMING_MS 1000U
+#define SETTINGS_BUTTON_WIDTH 104U
+#define SETTINGS_BUTTON_HEIGHT 52U
 
 typedef enum {
   MUSIC_VIEW_NONE,
@@ -44,6 +47,7 @@ typedef enum {
   MUSIC_VIEW_PLAYER,
   MUSIC_VIEW_EQUALIZER,
   MUSIC_VIEW_SPECTRUM,
+  MUSIC_VIEW_SETTINGS,
 } music_view_t;
 
 static ui_button_t library_previous_button = {
@@ -91,6 +95,26 @@ static ui_button_t equalizer_reset_button = {
     .rect = {70U, 274U, 100U, 36U},
     .face = UI_THEME_PANEL,
 };
+static ui_button_t settings_button = {
+    .rect = {196U, 8U, 36U, 40U},
+    .face = UI_THEME_PANEL,
+};
+static ui_button_t settings_eq_button = {
+    .rect = {12U, 88U, SETTINGS_BUTTON_WIDTH, SETTINGS_BUTTON_HEIGHT},
+    .face = UI_THEME_PANEL,
+};
+static ui_button_t settings_spectrum_button = {
+    .rect = {124U, 88U, SETTINGS_BUTTON_WIDTH, SETTINGS_BUTTON_HEIGHT},
+    .face = UI_THEME_PANEL,
+};
+static ui_button_t settings_gui_test_button = {
+    .rect = {12U, 156U, SETTINGS_BUTTON_WIDTH, SETTINGS_BUTTON_HEIGHT},
+    .face = UI_THEME_PANEL,
+};
+static ui_button_t settings_files_button = {
+    .rect = {124U, 156U, SETTINGS_BUTTON_WIDTH, SETTINGS_BUTTON_HEIGHT},
+    .face = UI_THEME_PANEL,
+};
 static ui_button_t library_row_buttons[STORAGE_PAGE_SIZE];
 
 static enum { REPEAT_OFF, REPEAT_ONE, REPEAT_ALL } repeat_mode;
@@ -134,10 +158,15 @@ static void music_library_draw(void);
 static void music_player_draw(void);
 static void music_eq_draw(void);
 static void music_spectrum_draw(void);
+static void music_settings_draw(void);
 static void music_library_handle_input(const ui_input_t *input);
 static void music_player_handle_input(const ui_input_t *input);
 static void music_equalizer_handle_input(const ui_input_t *input);
 static void music_spectrum_handle_input(const ui_input_t *input);
+static void music_settings_handle_input(const ui_input_t *input);
+static void music_settings_open(const ui_screen_t *return_screen);
+static void music_equalizer_open(const ui_screen_t *return_screen);
+static void music_spectrum_open(const ui_screen_t *return_screen);
 static void music_handle_storage_ready(void);
 
 static const ui_screen_t library_screen = {
@@ -156,6 +185,14 @@ static const ui_screen_t spectrum_screen = {
     .draw = music_spectrum_draw,
     .handle_input = music_spectrum_handle_input,
 };
+static const ui_screen_t settings_screen = {
+    .draw = music_settings_draw,
+    .handle_input = music_settings_handle_input,
+};
+
+static const ui_screen_t *settings_return_screen;
+static const ui_screen_t *equalizer_return_screen;
+static const ui_screen_t *spectrum_return_screen;
 
 void music_screen_entered(const ui_screen_t *screen) {
   music_view = MUSIC_VIEW_NONE;
@@ -167,6 +204,8 @@ void music_screen_entered(const ui_screen_t *screen) {
     music_view = MUSIC_VIEW_EQUALIZER;
   } else if (screen == &spectrum_screen) {
     music_view = MUSIC_VIEW_SPECTRUM;
+  } else if (screen == &settings_screen) {
+    music_view = MUSIC_VIEW_SETTINGS;
   }
 }
 
@@ -197,6 +236,21 @@ static int32_t music_bar_value(ui_rect_t rect, int16_t x, int32_t minimum,
   uint32_t offset = (uint16_t)(x - (int16_t)rect.x);
   return minimum + (int32_t)(offset * (uint32_t)(maximum - minimum) /
                              (rect.width - 1U));
+}
+
+static void music_settings_open(const ui_screen_t *return_screen) {
+  settings_return_screen = return_screen;
+  ui_show_screen(&settings_screen);
+}
+
+static void music_equalizer_open(const ui_screen_t *return_screen) {
+  equalizer_return_screen = return_screen;
+  ui_show_screen(&equalizer_screen);
+}
+
+static void music_spectrum_open(const ui_screen_t *return_screen) {
+  spectrum_return_screen = return_screen;
+  ui_show_screen(&spectrum_screen);
 }
 
 static const char *audio_status_text(audio_state_t state) {
@@ -347,14 +401,14 @@ static void music_volume_draw(void) {
   int32_t value = audio_get_volume();
   char text[8];
   snprintf(text, sizeof(text), "%u%%", (unsigned)value);
-  ui_draw_text(172U, 16U, 56U, text, UI_THEME_TEXT, UI_THEME_BACKGROUND,
+  ui_draw_text(152U, 16U, 38U, text, UI_THEME_TEXT, UI_THEME_BACKGROUND,
                UI_ALIGN_RIGHT);
   displayed_volume = value;
 }
 
 static void music_speaker_draw(void) {
   const char *label = audio_get_speaker_enabled() ? "SPK ON" : "SPK OFF";
-  ui_draw_text(68U, 16U, 80U, label, UI_THEME_TEXT, UI_THEME_BACKGROUND,
+  ui_draw_text(64U, 16U, 68U, label, UI_THEME_TEXT, UI_THEME_BACKGROUND,
                UI_ALIGN_CENTER);
 }
 
@@ -490,7 +544,7 @@ static void music_spectrum_draw(void) {
 
 static void music_spectrum_handle_input(const ui_input_t *input) {
   if (ui_page_back_clicked(input)) {
-    ui_show_screen(&player_screen);
+    ui_show_screen(spectrum_return_screen);
     return;
   }
 
@@ -529,6 +583,7 @@ static void music_library_draw(void) {
   ui_draw_fill(0U, 0U, ILI9341_WIDTH, UI_PAGE_HEADER_HEIGHT, UI_THEME_HEADER);
   ui_draw_text(0U, 20U, ILI9341_WIDTH, "Music Player", UI_THEME_ACCENT,
                UI_THEME_HEADER, UI_ALIGN_CENTER);
+  ui_button_draw(&settings_button, "SET", UI_THEME_TEXT);
   const storage_result_t *result = storage_result();
   const char *message = NULL;
   if (scan_pending) {
@@ -583,6 +638,18 @@ static void music_library_draw(void) {
                UI_ALIGN_CENTER);
 }
 
+static void music_settings_draw(void) {
+  ui_page_draw("Settings");
+  ui_draw_text(12U, 68U, 216U, "AUDIO", UI_THEME_MUTED, UI_THEME_BACKGROUND,
+               UI_ALIGN_LEFT);
+  ui_button_draw(&settings_eq_button, "EQUALIZER", UI_THEME_TEXT);
+  ui_button_draw(&settings_spectrum_button, "FFT", UI_THEME_TEXT);
+  ui_draw_text(12U, 136U, 216U, "SYSTEM", UI_THEME_MUTED, UI_THEME_BACKGROUND,
+               UI_ALIGN_LEFT);
+  ui_button_draw(&settings_gui_test_button, "GUI TEST", UI_THEME_TEXT);
+  ui_button_draw(&settings_files_button, "MUSIC FILES", UI_THEME_TEXT);
+}
+
 static void music_repeat_draw(void) {
   if (music_view == MUSIC_VIEW_PLAYER) {
     const char *labels[] = {"LOOP OFF", "LOOP ONE", "LOOP ALL"};
@@ -594,9 +661,10 @@ static void music_repeat_draw(void) {
 static void music_player_draw(void) {
   ui_draw_fill(0U, 0U, ILI9341_WIDTH, ILI9341_HEIGHT, UI_THEME_BACKGROUND);
   ui_page_draw_back();
-  ui_draw_fill(157U, 21U, 4U, 6U, UI_THEME_TEXT);
-  ui_draw_fill(161U, 19U, 3U, 10U, UI_THEME_TEXT);
-  ui_draw_fill(164U, 17U, 3U, 14U, UI_THEME_TEXT);
+  ui_button_draw(&settings_button, "SET", UI_THEME_TEXT);
+  ui_draw_fill(136U, 21U, 4U, 6U, UI_THEME_TEXT);
+  ui_draw_fill(140U, 19U, 3U, 10U, UI_THEME_TEXT);
+  ui_draw_fill(143U, 17U, 3U, 14U, UI_THEME_TEXT);
   ui_draw_fill(12U, 60U, 216U, 76U, PLAYER_CARD_COLOR);
   displayed_status_valid = false;
   displayed_play_valid = false;
@@ -670,6 +738,10 @@ static void music_library_open(uint32_t requested_page) {
 }
 
 static void music_library_handle_input(const ui_input_t *input) {
+  if (ui_button_update(&settings_button, input)) {
+    music_settings_open(&library_screen);
+    return;
+  }
   if (ui_button_update(&library_previous_button, input) && page > 0U) {
     music_library_open(page - 1U);
     return;
@@ -828,17 +900,20 @@ static void music_player_handle_input(const ui_input_t *input) {
     music_library_open(selected_page);
     return;
   }
-  if (ui_button_update(&player_play_button, input)) {
+  if (ui_button_update(&settings_button, input)) {
+    music_settings_open(&player_screen);
+    return;
+  } else if (ui_button_update(&player_play_button, input)) {
     music_toggle_playback();
   } else if (ui_button_update(&player_speed_button, input)) {
     music_cycle_speed();
   } else if (ui_button_update(&player_filter_button, input)) {
     music_cycle_filter();
   } else if (ui_button_update(&player_eq_button, input)) {
-    ui_show_screen(&equalizer_screen);
+    music_equalizer_open(&player_screen);
     return;
   } else if (ui_button_update(&player_spectrum_button, input)) {
-    ui_show_screen(&spectrum_screen);
+    music_spectrum_open(&player_screen);
     return;
   } else if (ui_button_update(&player_previous_button, input)) {
     music_navigate(true);
@@ -853,6 +928,30 @@ static void music_player_handle_input(const ui_input_t *input) {
     music_player_status_draw();
     music_player_play_draw();
     music_player_progress_draw();
+  }
+}
+
+static void music_settings_handle_input(const ui_input_t *input) {
+  if (ui_page_back_clicked(input)) {
+    ui_show_screen(settings_return_screen);
+    return;
+  }
+  if (ui_button_update(&settings_eq_button, input)) {
+    music_equalizer_open(&settings_screen);
+    return;
+  }
+  if (ui_button_update(&settings_spectrum_button, input)) {
+    music_spectrum_open(&settings_screen);
+    return;
+  }
+  if (ui_button_update(&settings_gui_test_button, input)) {
+    ui_open_gui_test(&settings_screen);
+    return;
+  }
+  if (ui_button_update(&settings_files_button, input)) {
+    uint32_t library_page =
+        settings_return_screen == &library_screen ? page : selected_page;
+    music_library_open(library_page);
   }
 }
 
@@ -871,7 +970,7 @@ static void music_eq_adjust(size_t band, int32_t value) {
 
 static void music_equalizer_handle_input(const ui_input_t *input) {
   if (ui_page_back_clicked(input)) {
-    ui_show_screen(&player_screen);
+    ui_show_screen(equalizer_return_screen);
     return;
   }
   if (ui_button_update(&equalizer_reset_button, input)) {

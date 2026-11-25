@@ -68,6 +68,7 @@ static void app_ui_task(void *argument) {
         .touch_y = sample.y,
         .touch_pressed = sample.pressed && !touch_was_down,
         .touch_active = sample.pressed,
+        .touch_irq_active = sample.irq_active,
     };
     touch_was_down = sample.pressed;
     music_handle_controls(&input);

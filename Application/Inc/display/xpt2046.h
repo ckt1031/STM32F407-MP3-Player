@@ -10,11 +10,13 @@
 #define TOUCH_IRQ_FLAG (1U << 8)
 
 /* x/y are calibrated display coordinates. On release they retain the last
- * coordinate sampled while pressed. pressed describes the current poll. */
+ * coordinate sampled while pressed. pressed describes the current poll, and
+ * irq_active is the sampled active-low pen interrupt. */
 typedef struct {
   int16_t x;
   int16_t y;
   bool pressed;
+  bool irq_active;
 } xpt2046_sample_t;
 
 void xpt2046_init(void);

@@ -15,7 +15,8 @@ typedef struct {
 
 /* One UI-loop snapshot. touch_pressed is the transition into a press and
  * touch_active remains true while held. touch_x/y are display coordinates;
- * on release they are the last coordinates sampled while pressed. */
+ * on release they are the last coordinates sampled while pressed, and
+ * touch_irq_active is the sampled active-low controller IRQ level. */
 typedef struct {
   bool play;
   bool previous;
@@ -29,6 +30,7 @@ typedef struct {
   int16_t touch_y;
   bool touch_pressed;
   bool touch_active;
+  bool touch_irq_active;
 } ui_input_t;
 
 /* A screen draws itself when selected and handles snapshots in the UI task.

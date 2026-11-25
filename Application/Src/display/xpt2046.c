@@ -113,9 +113,11 @@ void xpt2046_irq_handler(void) {
 
 HAL_StatusTypeDef xpt2046_poll(xpt2046_sample_t *sample) {
   sample->pressed = false;
+  sample->irq_active = false;
   if (HAL_GPIO_ReadPin(TOUCH_IRQ_GPIO_Port, TOUCH_IRQ_Pin) == GPIO_PIN_SET) {
     return HAL_OK;
   }
+  sample->irq_active = true;
 
   /*
    * The UI task has finished any LCD transfer before switching SPI speed.
@@ -155,6 +157,7 @@ HAL_StatusTypeDef xpt2046_poll(xpt2046_sample_t *sample) {
    * release snapshot retains the last position observed before lift-off. */
   bool pressed =
       HAL_GPIO_ReadPin(TOUCH_IRQ_GPIO_Port, TOUCH_IRQ_Pin) == GPIO_PIN_RESET;
+  sample->irq_active = pressed;
   if (!pressed) {
     return HAL_OK;
   }
