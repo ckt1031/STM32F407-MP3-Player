@@ -19,12 +19,15 @@ typedef struct {
 typedef struct {
   const float *input;
   size_t input_frames;
-  /* Relative to the current block. A negative position interpolates from
-   * the last frame of the previous block to the first of the current one. */
+  /* Relative to the current block. Negative positions use the previous
+   * block's tail for cubic interpolation across the boundary. */
   int32_t position_quarters;
   uint8_t channels;
-  audio_pcm_stereo_frame_t last_frame;
-  audio_pcm_stereo_frame_t previous_last_frame;
+  /* Oldest first. Three frames provide the neighbours needed at either edge
+   * of a decoded block. */
+  audio_pcm_stereo_frame_t previous_tail[3];
+  audio_pcm_stereo_frame_t current_tail[3];
+  bool has_previous_tail;
   audio_filter_bank_t filter_bank;
 } audio_pcm_pipeline_t;
 
@@ -40,9 +43,9 @@ void audio_pcm_pipeline_configure(audio_pcm_pipeline_t *pipeline,
 void audio_pcm_pipeline_begin_frame(audio_pcm_pipeline_t *pipeline,
                                     const float *samples, size_t frames,
                                     uint8_t channels);
-/* Convert up to output_frames stereo frames. Returns early when the current
- * block needs more input. At EOF, end_of_stream lets interpolation hold the
- * last input frame. */
+/* Convert up to output_frames stereo frames. Returns early when cubic
+ * interpolation needs the next block. At EOF, end_of_stream lets
+ * interpolation hold the last input frame. */
 size_t audio_pcm_pipeline_write(audio_pcm_pipeline_t *pipeline,
                                 audio_speed_t speed, uint8_t volume,
                                 int16_t *output, size_t output_frames,

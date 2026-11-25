@@ -64,7 +64,7 @@ uint8_t audio_get_volume(void);
 bool audio_set_speaker_enabled(bool enabled);
 bool audio_get_speaker_enabled(void);
 /* Playback speed applies to newly prepared audio and remains selected between
- * tracks. Linear interpolation changes pitch as well as duration. */
+ * tracks. Interpolation changes pitch as well as duration. */
 void audio_set_speed(audio_speed_t speed);
 audio_speed_t audio_get_speed(void);
 /* Applies to newly prepared audio. Invalid filter values are ignored. */

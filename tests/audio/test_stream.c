@@ -258,10 +258,18 @@ static int32_t speed_step(audio_speed_t speed) {
   }
 }
 
-static int16_t interpolate(float first, float second, int32_t fraction,
-                           uint8_t gain) {
+static int16_t interpolate(float before, float first, float second,
+                           float after, int32_t fraction, uint8_t gain) {
   const double blend = fraction / 4.0;
-  const double sample = first * (1.0 - blend) + second * blend;
+  const double squared = blend * blend;
+  const double cubed = squared * blend;
+  const double first_tangent = (second - before) * 0.5;
+  const double second_tangent = (after - first) * 0.5;
+  const double sample =
+      (2.0 * cubed - 3.0 * squared + 1.0) * first +
+      (cubed - 2.0 * squared + blend) * first_tangent +
+      (-2.0 * cubed + 3.0 * squared) * second +
+      (cubed - squared) * second_tangent;
   const long scaled = lround(sample * 32768.0 * gain / 100.0);
   if (scaled > INT16_MAX) {
     return INT16_MAX;
@@ -302,17 +310,40 @@ static void check_stream_at(const char *path, uint8_t gain,
         float right_first = reference[sample + reference_channels - 1U];
         float left_second = left_first;
         float right_second = right_first;
+        float left_before = left_first;
+        float right_before = right_first;
+        float left_after;
+        float right_after;
+        if (index > 0U) {
+          left_before = reference[sample - reference_channels];
+          right_before = reference[sample - 1U];
+        }
         if (index + 1U < reference_frames) {
           left_second = reference[sample + reference_channels];
           right_second =
               reference[sample + 2U * reference_channels - 1U];
         }
+        left_after = index + 2U < reference_frames
+                         ? reference[sample + 2U * reference_channels]
+                         : left_second;
+        right_after = index + 2U < reference_frames
+                          ? reference[sample + 3U * reference_channels - 1U]
+                          : right_second;
+        if (index + 1U >= reference_frames && fraction != 0) {
+          left_before = left_first;
+          right_before = right_first;
+          left_after = left_first;
+          right_after = right_first;
+        }
         distinct_channels |= left_first != right_first;
-        left = interpolate(left_first, left_second, fraction, gain);
-        right = interpolate(right_first, right_second, fraction, gain);
+        left = interpolate(left_before, left_first, left_second, left_after,
+                           fraction, gain);
+        right = interpolate(right_before, right_first, right_second,
+                            right_after, fraction, gain);
         position_q4 += (size_t)step;
       }
-      /* Single-precision interpolation can round a tie one count apart. */
+      /* Float interpolation can round a tie one count apart from the double
+       * reference. */
       TEST_ASSERT_TRUE(abs(staged[i] - left) <= 1);
       TEST_ASSERT_TRUE(abs(staged[i + 1U] - right) <= 1);
     }

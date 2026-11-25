@@ -127,6 +127,7 @@ list(APPEND APPLICATION_SOURCES ${UI_SOURCES})
 # well as Release. Keep the streaming/control code debuggable.
 set_source_files_properties(
     Application/Src/audio/minimp3.c
+    Application/Src/audio/audio_cubic_interpolation.c
     Application/Src/audio/audio_filter.c
     Application/Src/audio/audio_pcm_pipeline.c
     Application/Src/audio/audio_spectrum.c

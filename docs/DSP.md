@@ -7,8 +7,8 @@ coefficient equations and expected responses.
 
 ![Music DSP signal path](images/dsp/pipeline.png)
 
-Linear interpolation uses quarter-frame input positions for speed control.
-Saturation limits samples to the signed 16-bit output range.
+Cubic Hermite interpolation uses quarter-frame input positions for speed
+control. Saturation limits samples to the signed 16-bit output range.
 
 ## Processing order
 
@@ -34,16 +34,44 @@ p[n] = p[n-1] + r,\qquad
 r \in \left\{\frac{1}{2}, \frac{3}{4}, 1, \frac{5}{4}, \frac{3}{2}, 2\right\}
 $$
 
-for 0.5x, 0.75x, 1.0x, 1.25x, 1.5x, or 2.0x respectively. For integer input index
-$i=\lfloor p\rfloor$, fractional part $\delta=p-i$, and input channel
-sample $x[i]$,
+for 0.5x, 0.75x, 1.0x, 1.25x, 1.5x, or 2.0x respectively. For integer input
+index $i=\lfloor p\rfloor$, fractional part $\delta=p-i$, and neighbouring
+input channel samples $x[i-1]$ through $x[i+2]$, Catmull-Rom cubic Hermite
+interpolation uses the tangents
 
 $$
-x_{\mathrm{resampled}}[n] = x[i] + \delta\,(x[i+1]-x[i]).
+m_0 = \frac{x[i+1]-x[i-1]}{2},\qquad
+m_1 = \frac{x[i+2]-x[i]}{2}.
+$$
+
+The interpolated sample is
+
+$$
+\begin{aligned}
+x_{\mathrm{resampled}}[n] &=
+h_{00}(\delta)\,x[i] + h_{10}(\delta)\,m_0\\
+&\quad + h_{01}(\delta)\,x[i+1] + h_{11}(\delta)\,m_1,
+\end{aligned}
+$$
+
+with the cubic Hermite basis
+
+$$
+\begin{aligned}
+h_{00}(\delta) &= 2\delta^3 - 3\delta^2 + 1,\\
+h_{10}(\delta) &= \delta^3 - 2\delta^2 + \delta,\\
+h_{01}(\delta) &= -2\delta^3 + 3\delta^2,\\
+h_{11}(\delta) &= \delta^3 - \delta^2.
+\end{aligned}
 $$
 
 Mono input uses the same value for left and right. The interpolated sample is
 then multiplied by $V/100$, where $V$ is the 0–100% volume setting.
+
+The resampler retains the tail of each decoded block and waits for the next
+block when a segment needs $x[i+2]$, so interpolation remains continuous across
+MP3 frame boundaries. Missing neighbours at the start and end of the stream are
+clamped; at end-of-stream the last sample is held.
 
 Changing playback speed also changes pitch.
 

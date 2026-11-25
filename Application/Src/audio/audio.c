@@ -284,7 +284,7 @@ static audio_decode_result_t audio_decode_frame(void) {
   }
 }
 
-/* Drain the current PCM block before decoding another. At EOF, finish
+/* Drain the current PCM block before decoding another. At EOF, finish cubic
  * interpolation using the last decoded frame, then pad the half with silence.
  */
 static bool audio_fill_half(int16_t *samples, bool *last) {

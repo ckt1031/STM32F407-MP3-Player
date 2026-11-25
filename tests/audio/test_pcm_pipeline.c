@@ -1,4 +1,5 @@
 #include "audio/audio_pcm_pipeline.h"
+#include "audio/audio_cubic_interpolation.h"
 #include "unity.h"
 
 #define PCM(value) ((value) / 32768.0f)
@@ -81,30 +82,59 @@ static void test_overrange_samples_are_scaled_before_saturation(void) {
   TEST_ASSERT_EQUAL_INT16_ARRAY(boosted, output, 4U);
 }
 
+static void test_cubic_hermite_interpolation(void) {
+  static const float mono[] = {0, PCM(16000), 0, 0};
+  static const int16_t expected[] = {
+      0, 0, 9000, 9000, 16000, 16000, 9000, 9000,
+      0, 0, -1000, -1000, 0, 0, 0, 0,
+  };
+  TEST_ASSERT_TRUE(audio_cubic_interpolate(0, 0, 16000, 0, 0) == 0.0f);
+  TEST_ASSERT_TRUE(audio_cubic_interpolate(0, 0, 16000, 0, 1) == 16000.0f);
+  TEST_ASSERT_TRUE(audio_cubic_interpolate(0, 4, 8, 12, 0.5f) == 6.0f);
+  check_block(mono, 4U, 1U, AUDIO_SPEED_0_5X, true, expected,
+              sizeof(expected) / sizeof(expected[0]) / 2U);
+}
+
 static void test_interpolation_across_decoder_frame_boundary(void) {
   audio_pcm_pipeline_t process;
   int16_t output[10];
   static const float mono[] = {0, PCM(4), PCM(8), PCM(12)};
-  /* Linear interpolation crosses the decoder-frame boundary using the held
-   * last sample. Global positions 0, 0.75, ..., 7.5 produce this sequence. */
   static const float second[] = {PCM(16), PCM(20), PCM(24), PCM(28)};
-  static const int16_t joined[] = {0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30};
+  static const int16_t first_expected[] = {0, 3, 6};
+  static const int16_t second_expected[] = {9, 12, 15, 18, 21};
+  static const int16_t third_expected[] = {24};
+  static const int16_t eof_expected[] = {27, 28};
   audio_pcm_pipeline_reset(&process);
   audio_pcm_pipeline_begin_frame(&process, mono, 4U, 1U);
   size_t written =
       audio_pcm_pipeline_write(&process, AUDIO_SPEED_0_75X, 100U, output, 5U, false);
-  TEST_ASSERT_EQUAL_UINT(5U, written);
-  for (size_t i = 0U; i < 5U; ++i) {
-    TEST_ASSERT_EQUAL_INT16(joined[i], output[i * 2U]);
-    TEST_ASSERT_EQUAL_INT16(joined[i], output[i * 2U + 1U]);
+  /* Position 2.25 needs x[4] from the next block as the cubic Hermite tail. */
+  TEST_ASSERT_EQUAL_UINT(3U, written);
+  for (size_t i = 0U; i < written; ++i) {
+    TEST_ASSERT_EQUAL_INT16(first_expected[i], output[i * 2U]);
+    TEST_ASSERT_EQUAL_INT16(first_expected[i], output[i * 2U + 1U]);
   }
   audio_pcm_pipeline_begin_frame(&process, second, 4U, 1U);
   written =
       audio_pcm_pipeline_write(&process, AUDIO_SPEED_0_75X, 100U, output, 5U, false);
   TEST_ASSERT_EQUAL_UINT(5U, written);
   for (size_t i = 0U; i < 5U; ++i) {
-    TEST_ASSERT_EQUAL_INT16(joined[i + 5U], output[i * 2U]);
-    TEST_ASSERT_EQUAL_INT16(joined[i + 5U], output[i * 2U + 1U]);
+    TEST_ASSERT_EQUAL_INT16(second_expected[i], output[i * 2U]);
+    TEST_ASSERT_EQUAL_INT16(second_expected[i], output[i * 2U + 1U]);
+  }
+  written =
+      audio_pcm_pipeline_write(&process, AUDIO_SPEED_0_75X, 100U, output, 5U, false);
+  TEST_ASSERT_EQUAL_UINT(1U, written);
+  for (size_t i = 0U; i < written; ++i) {
+    TEST_ASSERT_EQUAL_INT16(third_expected[i], output[i * 2U]);
+    TEST_ASSERT_EQUAL_INT16(third_expected[i], output[i * 2U + 1U]);
+  }
+  written =
+      audio_pcm_pipeline_write(&process, AUDIO_SPEED_0_75X, 100U, output, 5U, true);
+  TEST_ASSERT_EQUAL_UINT(2U, written);
+  for (size_t i = 0U; i < written; ++i) {
+    TEST_ASSERT_EQUAL_INT16(eof_expected[i], output[i * 2U]);
+    TEST_ASSERT_EQUAL_INT16(eof_expected[i], output[i * 2U + 1U]);
   }
 }
 
@@ -131,6 +161,7 @@ int main(void) {
   RUN_TEST(test_mono_speed_interpolation_and_eof);
   RUN_TEST(test_stereo_channel_order_and_volume);
   RUN_TEST(test_overrange_samples_are_scaled_before_saturation);
+  RUN_TEST(test_cubic_hermite_interpolation);
   RUN_TEST(test_interpolation_across_decoder_frame_boundary);
   RUN_TEST(test_low_pass_applies_to_both_output_channels);
   return UNITY_END();
