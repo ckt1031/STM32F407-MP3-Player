@@ -29,7 +29,9 @@
 #define PLAYER_CARD_COLOR ILI9341_RGB565(31, 48, 67)
 #define PLAYER_ACCENT ILI9341_RGB565(115, 250, 173)
 #define PLAYER_TITLE_WIDTH 208U
+#define PLAYER_PROGRESS_Y 220U
 #define PLAYER_PROGRESS_WIDTH 208U
+#define PLAYER_PROGRESS_HEIGHT 12U
 #define EQUALIZER_BUTTON_WIDTH 64U
 #define EQUALIZER_BUTTON_HEIGHT 32U
 #define EQUALIZER_LABEL_OFFSET 24U
@@ -365,9 +367,11 @@ static void music_player_progress_draw(void) {
     filled = (uint64_t)position * PLAYER_PROGRESS_WIDTH / duration;
   }
 
-  ui_draw_fill(16U, 223U, PLAYER_PROGRESS_WIDTH, 5U, UI_THEME_PANEL);
+  ui_draw_fill(16U, PLAYER_PROGRESS_Y, PLAYER_PROGRESS_WIDTH,
+               PLAYER_PROGRESS_HEIGHT, UI_THEME_PANEL);
   if (filled > 0U) {
-    ui_draw_fill(16U, 223U, filled, 5U, PLAYER_ACCENT);
+    ui_draw_fill(16U, PLAYER_PROGRESS_Y, filled, PLAYER_PROGRESS_HEIGHT,
+                 PLAYER_ACCENT);
   }
   char time[16];
   snprintf(time, sizeof(time), "%u:%02u", position / 60U, position % 60U);
