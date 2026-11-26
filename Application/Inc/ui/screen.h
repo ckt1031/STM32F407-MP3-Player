@@ -44,6 +44,8 @@ typedef struct {
  * screen. Both run in the UI task. */
 void ui_show_screen(const ui_screen_t *screen);
 void ui_dispatch_input(const ui_input_t *input);
+/* Compare screen identities without exposing the router's current pointer. */
+bool ui_screen_is_visible(const ui_screen_t *screen);
 
 static inline bool ui_input_contains(const ui_input_t *input, ui_rect_t rect) {
   int16_t x = input->touch_x;

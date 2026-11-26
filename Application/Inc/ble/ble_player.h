@@ -11,6 +11,16 @@
 #define BLE_PLAYER_STATUS_CHANGED 0x01U
 #define BLE_PLAYER_TRACK_CHANGED 0x02U
 
+typedef enum {
+  BLE_PLAYER_OP_PLAY = 0x01U,
+  BLE_PLAYER_OP_PAUSE = 0x02U,
+  BLE_PLAYER_OP_PREVIOUS = 0x03U,
+  BLE_PLAYER_OP_NEXT = 0x04U,
+  BLE_PLAYER_OP_SET_VOLUME = 0x10U,
+  BLE_PLAYER_OP_SET_FILTER = 0x11U,
+  BLE_PLAYER_OP_SET_EQ = 0x12U,
+  BLE_PLAYER_OP_SET_SPEED = 0x13U,
+} ble_player_opcode_t;
 typedef struct {
   uint8_t opcode;
   uint8_t value[3];

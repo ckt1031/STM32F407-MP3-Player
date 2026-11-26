@@ -18,27 +18,40 @@ bool ble_player_init(void) {
   return commands != NULL && titles != NULL;
 }
 
+static bool ble_player_gain_valid(uint8_t value) {
+  const int8_t gain = (int8_t)value;
+  return gain >= AUDIO_EQ_GAIN_MIN_DB && gain <= AUDIO_EQ_GAIN_MAX_DB;
+}
+
+static bool ble_player_command_valid(uint8_t opcode, const uint8_t *value,
+                                     size_t length) {
+  switch (opcode) {
+  case BLE_PLAYER_OP_PLAY:
+  case BLE_PLAYER_OP_PAUSE:
+  case BLE_PLAYER_OP_PREVIOUS:
+  case BLE_PLAYER_OP_NEXT:
+    return length == 1U;
+  case BLE_PLAYER_OP_SET_VOLUME:
+    return length == 2U && value[1] <= AUDIO_MAX_VOLUME;
+  case BLE_PLAYER_OP_SET_FILTER:
+    return length == 2U && value[1] < AUDIO_FILTER_COUNT;
+  case BLE_PLAYER_OP_SET_EQ:
+    return length == 4U && ble_player_gain_valid(value[1]) &&
+           ble_player_gain_valid(value[2]) &&
+           ble_player_gain_valid(value[3]);
+  case BLE_PLAYER_OP_SET_SPEED:
+    return length == 2U && value[1] < AUDIO_SPEED_COUNT;
+  default:
+    return false;
+  }
+}
+
 void ble_player_write(const uint8_t *value, size_t length) {
   if (length == 0U) {
     return;
   }
   uint8_t opcode = value[0];
-  /*
-   * The first byte is the opcode. The remaining bytes are the payload.
-   * 0x01 play, 0x02 pause, 0x03 previous track, 0x04 next track (no payload).
-   * 0x10 set volume (one byte, 0 to AUDIO_MAX_VOLUME percent).
-   * 0x11 select an audio filter (one byte, audio_filter_t).
-   * 0x12 set bass, mid, and treble (three signed bytes, -12 to +12 dB each).
-   * 0x13 select a playback speed (one byte, audio_speed_t).
-   */
-  if (!((opcode >= 1U && opcode <= 4U && length == 1U) ||
-        (opcode == 0x10U && length == 2U && value[1] <= AUDIO_MAX_VOLUME) ||
-        (opcode == 0x11U && length == 2U && value[1] < AUDIO_FILTER_COUNT) ||
-        (opcode == 0x12U && length == 4U && (int8_t)value[1] >= -12 &&
-         (int8_t)value[1] <= 12 && (int8_t)value[2] >= -12 &&
-         (int8_t)value[2] <= 12 && (int8_t)value[3] >= -12 &&
-         (int8_t)value[3] <= 12) ||
-        (opcode == 0x13U && length == 2U && value[1] < AUDIO_SPEED_COUNT))) {
+  if (!ble_player_command_valid(opcode, value, length)) {
     return;
   }
   ble_player_command_t request = {opcode, {0, 0, 0}};

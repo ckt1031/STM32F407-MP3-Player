@@ -17,12 +17,8 @@ static void page_back_arrow_draw(void) {
   const ui_rect_t rect = back_button.rect;
   const uint16_t center_y = (uint16_t)(rect.y + rect.height / 2U);
   const uint16_t head_x = (uint16_t)(rect.x + rect.width / 2U - 9U);
-  for (uint16_t column = 0U; column < 8U; ++column) {
-    uint16_t inset = 7U - column;
-    ui_draw_fill((uint16_t)(head_x + column),
-                 (uint16_t)(center_y - 8U + inset), 1U,
-                 (uint16_t)(16U - 2U * inset), UI_THEME_TEXT);
-  }
+  ui_draw_triangle(head_x, (uint16_t)(center_y - 8U), false,
+                   UI_THEME_TEXT);
   ui_draw_fill((uint16_t)(head_x + 5U), (uint16_t)(center_y - 1U), 13U, 3U,
                UI_THEME_TEXT);
 }
