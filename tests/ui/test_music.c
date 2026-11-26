@@ -27,6 +27,9 @@ static bool back_clicked;
 static const ui_screen_t *ble_settings_return_screen;
 static const ui_screen_t *performance_return_screen;
 static unsigned draw_calls;
+static uint16_t skip_bar_x[2];
+static uint16_t skip_bar_y[2];
+static size_t skip_bar_count;
 const uint8_t test_tim4 = 0U;
 TIM_HandleTypeDef htim4 = {.Instance = TIM4};
 osThreadId_t UserInterfaceHandle = &htim4;
@@ -57,6 +60,12 @@ void ui_draw_fill(uint16_t x, uint16_t y, uint16_t width, uint16_t height,
   TEST_ASSERT_TRUE((uint32_t)x + width <= ILI9341_WIDTH);
   TEST_ASSERT_TRUE((uint32_t)y + height <= ILI9341_HEIGHT);
   ++draw_calls;
+  if (color == UI_THEME_TEXT && width == 3U && height == 16U &&
+      skip_bar_count < 2U) {
+    skip_bar_x[skip_bar_count] = x;
+    skip_bar_y[skip_bar_count] = y;
+    ++skip_bar_count;
+  }
   (void)x;
   (void)y;
   (void)width;
@@ -209,6 +218,7 @@ static void set_result(uint32_t result_page, size_t count, bool has_next) {
 void setUp(void) {
   set_result(0U, 0U, false);
   requests = draw_calls = pauses = 0;
+  skip_bar_count = 0U;
   remote_count = remote_next = 0U;
   active_test_screen = NULL;
   gui_test_return_screen = NULL;
@@ -244,6 +254,24 @@ static void test_encoder_counter_wraps_in_both_directions(void) {
   htim4.counter = UINT16_MAX - 2U;
   TEST_ASSERT_EQUAL_INT32(-5, gpio_rotary_enc_read_delta());
   TEST_ASSERT_EQUAL_INT32(0, gpio_rotary_enc_read_delta());
+}
+
+static void test_player_skip_icons_have_end_bars(void) {
+  music_player_draw();
+  TEST_ASSERT_EQUAL_UINT(2U, skip_bar_count);
+  TEST_ASSERT_TRUE(skip_bar_x[0] + 3U <=
+                   player_previous_button.rect.x +
+                       player_previous_button.rect.width / 2U);
+  TEST_ASSERT_TRUE(skip_bar_x[1] >=
+                   player_next_button.rect.x +
+                       player_next_button.rect.width / 2U);
+  TEST_ASSERT_EQUAL_UINT16(
+      skip_bar_y[0],
+      player_previous_button.rect.y +
+          (player_previous_button.rect.height - 16U) / 2U);
+  TEST_ASSERT_EQUAL_UINT16(
+      skip_bar_y[1],
+      player_next_button.rect.y + (player_next_button.rect.height - 16U) / 2U);
 }
 
 static void test_encoder_discards_outward_counts_at_volume_limit(void) {
@@ -762,6 +790,7 @@ int main(void) {
   RUN_TEST(test_encoder_counter_wraps_in_both_directions);
   RUN_TEST(test_encoder_discards_outward_counts_at_volume_limit);
   RUN_TEST(test_encoder_interrupt_only_notifies_ui_when_kernel_is_active);
+  RUN_TEST(test_player_skip_icons_have_end_bars);
   RUN_TEST(test_navigation_handles_page_boundaries_busy_and_scan_errors);
   RUN_TEST(test_navigation_wraps_and_preserves_library_scan);
   RUN_TEST(test_background_navigation_completes_while_equalizer_visible);

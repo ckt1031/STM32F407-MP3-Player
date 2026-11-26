@@ -334,10 +334,14 @@ static void music_triangle_draw(uint16_t x, uint16_t y, bool right,
 
 static void music_skip_draw(ui_button_t *button, bool next) {
   const ui_rect_t rect = button->rect;
-  uint16_t x = rect.x + (rect.width - 8U) / 2U;
+  const uint16_t icon_width = 13U;
+  uint16_t x = rect.x + (rect.width - icon_width) / 2U;
   uint16_t y = rect.y + (rect.height - 16U) / 2U;
+  uint16_t triangle_x = (uint16_t)(x + (next ? 0U : 5U));
+  uint16_t bar_x = (uint16_t)(x + (next ? 10U : 0U));
   ui_button_draw_frame(button);
-  music_triangle_draw(x, y, next, UI_THEME_TEXT);
+  music_triangle_draw(triangle_x, y, next, UI_THEME_TEXT);
+  ui_draw_fill(bar_x, y, 3U, 16U, UI_THEME_TEXT);
 }
 
 static void music_player_play_draw(void) {
