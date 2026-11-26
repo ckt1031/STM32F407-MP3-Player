@@ -45,7 +45,9 @@ void music_controller_select(size_t index) {
   gpio_rotary_enc_snapshot();
   if (!current_track) {
     music_state.command_busy = !audio_play(music_state.selected_filename);
-    music_state.finish_handled = !music_state.command_busy;
+    if (!music_state.command_busy) {
+      music_state.finish_handled = true;
+    }
   }
   ui_show_screen(&music_player_screen);
 }
@@ -56,7 +58,9 @@ void music_controller_toggle_playback(void) {
     music_state.command_busy = !audio_toggle_pause();
   } else if (music_state.selected_filename[0] != '\0') {
     music_state.command_busy = !audio_play(music_state.selected_filename);
-    music_state.finish_handled = !music_state.command_busy;
+    if (!music_state.command_busy) {
+      music_state.finish_handled = true;
+    }
   }
   music_player_refresh(MUSIC_PLAYER_STATUS | MUSIC_PLAYER_PLAY);
 }
