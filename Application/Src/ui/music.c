@@ -344,6 +344,15 @@ static void music_skip_draw(ui_button_t *button, bool next) {
   ui_draw_fill(bar_x, y, 3U, 16U, UI_THEME_TEXT);
 }
 
+static void music_settings_button_draw(void) {
+  ui_button_draw_frame(&settings_button);
+  uint16_t x = settings_button.rect.x + 9U;
+  uint16_t y = settings_button.rect.y + 11U;
+  for (uint16_t bar = 0U; bar < 3U; ++bar) {
+    ui_draw_fill(x, (uint16_t)(y + bar * 7U), 18U, 3U, UI_THEME_TEXT);
+  }
+}
+
 static void music_player_play_draw(void) {
   if (music_view != MUSIC_VIEW_PLAYER) {
     return;
@@ -596,7 +605,7 @@ static void music_library_draw(void) {
   ui_draw_fill(0U, 0U, ILI9341_WIDTH, UI_PAGE_HEADER_HEIGHT, UI_THEME_HEADER);
   ui_draw_text(0U, 20U, ILI9341_WIDTH, "Music Player", UI_THEME_ACCENT,
                UI_THEME_HEADER, UI_ALIGN_CENTER);
-  ui_button_draw(&settings_button, "SET", UI_THEME_TEXT);
+  music_settings_button_draw();
   const storage_result_t *result = storage_result();
   const char *message = NULL;
   if (scan_pending) {
@@ -680,7 +689,7 @@ static void music_repeat_draw(void) {
 static void music_player_draw(void) {
   ui_draw_fill(0U, 0U, ILI9341_WIDTH, ILI9341_HEIGHT, UI_THEME_BACKGROUND);
   ui_page_draw_back();
-  ui_button_draw(&settings_button, "SET", UI_THEME_TEXT);
+  music_settings_button_draw();
   ui_draw_fill(136U, 21U, 4U, 6U, UI_THEME_TEXT);
   ui_draw_fill(140U, 19U, 3U, 10U, UI_THEME_TEXT);
   ui_draw_fill(143U, 17U, 3U, 14U, UI_THEME_TEXT);
