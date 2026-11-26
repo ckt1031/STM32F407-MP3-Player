@@ -20,6 +20,14 @@ run = [
     "STM32_Programmer_CLI -c port=SWD mode=UR -w build/Debug/ELEC3300-Project.elf -v -rst",
 ]
 
+[tasks.release]
+run = [
+    # Kelvin's screen
+    "cmake --preset Release -DXPT2046_REVERSED_DEFAULT=ON",
+    "cmake --build --preset Release",
+    "STM32_Programmer_CLI -c port=SWD mode=UR -w build/Release/ELEC3300-Project.elf -v -rst",
+]
+
 [tasks.format]
 run = [
     "clang-format -i Core/Src/*.c Core/Inc/*.h",
