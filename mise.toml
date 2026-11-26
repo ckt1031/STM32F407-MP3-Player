@@ -5,6 +5,13 @@ run = [
     "cmake --build --preset Debug",
 ]
 
+[tasks.test]
+run = [
+    "cmake -S tests -B build/host-tests -G Ninja -DHOST_TEST_SANITIZERS=ON",
+    "cmake --build build/host-tests --parallel",
+    "ctest --test-dir build/host-tests --output-on-failure --parallel 2",
+]
+
 [tasks.flash]
 run = [
     # Kelvin's screen

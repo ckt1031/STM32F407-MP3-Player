@@ -1,7 +1,14 @@
 #include "../../Application/Src/ui/music.c"
+#include "../../Application/Src/ui/music_controller.c"
+#include "../../Application/Src/ui/music_equalizer.c"
+#include "../../Application/Src/ui/music_library.c"
+#include "../../Application/Src/ui/music_player.c"
+#include "../../Application/Src/ui/music_settings.c"
+#include "../../Application/Src/ui/music_spectrum.c"
 
 #include "unity.h"
 #include <stdio.h>
+#include <string.h>
 
 static uint32_t requested[32];
 static int requests;
@@ -95,8 +102,19 @@ void ui_draw_text(uint16_t x, uint16_t y, uint16_t width, const char *text,
 
 void ui_show_screen(const ui_screen_t *screen) {
   active_test_screen = screen;
-  music_screen_entered(screen);
   screen->draw();
+}
+
+bool ui_screen_is_visible(const ui_screen_t *screen) {
+  return active_test_screen == screen;
+}
+
+void ui_draw_triangle(uint16_t x, uint16_t y, bool right, uint16_t color) {
+  for (uint16_t column = 0U; column < 8U; ++column) {
+    const uint16_t inset = right ? column : 7U - column;
+    ui_draw_fill((uint16_t)(x + column), (uint16_t)(y + inset), 1U,
+                 (uint16_t)(16U - 2U * inset), color);
+  }
 }
 
 bool ui_page_back_clicked(const ui_input_t *input) {
@@ -204,6 +222,12 @@ bool storage_request_last(void) { return storage_request(UINT32_MAX); }
 
 const storage_result_t *storage_result(void) { return &result; }
 
+static bool library_result_valid(void) {
+  const storage_result_t *result = storage_result();
+  return !music_state.scan_pending && !music_state.scan_start_failed &&
+         result->page == music_state.page && !result->error && result->count > 0U;
+}
+
 static void set_result(uint32_t result_page, size_t count, bool has_next) {
   memset(&result, 0, sizeof(result));
   result.page = result_page;
@@ -225,19 +249,14 @@ void setUp(void) {
   back_clicked = false;
   ble_settings_return_screen = NULL;
   performance_return_screen = NULL;
-  played[0] = selected_filename[0] = '\0';
+  played[0] = '\0';
+  memset(&music_state, 0, sizeof(music_state));
   reject_play = reject_scan = saw_scan_error = false;
-  scan_pending = scan_start_failed = false;
-  command_busy = navigation_pending = navigation_error = false;
-  selected_count = selected_index = 0U;
-  selected_page = page = 0U;
-  encoder_partial_counts = 0;
   speed = AUDIO_SPEED_1_0X;
   volume = 50U;
   speaker_enabled = true;
   displayed_speaker_enabled = false;
   audio_state = AUDIO_STOPPED;
-  music_view = MUSIC_VIEW_NONE;
   htim4.counter = 0U;
   gpio_rotary_enc_snapshot();
   kernel_state = osKernelReady;
@@ -300,67 +319,71 @@ static void test_encoder_interrupt_only_notifies_ui_when_kernel_is_active(void) 
 
 static void test_navigation_handles_page_boundaries_busy_and_scan_errors(void) {
   set_result(1U, 4U, true);
-  page = 1U;
-  selected_page = 1U;
-  selected_index = 1U;
-  selected_count = 4U;
-  selected_has_next = true;
-  music_view = MUSIC_VIEW_PLAYER;
-  memcpy(selected_names, result.names, sizeof(selected_names));
+  music_state.page = 1U;
+  music_state.selected_page = 1U;
+  music_state.selected_index = 1U;
+  music_state.selected_count = 4U;
+  music_state.selected_has_next = true;
+  active_test_screen = &music_player_screen;
+  memcpy(music_state.selected_names, result.names, sizeof(music_state.selected_names));
 
-  music_navigate(true);
-  TEST_ASSERT_TRUE(requests == 0 && selected_index == 0U);
+  music_controller_navigate(true);
+  TEST_ASSERT_TRUE(requests == 0 && music_state.selected_index == 0U);
   TEST_ASSERT_EQUAL_STRING("1-0", played);
   TEST_ASSERT_EQUAL_STRING("1-0", player_name_text);
 
-  music_navigate(false);
-  TEST_ASSERT_TRUE(requests == 0 && selected_index == 1U);
+  music_controller_navigate(false);
+  TEST_ASSERT_TRUE(requests == 0 && music_state.selected_index == 1U);
   TEST_ASSERT_EQUAL_STRING("1-1", played);
 
   reject_play = true;
-  music_navigate(false);
-  TEST_ASSERT_TRUE(command_busy && selected_index == 1U);
+  music_controller_navigate(false);
+  TEST_ASSERT_TRUE(music_state.command_busy && music_state.selected_index == 1U);
   TEST_ASSERT_EQUAL_STRING("1-1", player_name_text);
   reject_play = false;
 
-  selected_index = 0U;
-  music_navigate(true);
-  TEST_ASSERT_TRUE(scan_pending && requests == 1 && requested[0] == 0U);
-  music_navigate(true);
-  music_navigate(false);
-  TEST_ASSERT_TRUE(navigation_pending && requests == 1);
+  music_state.selected_index = 0U;
+  music_controller_navigate(true);
+  TEST_ASSERT_TRUE(music_state.scan_pending && requests == 1 && requested[0] == 0U);
+  music_controller_navigate(true);
+  music_controller_navigate(false);
+  TEST_ASSERT_TRUE(music_state.navigation_pending && requests == 1);
   set_result(0U, 4U, true);
   music_handle_storage_ready();
-  TEST_ASSERT_TRUE(!scan_pending && selected_page == 0U && selected_index == 3U);
-  TEST_ASSERT_TRUE(!navigation_pending && strcmp(played, "0-3") == 0);
+  TEST_ASSERT_TRUE(!music_state.scan_pending && music_state.selected_page == 0U &&
+                   music_state.selected_index == 3U);
+  TEST_ASSERT_TRUE(!music_state.navigation_pending && strcmp(played, "0-3") == 0);
   TEST_ASSERT_TRUE(requests == 1);
 
-  music_navigate(false);
-  TEST_ASSERT_TRUE(scan_pending && requested[1] == 1U);
+  music_controller_navigate(false);
+  TEST_ASSERT_TRUE(music_state.scan_pending && requested[1] == 1U);
   set_result(1U, 4U, true);
   result.error = true;
   music_handle_storage_ready();
-  TEST_ASSERT_TRUE(!scan_pending && !navigation_pending && navigation_error);
+  TEST_ASSERT_TRUE(!music_state.scan_pending && !music_state.navigation_pending &&
+                   music_state.navigation_error);
 
-  selected_index = 3U;
-  music_navigate(false);
+  music_state.selected_index = 3U;
+  music_controller_navigate(false);
   set_result(1U, 4U, true);
   reject_play = true;
   music_handle_storage_ready();
-  TEST_ASSERT_TRUE(command_busy && selected_page == 0U && selected_index == 3U);
-  TEST_ASSERT_EQUAL_STRING("0-3", selected_names[3]);
+  TEST_ASSERT_TRUE(music_state.command_busy && music_state.selected_page == 0U &&
+                   music_state.selected_index == 3U);
+  TEST_ASSERT_EQUAL_STRING("0-3", music_state.selected_names[3]);
   reject_play = false;
 
-  selected_index = 3U;
+  music_state.selected_index = 3U;
   remote_commands[0].opcode = 4U;
   remote_commands[1].opcode = 2U;
   remote_count = 2U;
   remote_next = 0U;
   music_service();
-  TEST_ASSERT_TRUE(navigation_pending && remote_next == 1U && pauses == 0U);
+  TEST_ASSERT_TRUE(music_state.navigation_pending && remote_next == 1U && pauses == 0U);
   set_result(1U, 4U, true);
   music_handle_storage_ready();
-  TEST_ASSERT_TRUE(!navigation_pending && !scan_pending && selected_index == 0U);
+  TEST_ASSERT_TRUE(!music_state.navigation_pending && !music_state.scan_pending &&
+                   music_state.selected_index == 0U);
   TEST_ASSERT_EQUAL_STRING("1-0", played);
   music_service();
   TEST_ASSERT_TRUE(remote_next == 2U && pauses == 1U);
@@ -374,77 +397,81 @@ static void test_navigation_handles_page_boundaries_busy_and_scan_errors(void) {
 
 static void test_navigation_wraps_and_preserves_library_scan(void) {
   set_result(0U, 4U, true);
-  page = 0U;
-  music_player_open(0U);
+  music_state.page = 0U;
+  music_controller_select(0U);
   remote_commands[0].opcode = 3U;
   remote_count = 1U;
   remote_next = 0U;
   music_service();
-  TEST_ASSERT_TRUE(navigation_pending && requested[requests - 1] == UINT32_MAX);
+  TEST_ASSERT_TRUE(music_state.navigation_pending && requested[requests - 1] == UINT32_MAX);
   set_result(2U, 2U, false);
   music_handle_storage_ready();
-  TEST_ASSERT_TRUE(!navigation_pending && selected_page == 2U && selected_index == 1U);
+  TEST_ASSERT_TRUE(!music_state.navigation_pending &&
+                   music_state.selected_page == 2U &&
+                   music_state.selected_index == 1U);
   TEST_ASSERT_EQUAL_STRING("2-1", played);
 
   const ui_input_t next_button = {.next = true};
   music_handle_controls(&next_button);
-  TEST_ASSERT_TRUE(navigation_pending && requested[requests - 1] == 0U);
+  TEST_ASSERT_TRUE(music_state.navigation_pending && requested[requests - 1] == 0U);
   set_result(0U, 4U, true);
   music_handle_storage_ready();
-  TEST_ASSERT_TRUE(!navigation_pending && selected_page == 0U && selected_index == 0U);
+  TEST_ASSERT_TRUE(!music_state.navigation_pending &&
+                   music_state.selected_page == 0U &&
+                   music_state.selected_index == 0U);
   TEST_ASSERT_EQUAL_STRING("0-0", played);
 
-  page = 0U;
-  selected_page = 0U;
-  selected_index = 0U;
-  selected_count = 2U;
-  selected_has_next = false;
-  snprintf(selected_names[0], sizeof(selected_names[0]), "%s", "first");
-  snprintf(selected_names[1], sizeof(selected_names[1]), "%s", "last");
+  music_state.page = 0U;
+  music_state.selected_page = 0U;
+  music_state.selected_index = 0U;
+  music_state.selected_count = 2U;
+  music_state.selected_has_next = false;
+  snprintf(music_state.selected_names[0], sizeof(music_state.selected_names[0]), "%s", "first");
+  snprintf(music_state.selected_names[1], sizeof(music_state.selected_names[1]), "%s", "last");
   int prior_requests = requests;
-  music_navigate(true);
-  TEST_ASSERT_TRUE(requests == prior_requests && selected_index == 1U);
+  music_controller_navigate(true);
+  TEST_ASSERT_TRUE(requests == prior_requests && music_state.selected_index == 1U);
   TEST_ASSERT_EQUAL_STRING("last", played);
-  music_navigate(false);
-  TEST_ASSERT_TRUE(requests == prior_requests && selected_index == 0U);
+  music_controller_navigate(false);
+  TEST_ASSERT_TRUE(requests == prior_requests && music_state.selected_index == 0U);
   TEST_ASSERT_EQUAL_STRING("first", played);
 
-  selected_count = 4U;
-  selected_index = 3U;
-  selected_has_next = true;
-  music_navigate(false);
+  music_state.selected_count = 4U;
+  music_state.selected_index = 3U;
+  music_state.selected_has_next = true;
+  music_controller_navigate(false);
   TEST_ASSERT_TRUE(requests == prior_requests + 1 && requested[requests - 1] == 1U);
-  music_library_open(page);
-  TEST_ASSERT_TRUE(navigation_pending && scan_pending);
+  music_library_open(music_state.page);
+  TEST_ASSERT_TRUE(music_state.navigation_pending && music_state.scan_pending);
   TEST_ASSERT_TRUE(requests == prior_requests + 1);
-  TEST_ASSERT_TRUE(active_test_screen == &library_screen);
+  TEST_ASSERT_TRUE(active_test_screen == &music_library_screen);
   set_result(1U, 4U, true);
   music_handle_storage_ready();
-  TEST_ASSERT_TRUE(scan_pending && requested[requests - 1] == 0U);
+  TEST_ASSERT_TRUE(music_state.scan_pending && requested[requests - 1] == 0U);
   set_result(0U, 4U, true);
   music_handle_storage_ready();
-  TEST_ASSERT_TRUE(!scan_pending && music_library_result_valid());
+  TEST_ASSERT_TRUE(library_result_valid());
 }
 
 static void test_background_navigation_completes_while_equalizer_visible(void) {
-  page = 0U;
-  selected_page = 0U;
-  selected_index = 3U;
-  selected_count = 4U;
-  selected_has_next = true;
-  music_view = MUSIC_VIEW_PLAYER;
-  music_navigate(false);
-  TEST_ASSERT_TRUE(navigation_pending);
-  ui_show_screen(&equalizer_screen);
+  music_state.page = 0U;
+  music_state.selected_page = 0U;
+  music_state.selected_index = 3U;
+  music_state.selected_count = 4U;
+  music_state.selected_has_next = true;
+  active_test_screen = &music_player_screen;
+  music_controller_navigate(false);
+  TEST_ASSERT_TRUE(music_state.navigation_pending);
+  ui_show_screen(&music_equalizer_screen);
   set_result(1U, 4U, true);
   unsigned before_completion = draw_calls;
   const ui_input_t ready = {.storage_ready = true};
   music_handle_controls(&ready);
   music_equalizer_handle_input(&ready);
-  TEST_ASSERT_TRUE(!navigation_pending && !scan_pending);
+  TEST_ASSERT_TRUE(!music_state.navigation_pending && !music_state.scan_pending);
   TEST_ASSERT_EQUAL_STRING("1-0", played);
   TEST_ASSERT_TRUE(draw_calls == before_completion);
-  ui_show_screen(&player_screen);
+  ui_show_screen(&music_player_screen);
   TEST_ASSERT_EQUAL_STRING("1-0", player_name_text);
 }
 
@@ -452,11 +479,13 @@ static void test_background_playback_keeps_controls_and_library_independent(void
   set_result(0U, 4U, true);
   reject_scan = true;
   music_library_open(0U);
-  TEST_ASSERT_TRUE(saw_scan_error && scan_start_failed && !music_library_result_valid());
+  TEST_ASSERT_TRUE(saw_scan_error && music_state.scan_start_failed &&
+                   !library_result_valid());
   reject_scan = false;
   music_library_open(1U);
-  TEST_ASSERT_TRUE(scan_pending && !scan_start_failed);
-  TEST_ASSERT_TRUE(page == 1U && scan_page == 1U && requested[requests - 1] == 1U);
+  TEST_ASSERT_TRUE(music_state.scan_pending && !music_state.scan_start_failed);
+  TEST_ASSERT_TRUE(music_state.page == 1U && music_state.scan_page == 1U &&
+                   requested[requests - 1] == 1U);
 
   /* A scan finishing on another screen must not paint a hidden music page. */
   ui_show_screen(&background_screen);
@@ -464,25 +493,25 @@ static void test_background_playback_keeps_controls_and_library_independent(void
   unsigned before_background = draw_calls;
   set_result(1U, 4U, true);
   music_handle_controls(&ready);
-  TEST_ASSERT_TRUE(!scan_pending && draw_calls == before_background);
+  TEST_ASSERT_TRUE(!music_state.scan_pending && draw_calls == before_background);
 
   /* Hardware controls also work before selecting a track. */
-  selected_filename[0] = '\0';
-  selected_count = 0U;
+  music_state.selected_filename[0] = '\0';
+  music_state.selected_count = 0U;
   const ui_input_t no_track = {.play = true, .previous = true, .next = true};
   int prior_requests = requests;
   music_handle_controls(&no_track);
-  TEST_ASSERT_TRUE(requests == prior_requests && !scan_pending);
+  TEST_ASSERT_TRUE(requests == prior_requests && !music_state.scan_pending);
 
   /* Background playback keeps its own page while the user browses another. */
-  selected_page = 0U;
-  page = 5U;
-  selected_index = 0U;
-  selected_count = 2U;
-  selected_has_next = false;
-  strcpy(selected_names[0], "first");
-  strcpy(selected_names[1], "second");
-  strcpy(selected_filename, "first");
+  music_state.selected_page = 0U;
+  music_state.page = 5U;
+  music_state.selected_index = 0U;
+  music_state.selected_count = 2U;
+  music_state.selected_has_next = false;
+  strcpy(music_state.selected_names[0], "first");
+  strcpy(music_state.selected_names[1], "second");
+  strcpy(music_state.selected_filename, "first");
   audio_state = AUDIO_PLAYING;
   speed = AUDIO_SPEED_1_0X;
   volume = 50U;
@@ -498,24 +527,24 @@ static void test_background_playback_keeps_controls_and_library_independent(void
                    draw_calls == before_background);
   const ui_input_t next_track = {.next = true};
   music_handle_controls(&next_track);
-  TEST_ASSERT_TRUE(strcmp(played, "second") == 0 && selected_index == 1U);
+  TEST_ASSERT_TRUE(strcmp(played, "second") == 0 && music_state.selected_index == 1U);
   TEST_ASSERT_TRUE(requests == prior_requests && draw_calls == before_background);
 
   /* Complete a cross-page skip while another screen is visible. */
-  selected_count = 4U;
-  selected_index = 3U;
-  selected_has_next = true;
+  music_state.selected_count = 4U;
+  music_state.selected_index = 3U;
+  music_state.selected_has_next = true;
   music_handle_controls(&next_track);
-  TEST_ASSERT_TRUE(navigation_pending && requested[requests - 1] == 1U);
+  TEST_ASSERT_TRUE(music_state.navigation_pending && requested[requests - 1] == 1U);
   set_result(1U, 4U, true);
   music_handle_controls(&ready);
-  TEST_ASSERT_TRUE(strcmp(played, "1-0") == 0 && selected_page == 1U);
+  TEST_ASSERT_TRUE(strcmp(played, "1-0") == 0 && music_state.selected_page == 1U);
   TEST_ASSERT_TRUE(active_test_screen == &background_screen &&
                    draw_calls == before_background);
 
   music_open();
-  TEST_ASSERT_TRUE(active_test_screen == &library_screen);
-  ui_show_screen(&player_screen);
+  TEST_ASSERT_TRUE(active_test_screen == &music_library_screen);
+  ui_show_screen(&music_player_screen);
   TEST_ASSERT_EQUAL_STRING("1-0", player_name_text);
   const ui_input_t play_button = {.play = true};
   music_handle_controls(&play_button);
@@ -569,16 +598,24 @@ static void test_speed_button_cycles_all_speeds(void) {
   const audio_speed_t expected_speeds[] = {
       AUDIO_SPEED_1_25X, AUDIO_SPEED_1_5X,  AUDIO_SPEED_2_0X,
       AUDIO_SPEED_0_5X,  AUDIO_SPEED_0_75X, AUDIO_SPEED_1_0X};
+  const int16_t x =
+      (int16_t)(player_speed_button.rect.x + player_speed_button.rect.width / 2U);
+  const int16_t y =
+      (int16_t)(player_speed_button.rect.y + player_speed_button.rect.height / 2U);
+  const ui_input_t press = {
+      .touch_x = x, .touch_y = y, .touch_pressed = true, .touch_active = true};
+  const ui_input_t release = {.touch_x = x, .touch_y = y};
   for (size_t i = 0U; i < sizeof(expected_speeds) / sizeof(expected_speeds[0]);
        ++i) {
-    music_cycle_speed();
+    music_player_handle_input(&press);
+    music_player_handle_input(&release);
     TEST_ASSERT_TRUE(speed == expected_speeds[i]);
   }
 }
 
 static void test_equalizer_bars_follow_touch(void) {
   equalizer = (audio_eq_t){0};
-  ui_show_screen(&equalizer_screen);
+  ui_show_screen(&music_equalizer_screen);
 
   ui_input_t drag = {
       .touch_x =
@@ -637,10 +674,10 @@ static void test_equalizer_bars_follow_touch(void) {
 static void test_list_rows_activate_on_release(void) {
   /* List rows use the same press feedback and release activation. */
   set_result(0U, 2U, false);
-  page = 0U;
-  scan_pending = false;
-  scan_start_failed = false;
-  selected_filename[0] = '\0';
+  music_state.page = 0U;
+  music_state.scan_pending = false;
+  music_state.scan_start_failed = false;
+  music_state.selected_filename[0] = '\0';
   music_library_draw();
   const ui_input_t row_press = {
       .touch_x = MUSIC_ROW_X + 10,
@@ -650,22 +687,22 @@ static void test_list_rows_activate_on_release(void) {
   };
   music_library_handle_input(&row_press);
   TEST_ASSERT_TRUE(library_row_buttons[0].pressed &&
-                   selected_filename[0] == '\0');
+                   music_state.selected_filename[0] == '\0');
   const ui_input_t row_release = {
       .touch_x = MUSIC_ROW_X + 10,
       .touch_y = MUSIC_ROW_TOP + 10,
   };
   music_library_handle_input(&row_release);
   TEST_ASSERT_TRUE(!library_row_buttons[0].pressed &&
-                   active_test_screen == &player_screen);
-  TEST_ASSERT_EQUAL_STRING("0-0", selected_filename);
+                   active_test_screen == &music_player_screen);
+  TEST_ASSERT_EQUAL_STRING("0-0", music_state.selected_filename);
 }
 
 static void test_settings_hub_opens_from_library_and_player(void) {
   set_result(0U, 2U, false);
-  page = 0U;
-  scan_pending = false;
-  scan_start_failed = false;
+  music_state.page = 0U;
+  music_state.scan_pending = false;
+  music_state.scan_start_failed = false;
   music_library_draw();
 
   const int16_t settings_x =
@@ -687,7 +724,7 @@ static void test_settings_hub_opens_from_library_and_player(void) {
   music_library_handle_input(&settings_release);
   TEST_ASSERT_TRUE(active_test_screen == &settings_screen);
 
-  ui_show_screen(&player_screen);
+  ui_show_screen(&music_player_screen);
   music_player_handle_input(&settings_press);
   music_player_handle_input(&settings_release);
   TEST_ASSERT_TRUE(active_test_screen == &settings_screen);
@@ -741,31 +778,31 @@ static void test_settings_hub_opens_from_library_and_player(void) {
 
 static void test_settings_back_reloads_library_after_background_scan(void) {
   set_result(0U, 4U, true);
-  page = 0U;
-  scan_pending = false;
-  scan_start_failed = false;
-  selected_page = 0U;
-  selected_index = 3U;
-  selected_count = 4U;
-  selected_has_next = true;
-  memcpy(selected_names, result.names, sizeof(selected_names));
+  music_state.page = 0U;
+  music_state.scan_pending = false;
+  music_state.scan_start_failed = false;
+  music_state.selected_page = 0U;
+  music_state.selected_index = 3U;
+  music_state.selected_count = 4U;
+  music_state.selected_has_next = true;
+  memcpy(music_state.selected_names, result.names, sizeof(music_state.selected_names));
 
-  music_settings_open(&library_screen);
-  music_navigate(false);
-  TEST_ASSERT_TRUE(navigation_pending && scan_pending);
+  music_settings_open(&music_library_screen);
+  music_controller_navigate(false);
+  TEST_ASSERT_TRUE(music_state.navigation_pending && music_state.scan_pending);
 
   set_result(1U, 4U, true);
   const ui_input_t ready = {.storage_ready = true};
   music_handle_controls(&ready);
-  TEST_ASSERT_TRUE(!navigation_pending && !scan_pending);
-  TEST_ASSERT_TRUE(storage_result()->page == 1U && page == 0U);
+  TEST_ASSERT_TRUE(!music_state.navigation_pending && !music_state.scan_pending);
+  TEST_ASSERT_TRUE(storage_result()->page == 1U && music_state.page == 0U);
 
   int prior_requests = requests;
   back_clicked = true;
   const ui_input_t back = {0};
   music_settings_handle_input(&back);
-  TEST_ASSERT_TRUE(active_test_screen == &library_screen);
-  TEST_ASSERT_TRUE(scan_pending && scan_page == 0U);
+  TEST_ASSERT_TRUE(active_test_screen == &music_library_screen);
+  TEST_ASSERT_TRUE(music_state.scan_pending && music_state.scan_page == 0U);
   TEST_ASSERT_TRUE(requests == prior_requests + 1);
   TEST_ASSERT_TRUE(requested[requests - 1] == 0U);
 }

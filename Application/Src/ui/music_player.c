@@ -91,21 +91,6 @@ void music_player_refresh(unsigned parts) {
   const bool full = parts == MUSIC_PLAYER_ALL;
   const bool visible = ui_screen_is_visible(&music_player_screen);
 
-  /* These controls previously redrew even when another screen was visible. */
-  if ((parts & MUSIC_PLAYER_SPEED) != 0U) {
-    const audio_speed_t speed = audio_get_speed();
-    const char *label = (unsigned)speed < APP_ARRAY_COUNT(speed_labels)
-                            ? speed_labels[speed]
-                            : "1.0X";
-    ui_button_draw(&player_speed_button, label, UI_THEME_TEXT);
-  }
-  if ((parts & MUSIC_PLAYER_FILTER) != 0U) {
-    const audio_filter_t filter = audio_get_filter();
-    const char *label = (unsigned)filter < APP_ARRAY_COUNT(filter_labels)
-                            ? filter_labels[filter]
-                            : "FILTER";
-    ui_button_draw(&player_filter_button, label, UI_THEME_TEXT);
-  }
   if ((parts & MUSIC_PLAYER_VOLUME) != 0U) {
     const int32_t value = audio_get_volume();
     if (visible && (full || value != displayed_volume)) {
@@ -120,6 +105,20 @@ void music_player_refresh(unsigned parts) {
     return;
   }
 
+  if ((parts & MUSIC_PLAYER_SPEED) != 0U) {
+    const audio_speed_t speed = audio_get_speed();
+    const char *label = (unsigned)speed < APP_ARRAY_COUNT(speed_labels)
+                            ? speed_labels[speed]
+                            : "1.0X";
+    ui_button_draw(&player_speed_button, label, UI_THEME_TEXT);
+  }
+  if ((parts & MUSIC_PLAYER_FILTER) != 0U) {
+    const audio_filter_t filter = audio_get_filter();
+    const char *label = (unsigned)filter < APP_ARRAY_COUNT(filter_labels)
+                            ? filter_labels[filter]
+                            : "FILTER";
+    ui_button_draw(&player_filter_button, label, UI_THEME_TEXT);
+  }
   if ((parts & MUSIC_PLAYER_NAME) != 0U) {
     const size_t max_chars = sizeof(player_name_text) - 1U;
     const char *filename = music_state.selected_filename;
