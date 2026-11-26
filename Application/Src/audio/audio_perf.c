@@ -13,8 +13,8 @@
 
 static osMessageQueueId_t snapshots;
 static StaticQueue_t queue_control;
-static _Alignas(8)
-    uint8_t queue_storage[PERF_QUEUE_DEPTH * sizeof(audio_perf_snapshot_t)];
+static _Alignas(8) uint8_t
+    queue_storage[PERF_QUEUE_DEPTH * sizeof(audio_perf_snapshot_t)];
 static uint32_t window_start_ms;
 static uint32_t half_cycle_budget;
 static uint32_t stage_cycles[AUDIO_PERF_STAGE_COUNT];
@@ -33,8 +33,8 @@ bool audio_perf_init(void) {
       .mq_mem = queue_storage,
       .mq_size = sizeof(queue_storage),
   };
-  snapshots = osMessageQueueNew(PERF_QUEUE_DEPTH,
-                                sizeof(audio_perf_snapshot_t), &attributes);
+  snapshots = osMessageQueueNew(PERF_QUEUE_DEPTH, sizeof(audio_perf_snapshot_t),
+                                &attributes);
   if (snapshots == NULL) {
     return false;
   }
@@ -52,9 +52,9 @@ static void reset_window(void) {
 }
 
 void audio_perf_start(uint32_t sample_rate) {
-  half_cycle_budget =
-      (uint32_t)(((uint64_t)SystemCoreClock * (AUDIO_OUTPUT_HALF_SAMPLES / 2U)) /
-                 sample_rate);
+  half_cycle_budget = (uint32_t)(((uint64_t)SystemCoreClock *
+                                  (AUDIO_OUTPUT_HALF_SAMPLES / 2U)) /
+                                 sample_rate);
   active = true;
   reset_window();
   publish(0U);

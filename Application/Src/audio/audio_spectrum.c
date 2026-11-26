@@ -1,8 +1,8 @@
 #include "audio/audio_spectrum.h"
 
+#include "arm_math.h"
 #include "cmsis_os2.h"
 #include "stm32f4xx_hal.h"
-#include "arm_math.h"
 #include <math.h>
 #include <string.h>
 

@@ -35,8 +35,7 @@ static int16_t displayed_touch_y;
 static void gui_color_bars_draw(void) {
   for (size_t i = 0U; i < APP_ARRAY_COUNT(gui_color_bars); ++i) {
     ui_draw_fill((uint16_t)(i * GUI_COLOR_BAR_WIDTH), GUI_COLOR_BAR_Y,
-                 GUI_COLOR_BAR_WIDTH, GUI_COLOR_BAR_HEIGHT,
-                 gui_color_bars[i]);
+                 GUI_COLOR_BAR_WIDTH, GUI_COLOR_BAR_HEIGHT, gui_color_bars[i]);
   }
 }
 
@@ -44,10 +43,10 @@ static void gui_irq_draw(bool active) {
   if (displayed_irq_valid && active == displayed_irq_active) {
     return;
   }
-  const char *text = active ? "TOUCH IRQ: LOW (ACTIVE)"
-                            : "TOUCH IRQ: HIGH (IDLE)";
-  ui_draw_fill(GUI_IRQ_INDICATOR_X, GUI_IRQ_INDICATOR_Y,
-               GUI_IRQ_INDICATOR_SIZE, GUI_IRQ_INDICATOR_SIZE,
+  const char *text =
+      active ? "TOUCH IRQ: LOW (ACTIVE)" : "TOUCH IRQ: HIGH (IDLE)";
+  ui_draw_fill(GUI_IRQ_INDICATOR_X, GUI_IRQ_INDICATOR_Y, GUI_IRQ_INDICATOR_SIZE,
+               GUI_IRQ_INDICATOR_SIZE,
                active ? UI_THEME_FOCUS : UI_THEME_PANEL);
   ui_draw_text(36U, GUI_IRQ_INDICATOR_Y, 192U, text,
                active ? UI_THEME_FOCUS : UI_THEME_TEXT, UI_THEME_BACKGROUND,
@@ -67,8 +66,7 @@ static void gui_touch_draw(const ui_input_t *input) {
            input->touch_active ? "PRESSED" : "RELEASED");
   ui_draw_text(8U, 196U, 224U, text, UI_THEME_TEXT, UI_THEME_BACKGROUND,
                UI_ALIGN_LEFT);
-  snprintf(text, sizeof(text), "X: %d   Y: %d", input->touch_x,
-           input->touch_y);
+  snprintf(text, sizeof(text), "X: %d   Y: %d", input->touch_x, input->touch_y);
   ui_draw_text(8U, 220U, 224U, text, UI_THEME_TEXT, UI_THEME_BACKGROUND,
                UI_ALIGN_LEFT);
   displayed_touch_active = input->touch_active;

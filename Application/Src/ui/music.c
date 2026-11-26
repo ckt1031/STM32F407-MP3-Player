@@ -226,9 +226,8 @@ static void music_bar_draw(ui_rect_t rect, int32_t value, int32_t minimum,
   } else if (value > maximum) {
     value = maximum;
   }
-  uint16_t filled =
-      (uint16_t)(((uint32_t)(value - minimum) * rect.width) /
-                 (uint32_t)(maximum - minimum));
+  uint16_t filled = (uint16_t)(((uint32_t)(value - minimum) * rect.width) /
+                               (uint32_t)(maximum - minimum));
   ui_draw_fill(rect.x, rect.y, rect.width, rect.height, UI_THEME_PANEL);
   if (filled > 0U) {
     ui_draw_fill(rect.x, rect.y, filled, rect.height, UI_THEME_FOCUS);
@@ -244,8 +243,8 @@ static int32_t music_bar_value(ui_rect_t rect, int16_t x, int32_t minimum,
     return maximum;
   }
   uint32_t offset = (uint16_t)(x - (int16_t)rect.x);
-  return minimum + (int32_t)(offset * (uint32_t)(maximum - minimum) /
-                             (rect.width - 1U));
+  return minimum +
+         (int32_t)(offset * (uint32_t)(maximum - minimum) / (rect.width - 1U));
 }
 
 static void music_settings_open(const ui_screen_t *return_screen) {
@@ -1016,8 +1015,8 @@ static void music_equalizer_handle_input(const ui_input_t *input) {
           input->touch_y >= (int16_t)(rect.y - 8U) &&
           input->touch_y < (int16_t)(rect.y + rect.height + 8U)) {
         music_eq_adjust(band, music_bar_value(rect, input->touch_x,
-                                             AUDIO_EQ_GAIN_MIN_DB,
-                                             AUDIO_EQ_GAIN_MAX_DB));
+                                              AUDIO_EQ_GAIN_MIN_DB,
+                                              AUDIO_EQ_GAIN_MAX_DB));
         return;
       }
     }

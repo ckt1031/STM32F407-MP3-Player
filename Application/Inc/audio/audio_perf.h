@@ -14,7 +14,8 @@ typedef enum {
 } audio_perf_stage_t;
 
 /* One completed playback window. The Audio task fills this and the UI task
- * reads it through a queue, so no measurement state is accessed concurrently. */
+ * reads it through a queue, so no measurement state is accessed concurrently.
+ */
 typedef struct {
   uint32_t window_ms;
   uint32_t half_cycle_budget;
