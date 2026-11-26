@@ -58,6 +58,10 @@ static const audio_speed_t next_speed[] = {
 static const char *const filter_labels[] = {"FILTER", "LPF", "HPF"};
 static const char *const repeat_labels[] = {"LOOP OFF", "LOOP ONE", "LOOP ALL"};
 
+/* Panel cache: the value last drawn for each element, so the periodic refresh
+ * repaints only text that changed. A _valid flag stays false until its element
+ * has been painted, and music_player_refresh(MUSIC_PLAYER_ALL) forces all of
+ * them. */
 static int32_t displayed_volume;
 static char player_name_text[PLAYER_TITLE_WIDTH / UI_FONT8X16_WIDTH + 1U];
 static uint32_t last_player_tick;

@@ -3,8 +3,7 @@
 #include <math.h>
 #include <string.h>
 
-/* See audio_filter.h for the coefficient source and state-equation references.
- * These are the fixed design points used by the local music controls. */
+/* See audio_filter.h for the coefficient source and state equations. */
 #define AUDIO_FILTER_BANK_PI 3.14159265358979323846f
 #define AUDIO_FILTER_BANK_LOW_PASS_HZ 4000.0f
 #define AUDIO_FILTER_BANK_HIGH_PASS_HZ 200.0f
@@ -14,7 +13,6 @@
 #define AUDIO_FILTER_BANK_FILTER_Q 0.70710678118654752440f
 #define AUDIO_FILTER_BANK_MID_Q 1.0f
 
-/* Store the RBJ coefficients normalized by a0. */
 static void audio_filter_bank_load(audio_filter_bank_biquad_t *stage, float a0,
                                    audio_biquad_coefficients_t coefficients) {
   const float inverse_a0 = 1.0f / a0;

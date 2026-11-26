@@ -24,7 +24,6 @@ void ui_draw_fill(uint16_t x, uint16_t y, uint16_t width, uint16_t height,
   check(ili9341_fill_rect(x, y, width, height, color));
 }
 
-/* Draw an eight-pixel-wide, sixteen-pixel-high triangle. */
 void ui_draw_triangle(uint16_t x, uint16_t y, bool right, uint16_t color) {
   for (uint16_t column = 0U; column < 8U; ++column) {
     uint16_t inset = right ? column : 7U - column;

@@ -11,6 +11,8 @@ music_state_t music_state;
 
 static void music_handle_storage_ready(void);
 
+/* Start a track and arm the finished guard. A rejected command sets
+ * command_busy instead of retrying; the player page reports PLAYER BUSY. */
 static void music_play_selection(const char *filename, size_t index) {
   music_state.command_busy = !audio_play(filename);
   if (!music_state.command_busy) {
@@ -27,12 +29,15 @@ void music_controller_select(size_t index) {
   audio_state_t state = audio_get_state();
   const storage_result_t *result = storage_result();
   const char *filename = result->names[index];
+  /* Reopening the loaded track keeps it playing instead of restarting it. */
   bool current_track =
       strcmp(music_state.selected_filename, filename) == 0 &&
       (state == AUDIO_LOADING || state == AUDIO_PLAYING ||
        state == AUDIO_PAUSED);
   music_state.navigation_error = false;
   music_state.selected_index = index;
+  /* Copy this page: storage_result() is replaced by the next scan, but Back
+   * and track skipping still need the names that belong to this track. */
   music_state.selected_page = music_state.page;
   memcpy(music_state.selected_names, result->names,
          sizeof(music_state.selected_names));
@@ -70,6 +75,9 @@ void music_controller_navigate(bool previous) {
     return;
   }
   music_state.navigation_error = false;
+  /* Inside the page, walk the cached names. At an edge, either wrap on a
+   * single-page library or scan the neighbouring page and play its first or
+   * last track once the scan arrives. */
   if ((previous && music_state.selected_index > 0U) ||
       (!previous && music_state.selected_index + 1U < music_state.selected_count)) {
     size_t index = previous ? music_state.selected_index - 1U
@@ -167,6 +175,8 @@ void music_controller_handle_controls(const ui_input_t *input) {
   }
 }
 
+/* Finish a skip that crossed a page edge: play the first track of the new page,
+ * or its last one when skipping backwards. */
 static void music_navigation_ready(const storage_result_t *result) {
   if (result->error || result->count == 0U) {
     music_state.navigation_error = true;
@@ -199,6 +209,8 @@ static void music_handle_storage_ready(void) {
     return;
   }
   if (ui_screen_is_visible(&music_library_screen)) {
+    /* The user moved to another page while this scan was in flight; start
+     * that page's scan instead of drawing a result they already left. */
     if (music_state.page != music_state.scan_page) {
       music_library_open(music_state.page);
     } else {
@@ -258,6 +270,8 @@ void music_controller_service(void) {
       break;
     }
   }
+  /* AUDIO_FINISHED stays asserted until the next command, so consume the edge
+   * once and let the repeat mode decide whether to replay or advance. */
   if (audio_get_state() != AUDIO_FINISHED) {
     music_state.finish_handled = false;
   } else if (!music_state.finish_handled && !music_state.scan_pending &&

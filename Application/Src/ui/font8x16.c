@@ -2,7 +2,7 @@
 
 /* Printable ASCII 0x20 through 0x7e, in code order. Each glyph has 16
  * one-byte rows; a set bit draws the foreground and bit 0 is on the left.
- * For example, a space has sixteen zero rows and draws no foreground. */
+ */
 static const uint8_t font8x16_glyphs[95][16] = {
     {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
      0x00, 0x00, 0x00, 0x00},

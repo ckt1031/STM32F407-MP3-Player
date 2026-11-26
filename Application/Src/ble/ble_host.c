@@ -231,14 +231,10 @@ void ble_host_task(void *argument) {
   /* GPIO43 carries the ESP32-S3 ROM console before the HCI UART takes over. */
   osDelay(APP_MS_TO_TICKS(BLE_CONTROLLER_BOOT_GRACE_MS));
 
-  // Initialize the configured memory pools before starting the stack.
   btstack_memory_init();
-  // Process Bluetooth events and timers in this FreeRTOS task.
   btstack_run_loop_init(btstack_run_loop_freertos_get_instance());
-  // Use the H4 UART transport to exchange HCI packets with the ESP32-S3.
   hci_init(hci_transport_h4_instance(btstack_uart_block_freertos_instance()),
            &transport_config);
-  // The host tracks one peripheral connection at a time.
   gap_set_max_number_peripheral_connections(1);
 
   // Set up logical channels for GATT traffic and Security Manager pairing.
@@ -253,11 +249,9 @@ void ble_host_task(void *argument) {
 
   hci_event_registration.callback =
       (btstack_packet_handler_t)&ble_host_event_handler;
-  // Receive stack readiness and link events from HCI.
   hci_add_event_handler(&hci_event_registration);
   sm_event_registration.callback =
       (btstack_packet_handler_t)&ble_host_event_handler;
-  // Receive pairing requests from the Security Manager.
   sm_add_event_handler(&sm_event_registration);
 
   // Schedule the first pass for player updates and UART diagnostics.

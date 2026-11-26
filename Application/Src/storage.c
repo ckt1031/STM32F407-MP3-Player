@@ -25,11 +25,6 @@ static FIL music_file;
 static bool music_file_open;
 static _Alignas(4) uint8_t music_read_buffer[STORAGE_READ_BYTES];
 
-/**
- * Check if a filename ends with ".mp3" (case-sensitive).
- * This is used to filter the files in the music library to only include MP3
- * files.
- */
 static bool is_filename_mp3(const char *const filename) {
   size_t len = strlen(filename);
   return len >= 4 && memcmp(filename + len - 4, ".mp3", 4) == 0;

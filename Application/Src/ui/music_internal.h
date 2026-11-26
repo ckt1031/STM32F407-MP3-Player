@@ -9,7 +9,14 @@
 
 /* Private music UI state. Every function and field below belongs to the UI
  * task; the Audio, Storage, and BLE tasks communicate through their public
- * queues and snapshot APIs. */
+ * queues and snapshot APIs.
+ *
+ * One scan is in flight at a time. page is the library page on screen,
+ * scan_page the page storage was asked for, and scan_pending holds until
+ * STORAGE_READY_FLAG arrives. selected_* copies the page that owns the current
+ * track, because storage_result() is replaced by the next scan; Back and track
+ * skipping read that copy instead of rescanning.
+ */
 typedef enum {
   MUSIC_REPEAT_OFF,
   MUSIC_REPEAT_ONE,
@@ -18,19 +25,28 @@ typedef enum {
 
 typedef struct {
   music_repeat_mode_t repeat_mode;
+  /* One-shot guard so a single AUDIO_FINISHED advances a repeat once. */
   bool finish_handled;
   uint32_t page;
   uint32_t selected_page;
+
+  /* Page the in-flight scan was started for. */
   uint32_t scan_page;
   bool scan_pending;
   bool scan_start_failed;
+
   char selected_filename[STORAGE_NAME_SIZE];
   char selected_names[STORAGE_PAGE_SIZE][STORAGE_NAME_SIZE];
   int32_t encoder_partial_counts;
+
+  /* The last audio command was rejected; the player shows PLAYER BUSY. */
   bool command_busy;
+
+  /* A skip crossed a page edge and is waiting for that scan to finish. */
   bool navigation_pending;
   bool navigation_error;
   bool navigation_previous;
+
   size_t selected_index;
   size_t selected_count;
   bool selected_has_next;
@@ -41,6 +57,8 @@ extern const ui_screen_t music_library_screen;
 extern const ui_screen_t music_player_screen;
 extern const ui_screen_t music_equalizer_screen;
 
+/* Partial redraw requests. A callback raises only the parts it changed;
+ * MUSIC_PLAYER_ALL repaints every part after the screen has been cleared. */
 enum {
   MUSIC_PLAYER_NAME = 1U << 0,
   MUSIC_PLAYER_STATUS = 1U << 1,

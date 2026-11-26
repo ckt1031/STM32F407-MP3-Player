@@ -4,11 +4,6 @@
 
 extern TIM_HandleTypeDef htim4;
 
-/**
- * TIM channel natively to debouncing for E11 Rotary
- */
-
-// MAX: 65535, MIN: 0
 static uint16_t previous_count;
 
 /* One step per quadrature cycle; check against the module's detents. */

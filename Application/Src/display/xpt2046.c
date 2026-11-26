@@ -142,7 +142,6 @@ HAL_StatusTypeDef xpt2046_poll(xpt2046_sample_t *sample) {
     status = read_filtered_axis(TOUCH_CMD_Y, true, &y);
   }
 
-  // Deselect the touchscreen and reselect the LCD before restoring SPI speed.
   HAL_GPIO_WritePin(TOUCH_CS_GPIO_Port, TOUCH_CS_Pin, GPIO_PIN_SET);
   HAL_StatusTypeDef restore = spi1_bus_set_prescaler(SPI_BAUDRATEPRESCALER_8);
   if (status == HAL_OK) {

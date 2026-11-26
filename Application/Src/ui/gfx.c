@@ -22,9 +22,6 @@ void gfx_text(gfx_surface_t surface, int32_t x, const char *text,
   int32_t cursor_x = x;
 
   for (const char *character = text; *character != '\0'; ++character) {
-    /* A graphic LCD needs pixel patterns for text: unlike a character LCD,
-     * sending an ASCII code alone does not draw a glyph. The font supplies
-     * 16 rows, with bit 0 at the left edge of each eight-pixel row. */
     const uint8_t *glyph = ui_font8x16_glyph(*character);
     for (uint8_t row = 0U; row < UI_FONT8X16_HEIGHT; ++row) {
       uint8_t bits = glyph[row];
