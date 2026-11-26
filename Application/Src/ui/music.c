@@ -113,10 +113,6 @@ static ui_button_t settings_gui_test_button = {
     .rect = {12U, 168U, SETTINGS_BUTTON_WIDTH, SETTINGS_BUTTON_HEIGHT},
     .face = UI_THEME_PANEL,
 };
-static ui_button_t settings_files_button = {
-    .rect = {124U, 168U, SETTINGS_BUTTON_WIDTH, SETTINGS_BUTTON_HEIGHT},
-    .face = UI_THEME_PANEL,
-};
 static ui_button_t settings_ble_button = {
     .rect = {12U, 248U, SETTINGS_BUTTON_WIDTH, SETTINGS_BUTTON_HEIGHT},
     .face = UI_THEME_PANEL,
@@ -669,7 +665,6 @@ static void music_settings_draw(void) {
   ui_draw_text(12U, 148U, 216U, "SYSTEM", UI_THEME_MUTED, UI_THEME_BACKGROUND,
                UI_ALIGN_LEFT);
   ui_button_draw(&settings_gui_test_button, "GUI TEST", UI_THEME_TEXT);
-  ui_button_draw(&settings_files_button, "MUSIC FILES", UI_THEME_TEXT);
   ui_draw_text(12U, 228U, SETTINGS_BUTTON_WIDTH, "CONNECTIVITY", UI_THEME_MUTED,
                UI_THEME_BACKGROUND, UI_ALIGN_LEFT);
   ui_button_draw(&settings_ble_button, "BLE", UI_THEME_TEXT);
@@ -978,12 +973,6 @@ static void music_settings_handle_input(const ui_input_t *input) {
   }
   if (ui_button_update(&settings_gui_test_button, input)) {
     ui_open_gui_test(&settings_screen);
-    return;
-  }
-  if (ui_button_update(&settings_files_button, input)) {
-    uint32_t library_page =
-        settings_return_screen == &library_screen ? page : selected_page;
-    music_library_open(library_page);
     return;
   }
   if (ui_button_update(&settings_ble_button, input)) {

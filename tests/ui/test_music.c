@@ -707,21 +707,6 @@ static void test_settings_hub_opens_from_library_and_player(void) {
   music_settings_handle_input(&gui_release);
   TEST_ASSERT_TRUE(gui_test_return_screen == &settings_screen);
 
-  const int16_t files_x = (int16_t)(settings_files_button.rect.x +
-                                    settings_files_button.rect.width / 2U);
-  const int16_t files_y = (int16_t)(settings_files_button.rect.y +
-                                    settings_files_button.rect.height / 2U);
-  const ui_input_t files_press = {
-      .touch_x = files_x,
-      .touch_y = files_y,
-      .touch_pressed = true,
-      .touch_active = true,
-  };
-  music_settings_handle_input(&files_press);
-  const ui_input_t files_release = {.touch_x = files_x, .touch_y = files_y};
-  music_settings_handle_input(&files_release);
-  TEST_ASSERT_TRUE(active_test_screen == &library_screen);
-
   ui_show_screen(&settings_screen);
   const int16_t ble_x = (int16_t)(settings_ble_button.rect.x +
                                   settings_ble_button.rect.width / 2U);
