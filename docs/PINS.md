@@ -89,7 +89,6 @@ the normal filter, and I2S format. See the
 - GPIO43: UART TX to STM32 PA3
 - GPIO6: UART RTS to STM32 PA0
 - GPIO7: UART CTS from STM32 PA1
-- GPIO48: RGB LED, not used by the HCI controller firmware
 
 UART: 921600 baud, 8-N-1, RTS/CTS hardware flow control. Power the board from
 USB or the 5V pin, not both.
