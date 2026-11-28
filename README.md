@@ -93,6 +93,8 @@ ELEC3300-Project.ioc  CubeMX hardware configuration
 
 ## License and acknowledgements
 
+The original project code is licensed under the [MIT License](LICENSE). Third-party components keep their own terms; see the [third-party notices](THIRD_PARTY_NOTICES.md).
+
 The firmware links BlueKitchen BTstack v1.8.3, which is licensed for **personal, non-commercial use**. See the [BTstack license](https://github.com/bluekitchen/btstack/blob/v1.8.3/LICENSE).
 
 The carrier PCB uses an adapted Espressif symbol and footprint. See the [PCB library attribution](KiCAD/ELEC3300-Project-PCB/README.md#library-attribution).
