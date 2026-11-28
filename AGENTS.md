@@ -17,7 +17,7 @@
 
 ## Configuration and ownership
 
-- `ELEC3300-Project.ioc` is the source of truth for pins, clocks, peripherals, DMA, and FreeRTOS. Change configuration in STM32CubeMX and review regenerated files, including IRQ and DMA routing. Do not hand-edit generated initialization or bypass CubeMX.
+- `STM32F407-MP3-Player.ioc` is the source of truth for pins, clocks, peripherals, DMA, and FreeRTOS. Change configuration in STM32CubeMX and review regenerated files, including IRQ and DMA routing. Do not hand-edit generated initialization or bypass CubeMX.
 - Put application changes in `Application/Src/` and public headers in `Application/Inc/`. Keep generated task bodies small and application changes in generated files inside `USER CODE` sections. Do not edit vendored `Drivers/` or `Middlewares/Third_Party/`; prefer HAL/LL to direct registers.
 - Use CMSIS-RTOS2 for application coordination unless a native API is needed. Use mutexes for task exclusion and flags, notifications, semaphores, queues, or atomics for appropriate signaling and handoff. Define queue-full behavior and buffer lifetime.
 - Do not use global interrupt masking (`__disable_irq()` or PRIMASK) for routine concurrency. A justified hardware-critical section must be bounded and restore the prior interrupt state. `volatile` is not synchronization.

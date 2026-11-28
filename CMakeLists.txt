@@ -11,7 +11,7 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 
 # Set the project name
-set(CMAKE_PROJECT_NAME ELEC3300-Project)
+set(CMAKE_PROJECT_NAME STM32F407-MP3-Player)
 
 # Some panels using the same controller expose the XPT2046 axes in the opposite
 # order. Keep the current orientation unless a board-specific build selects it.

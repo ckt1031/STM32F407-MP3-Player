@@ -144,7 +144,7 @@
 		)
 		(path "/90d8d9bd-9a17-4b49-b4a9-e0ff645748ef")
 		(sheetname "/")
-		(sheetfile "ELEC3300-Project-PCB.kicad_sch")
+		(sheetfile "STM32F407-MP3-Player-PCB.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -495,7 +495,7 @@
 		)
 		(path "/a94e8e01-9395-4eca-9d3d-1be0f369fddc")
 		(sheetname "/")
-		(sheetfile "ELEC3300-Project-PCB.kicad_sch")
+		(sheetfile "STM32F407-MP3-Player-PCB.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -827,7 +827,7 @@
 		)
 		(path "/e3356619-bff6-4143-bf7b-ce5ed2bf707e")
 		(sheetname "/")
-		(sheetfile "ELEC3300-Project-PCB.kicad_sch")
+		(sheetfile "STM32F407-MP3-Player-PCB.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -1189,7 +1189,7 @@
 		)
 		(path "/68aa8c86-3878-4762-af22-6108f274127a")
 		(sheetname "/")
-		(sheetfile "ELEC3300-Project-PCB.kicad_sch")
+		(sheetfile "STM32F407-MP3-Player-PCB.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -1516,7 +1516,7 @@
 		)
 		(path "/fc7044f9-1a77-4c20-892a-2828cd14e479")
 		(sheetname "/")
-		(sheetfile "ELEC3300-Project-PCB.kicad_sch")
+		(sheetfile "STM32F407-MP3-Player-PCB.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -1910,7 +1910,7 @@
 		)
 		(path "/aa143914-ad46-4c04-b799-5e5aaa0b8960")
 		(sheetname "/")
-		(sheetfile "ELEC3300-Project-PCB.kicad_sch")
+		(sheetfile "STM32F407-MP3-Player-PCB.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -2260,7 +2260,7 @@
 		)
 		(path "/872f617b-5f9a-4c1e-a44a-3f5194c73f32")
 		(sheetname "/")
-		(sheetfile "ELEC3300-Project-PCB.kicad_sch")
+		(sheetfile "STM32F407-MP3-Player-PCB.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -2536,7 +2536,7 @@
 		)
 		(path "/48a4699f-d394-483d-a52d-42c9fb0a3135")
 		(sheetname "/")
-		(sheetfile "ELEC3300-Project-PCB.kicad_sch")
+		(sheetfile "STM32F407-MP3-Player-PCB.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -3042,7 +3042,7 @@
 		(property ki_fp_filters "Jack*")
 		(path "/293dd8ee-ca2b-47c5-aea5-48d408008801")
 		(sheetname "/")
-		(sheetfile "ELEC3300-Project-PCB.kicad_sch")
+		(sheetfile "STM32F407-MP3-Player-PCB.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -3439,7 +3439,7 @@
 		)
 		(path "/d83fa3d9-8457-4a17-ad27-c67c21220126")
 		(sheetname "/")
-		(sheetfile "ELEC3300-Project-PCB.kicad_sch")
+		(sheetfile "STM32F407-MP3-Player-PCB.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -3847,7 +3847,7 @@
 		(property ki_fp_filters "*鹿小班-STM32F407ZGT6沉金核心板封装*")
 		(path "/341b342f-8e2d-4be8-9671-e7669f1a6cbe")
 		(sheetname "/")
-		(sheetfile "ELEC3300-Project-PCB.kicad_sch")
+		(sheetfile "STM32F407-MP3-Player-PCB.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -5436,7 +5436,7 @@
 		)
 		(path "/13f75077-9c68-4997-8856-9964ad8b82b1")
 		(sheetname "/")
-		(sheetfile "ELEC3300-Project-PCB.kicad_sch")
+		(sheetfile "STM32F407-MP3-Player-PCB.kicad_sch")
 		(units
 			(unit
 				(name "A")

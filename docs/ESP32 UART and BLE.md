@@ -10,7 +10,7 @@ over BLE.
 
 | Item | STM32F407 | ESP32-S3 |
 | --- | --- | --- |
-| Baud rate | 921600, `huart2.Init.BaudRate` from `ELEC3300-Project.ioc` | `CONFIG_EXAMPLE_HCI_UART_BAUDRATE` |
+| Baud rate | 921600, `huart2.Init.BaudRate` from `STM32F407-MP3-Player.ioc` | `CONFIG_EXAMPLE_HCI_UART_BAUDRATE` |
 | Format | 8 data bits, no parity, one stop bit | 8-N-1 |
 | Flow control | `UART_HWCONTROL_RTS_CTS` | `CONFIG_EXAMPLE_HCI_UART_FLOW_CTRL_ENABLE=y` |
 
@@ -36,7 +36,7 @@ control on both ends.
 
 ## STM32 host configuration
 
-- In `ELEC3300-Project.ioc`, USART2 is asynchronous, 8-N-1, 921600 baud, with
+- In `STM32F407-MP3-Player.ioc`, USART2 is asynchronous, 8-N-1, 921600 baud, with
   hardware flow control **RTS and CTS**. CubeMX assigns PA0 to `USART2_CTS`
   and PA1 to `USART2_RTS`.
 - In `Application/Src/ble/ble_host.c`, BTstack must use the same rate:

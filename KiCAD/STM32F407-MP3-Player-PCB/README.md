@@ -1,6 +1,6 @@
-# ELEC3300 carrier PCB
+# STM32F407 MP3 player carrier PCB
 
-Open `ELEC3300-Project-PCB.kicad_pro` in KiCad 10. Project library tables load
+Open `STM32F407-MP3-Player-PCB.kicad_pro` in KiCad 10. Project library tables load
 custom symbols and footprints from `../../docs`.
 
 The routed board has 12 footprints and an 84 x 80 mm outline. U1 (STM32) and
@@ -22,9 +22,9 @@ the exclusion report after board edits so new exclusions do not go unnoticed.
 Recheck after editing:
 
 ```sh
-kicad-cli sch erc --exit-code-violations -o /tmp/elec3300-erc.rpt ELEC3300-Project-PCB.kicad_sch
-kicad-cli pcb drc --refill-zones --schematic-parity --exit-code-violations -o /tmp/elec3300-drc.rpt ELEC3300-Project-PCB.kicad_pcb
-kicad-cli pcb drc --severity-exclusions -o /tmp/elec3300-drc-exclusions.rpt ELEC3300-Project-PCB.kicad_pcb
+kicad-cli sch erc --exit-code-violations -o /tmp/elec3300-erc.rpt STM32F407-MP3-Player-PCB.kicad_sch
+kicad-cli pcb drc --refill-zones --schematic-parity --exit-code-violations -o /tmp/elec3300-drc.rpt STM32F407-MP3-Player-PCB.kicad_pcb
+kicad-cli pcb drc --severity-exclusions -o /tmp/elec3300-drc-exclusions.rpt STM32F407-MP3-Player-PCB.kicad_pcb
 ```
 
 ## Library attribution

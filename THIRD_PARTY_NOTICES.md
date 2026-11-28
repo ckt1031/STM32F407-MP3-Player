@@ -23,7 +23,7 @@ license file in each component directory before redistribution.
 The adapted Espressif `ESP32-S3-DevKitC` symbol and footprint used by the
 carrier PCB are available under CC BY-SA 4.0 with the design-use exception in
 the [Espressif library license](https://github.com/espressif/kicad-libraries/blob/d5b68fd9269c639b3a60681e00b91df33b4db4a3/LICENSE.md).
-See the [PCB library attribution](KiCAD/ELEC3300-Project-PCB/README.md#library-attribution).
+See the [PCB library attribution](KiCAD/STM32F407-MP3-Player-PCB/README.md#library-attribution).
 
 ## Downloaded dependencies
 

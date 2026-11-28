@@ -51,7 +51,7 @@
 		)
 	)
 	(sheetname "/")
-	(sheetfile "ELEC3300-Project-PCB.kicad_sch")
+	(sheetfile "STM32F407-MP3-Player-PCB.kicad_sch")
 	(attr through_hole)
 	(duplicate_pad_numbers_are_jumpers no)
 	(fp_line

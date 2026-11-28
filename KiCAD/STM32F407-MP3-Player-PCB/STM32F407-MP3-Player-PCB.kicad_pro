@@ -825,7 +825,7 @@
     "pinned_symbol_libs": []
   },
   "meta": {
-    "filename": "ELEC3300-Project-PCB.kicad_pro",
+    "filename": "STM32F407-MP3-Player-PCB.kicad_pro",
     "version": 3
   },
   "net_settings": {
@@ -993,7 +993,7 @@
     "subpart_id_separator": 0,
     "top_level_sheets": [
       {
-        "filename": "ELEC3300-Project-PCB.kicad_sch",
+        "filename": "STM32F407-MP3-Player-PCB.kicad_sch",
         "name": "",
         "uuid": "f17116e0-7735-41eb-8961-8cf407e1abe4"
       }

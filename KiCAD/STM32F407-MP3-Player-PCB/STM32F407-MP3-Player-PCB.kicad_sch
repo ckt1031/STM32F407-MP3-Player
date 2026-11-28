@@ -7570,7 +7570,7 @@
 			(uuid "eaf64ac2-2ac0-42fa-aba1-8b1725be1350")
 		)
 		(instances
-			(project "ELEC3300-Project-PCB"
+			(project "STM32F407-MP3-Player-PCB"
 				(path "/f17116e0-7735-41eb-8961-8cf407e1abe4"
 					(reference "U4")
 					(unit 1)
@@ -7654,7 +7654,7 @@
 			(uuid "ef848280-f545-4a58-ae3f-5d72a347c9fc")
 		)
 		(instances
-			(project "ELEC3300-Project-PCB"
+			(project "STM32F407-MP3-Player-PCB"
 				(path "/f17116e0-7735-41eb-8961-8cf407e1abe4"
 					(reference "J5")
 					(unit 1)
@@ -8126,7 +8126,7 @@
 			(uuid "bfe803d0-d147-44cb-86f1-13f267f7135c")
 		)
 		(instances
-			(project "ELEC3300-Project-PCB"
+			(project "STM32F407-MP3-Player-PCB"
 				(path "/f17116e0-7735-41eb-8961-8cf407e1abe4"
 					(reference "U1")
 					(unit 1)
@@ -8244,7 +8244,7 @@
 			(uuid "325f624f-c832-4de3-881f-760c8e64b4d8")
 		)
 		(instances
-			(project "ELEC3300-Project-PCB"
+			(project "STM32F407-MP3-Player-PCB"
 				(path "/f17116e0-7735-41eb-8961-8cf407e1abe4"
 					(reference "U3")
 					(unit 1)
@@ -8336,7 +8336,7 @@
 			(uuid "9c6ca10d-db3d-4e53-9023-f28fea82105e")
 		)
 		(instances
-			(project "ELEC3300-Project-PCB"
+			(project "STM32F407-MP3-Player-PCB"
 				(path "/f17116e0-7735-41eb-8961-8cf407e1abe4"
 					(reference "J1")
 					(unit 1)
@@ -8415,7 +8415,7 @@
 			(uuid "a7c9842e-ce86-4272-8ca3-dbf9d753d8e9")
 		)
 		(instances
-			(project "ELEC3300-Project-PCB"
+			(project "STM32F407-MP3-Player-PCB"
 				(path "/f17116e0-7735-41eb-8961-8cf407e1abe4"
 					(reference "#FLG02")
 					(unit 1)
@@ -8494,7 +8494,7 @@
 			(uuid "8d32672b-9f85-4b6e-9d04-5c336cec3183")
 		)
 		(instances
-			(project "ELEC3300-Project-PCB"
+			(project "STM32F407-MP3-Player-PCB"
 				(path "/f17116e0-7735-41eb-8961-8cf407e1abe4"
 					(reference "#FLG01")
 					(unit 1)
@@ -8583,7 +8583,7 @@
 			(uuid "27fa3c7b-bf78-4e0b-bfbf-dc13915f3c14")
 		)
 		(instances
-			(project "ELEC3300-Project-PCB"
+			(project "STM32F407-MP3-Player-PCB"
 				(path "/f17116e0-7735-41eb-8961-8cf407e1abe4"
 					(reference "J6")
 					(unit 1)
@@ -8662,7 +8662,7 @@
 			(uuid "73b73112-b6dd-469e-a762-30feb1f07fd3")
 		)
 		(instances
-			(project "ELEC3300-Project-PCB"
+			(project "STM32F407-MP3-Player-PCB"
 				(path "/f17116e0-7735-41eb-8961-8cf407e1abe4"
 					(reference "#FLG03")
 					(unit 1)
@@ -8741,7 +8741,7 @@
 			(uuid "ea76cb02-b7cb-49d0-b69b-1ce9f2b30d70")
 		)
 		(instances
-			(project "ELEC3300-Project-PCB"
+			(project "STM32F407-MP3-Player-PCB"
 				(path "/f17116e0-7735-41eb-8961-8cf407e1abe4"
 					(reference "SW3")
 					(unit 1)
@@ -8838,7 +8838,7 @@
 			(uuid "6d533ba8-3bd2-4bce-9b3b-a724ce74be85")
 		)
 		(instances
-			(project "ELEC3300-Project-PCB"
+			(project "STM32F407-MP3-Player-PCB"
 				(path "/f17116e0-7735-41eb-8961-8cf407e1abe4"
 					(reference "U2")
 					(unit 1)
@@ -8917,7 +8917,7 @@
 			(uuid "b115567e-b279-461e-a01c-d363609b7f47")
 		)
 		(instances
-			(project "ELEC3300-Project-PCB"
+			(project "STM32F407-MP3-Player-PCB"
 				(path "/f17116e0-7735-41eb-8961-8cf407e1abe4"
 					(reference "SW1")
 					(unit 1)
@@ -8996,7 +8996,7 @@
 			(uuid "226b70c9-1ab8-407c-a321-3028efb5eb31")
 		)
 		(instances
-			(project "ELEC3300-Project-PCB"
+			(project "STM32F407-MP3-Player-PCB"
 				(path "/f17116e0-7735-41eb-8961-8cf407e1abe4"
 					(reference "SW2")
 					(unit 1)
@@ -9075,7 +9075,7 @@
 			(uuid "b880f2b8-4226-4e2b-ac62-c054dd2d3953")
 		)
 		(instances
-			(project "ELEC3300-Project-PCB"
+			(project "STM32F407-MP3-Player-PCB"
 				(path "/f17116e0-7735-41eb-8961-8cf407e1abe4"
 					(reference "SW4")
 					(unit 1)
@@ -9188,7 +9188,7 @@
 			(uuid "7555cd84-b24b-4fb8-a6a9-5c80351d21f2")
 		)
 		(instances
-			(project "ELEC3300-Project-PCB"
+			(project "STM32F407-MP3-Player-PCB"
 				(path "/f17116e0-7735-41eb-8961-8cf407e1abe4"
 					(reference "J2")
 					(unit 1)

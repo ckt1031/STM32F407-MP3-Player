@@ -1,8 +1,9 @@
-# ELEC3300 Project (Group 32)
+# STM32F407-MP3-Player
 
 STM32F407ZG MP3-player firmware with a 240 × 320 ILI9341 touch UI, SD-card
 audio, DSP, and BLE remote control. The STM32 runs FreeRTOS, FatFs, minimp3,
 and BlueKitchen BTstack; an ESP32-S3 supplies the BLE controller over HCI UART.
+The project was originally developed for ELEC3300 Project (Group 32).
 
 ## Features
 
@@ -28,12 +29,12 @@ cmake --preset Release
 cmake --build --preset Release
 ```
 
-The build writes `ELEC3300-Project.elf` to `build/<preset>/`. For a touch panel with reversed axes, add `-DXPT2046_REVERSED_DEFAULT=ON` to the configure command. See [STM32 configuration](docs/CONFIG.md).
+The build writes `STM32F407-MP3-Player.elf` to `build/<preset>/`. For a touch panel with reversed axes, add `-DXPT2046_REVERSED_DEFAULT=ON` to the configure command. See [STM32 configuration](docs/CONFIG.md).
 
 To flash, install [STM32CubeProgrammer](https://www.st.com/en/development-tools/stm32cubeprog.html) and connect ST-LINK to PA13 (SWDIO), PA14 (SWCLK), GND, and the 3.3 V target reference. Run this command from the repository root. Use `build/Release` in the path if you built the Release preset.
 
 ```sh
-STM32_Programmer_CLI -c port=SWD mode=UR -w build/Debug/ELEC3300-Project.elf -v -rst
+STM32_Programmer_CLI -c port=SWD mode=UR -w build/Debug/STM32F407-MP3-Player.elf -v -rst
 ```
 
 ## Controls
@@ -72,13 +73,13 @@ iOS and macOS Safari are not supported.
 ## Repository layout
 
 ```text
-Application/          STM32 application code and public headers
-Core/                 Startup and CubeMX peripheral initialization
-docs/                 Hardware, configuration, BLE, and DSP documentation
-tests/                Host Unity test suites
-esp-hci-s3/           Local ESP32-S3 controller firmware copy (ignored)
-CMakeLists.txt        Root firmware build definition
-ELEC3300-Project.ioc  CubeMX hardware configuration
+Application/               STM32 application code and public headers
+Core/                      Startup and CubeMX peripheral initialization
+docs/                      Hardware, configuration, BLE, and DSP documentation
+tests/                     Host Unity test suites
+esp-hci-s3/                Local ESP32-S3 controller firmware copy (ignored)
+CMakeLists.txt             Root firmware build definition
+STM32F407-MP3-Player.ioc   CubeMX hardware configuration
 ```
 
 ## Documentation
@@ -89,7 +90,7 @@ ELEC3300-Project.ioc  CubeMX hardware configuration
 - [Music playback](docs/MUSIC.md)
 - [Music DSP equations and filter response](docs/DSP.md)
 - [ESP32-S3 HCI controller and BLE profile](<docs/ESP32 UART and BLE.md>)
-- [Carrier PCB and assembly](KiCAD/ELEC3300-Project-PCB/README.md)
+- [Carrier PCB and assembly](KiCAD/STM32F407-MP3-Player-PCB/README.md)
 
 ## License and acknowledgements
 
@@ -97,4 +98,4 @@ The original project code is licensed under the [MIT License](LICENSE). Third-pa
 
 The firmware links BlueKitchen BTstack v1.8.3, which is licensed for **personal, non-commercial use**. See the [BTstack license](https://github.com/bluekitchen/btstack/blob/v1.8.3/LICENSE).
 
-The carrier PCB uses an adapted Espressif symbol and footprint. See the [PCB library attribution](KiCAD/ELEC3300-Project-PCB/README.md#library-attribution).
+The carrier PCB uses an adapted Espressif symbol and footprint. See the [PCB library attribution](KiCAD/STM32F407-MP3-Player-PCB/README.md#library-attribution).

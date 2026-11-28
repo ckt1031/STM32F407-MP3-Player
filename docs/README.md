@@ -7,7 +7,7 @@
 - [ESP32-S3 HCI controller and BLE profile](<ESP32 UART and BLE.md>)
 - [KiCad symbol libraries](symbols/)
 - [Module footprints](footprints/ELEC3300-Group32.pretty/)
-- [Carrier PCB and assembly](../KiCAD/ELEC3300-Project-PCB/README.md)
+- [Carrier PCB and assembly](../KiCAD/STM32F407-MP3-Player-PCB/README.md)
 
 ## Manufacturer references
 

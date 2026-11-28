@@ -48,11 +48,11 @@ jobs:
 
       - name: Validate custom symbol and footprint libraries
         run: |
-          mkdir -p KiCAD/ELEC3300-Project-PCB/reports/symbols
-          mkdir -p KiCAD/ELEC3300-Project-PCB/reports/footprints
+          mkdir -p KiCAD/STM32F407-MP3-Player-PCB/reports/symbols
+          mkdir -p KiCAD/STM32F407-MP3-Player-PCB/reports/footprints
           for library in docs/symbols/*.kicad_sym; do
             name="$(basename "$library" .kicad_sym)"
-            output_dir="KiCAD/ELEC3300-Project-PCB/reports/symbols/$name"
+            output_dir="KiCAD/STM32F407-MP3-Player-PCB/reports/symbols/$name"
             mkdir -p "$output_dir"
             kicad-cli sym export svg \
               --output "$output_dir" \
@@ -60,7 +60,7 @@ jobs:
           done
           for library in docs/footprints/*.pretty; do
             name="$(basename "$library" .pretty)"
-            output_dir="KiCAD/ELEC3300-Project-PCB/reports/footprints/$name"
+            output_dir="KiCAD/STM32F407-MP3-Player-PCB/reports/footprints/$name"
             mkdir -p "$output_dir"
             kicad-cli fp export svg \
               --output "$output_dir" \
@@ -73,29 +73,29 @@ jobs:
           done
 
       - name: Run ERC, DRC, and exclusion report
-        working-directory: KiCAD/ELEC3300-Project-PCB
+        working-directory: KiCAD/STM32F407-MP3-Player-PCB
         run: |
           mkdir -p reports
           kicad-cli sch erc \
             --exit-code-violations \
             -o reports/erc.rpt \
-            ELEC3300-Project-PCB.kicad_sch || { cat reports/erc.rpt; exit 1; }
+            STM32F407-MP3-Player-PCB.kicad_sch || { cat reports/erc.rpt; exit 1; }
           kicad-cli pcb drc \
             --refill-zones \
             --schematic-parity \
             --exit-code-violations \
             -o reports/drc.rpt \
-            ELEC3300-Project-PCB.kicad_pcb || { cat reports/drc.rpt; exit 1; }
+            STM32F407-MP3-Player-PCB.kicad_pcb || { cat reports/drc.rpt; exit 1; }
           kicad-cli pcb drc \
             --severity-exclusions \
             -o reports/drc-exclusions.rpt \
-            ELEC3300-Project-PCB.kicad_pcb
+            STM32F407-MP3-Player-PCB.kicad_pcb
 
       # - name: Upload KiCad reports
       #   if: always()
       #   uses: actions/upload-artifact@v6
       #   with:
       #     name: kicad-reports
-      #     path: KiCAD/ELEC3300-Project-PCB/reports/*.rpt
+      #     path: KiCAD/STM32F407-MP3-Player-PCB/reports/*.rpt
       #     if-no-files-found: ignore
       #     retention-days: 14

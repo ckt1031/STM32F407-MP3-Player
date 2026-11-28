@@ -135,8 +135,8 @@ jobs:
 
       - name: Check firmware outputs
         run: |
-          arm-none-eabi-size "build/${{ matrix.config }}/ELEC3300-Project.elf"
-          test -s "build/${{ matrix.config }}/ELEC3300-Project.elf"
+          arm-none-eabi-size "build/${{ matrix.config }}/STM32F407-MP3-Player.elf"
+          test -s "build/${{ matrix.config }}/STM32F407-MP3-Player.elf"
 
       - name: Check patch whitespace
         if: matrix.config == 'Debug'

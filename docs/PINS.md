@@ -1,7 +1,7 @@
 # Pin assignments
 
 STM32F407ZG (LQFP144), 3.3 V logic. Configuration source:
-[`ELEC3300-Project.ioc`](../ELEC3300-Project.ioc). Peripheral settings:
+[`STM32F407-MP3-Player.ioc`](../STM32F407-MP3-Player.ioc). Peripheral settings:
 [`CONFIG.md`](CONFIG.md).
 
 > This document describes the pin assignments for the STM32F407ZG microcontroller and its connected peripherals, including the ESP32-S3-DevKitC-1, LCD, touch controller, SD card, and audio modules.

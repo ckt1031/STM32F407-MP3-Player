@@ -1,6 +1,6 @@
 # STM32 configuration
 
-The STM32F407ZGTx project uses STM32CubeMX 6.18.1 and STM32CubeF4 1.28.3. [`ELEC3300-Project.ioc`](../ELEC3300-Project.ioc) is the configuration source; use CubeMX to change peripheral settings. See [PINS.md](PINS.md) for wiring.
+The STM32F407ZGTx project uses STM32CubeMX 6.18.1 and STM32CubeF4 1.28.3. [`STM32F407-MP3-Player.ioc`](../STM32F407-MP3-Player.ioc) is the configuration source; use CubeMX to change peripheral settings. See [PINS.md](PINS.md) for wiring.
 
 ## Clocks
 

@@ -17,7 +17,7 @@ run = [
     # Kelvin's screen
     "cmake --preset Debug -DXPT2046_REVERSED_DEFAULT=ON",
     "cmake --build --preset Debug",
-    "STM32_Programmer_CLI -c port=SWD mode=UR -w build/Debug/ELEC3300-Project.elf -v -rst",
+    "STM32_Programmer_CLI -c port=SWD mode=UR -w build/Debug/STM32F407-MP3-Player.elf -v -rst",
 ]
 
 [tasks.release]
@@ -25,7 +25,7 @@ run = [
     # Kelvin's screen
     "cmake --preset Release -DXPT2046_REVERSED_DEFAULT=ON",
     "cmake --build --preset Release",
-    "STM32_Programmer_CLI -c port=SWD mode=UR -w build/Release/ELEC3300-Project.elf -v -rst",
+    "STM32_Programmer_CLI -c port=SWD mode=UR -w build/Release/STM32F407-MP3-Player.elf -v -rst",
 ]
 
 [tasks.format]
