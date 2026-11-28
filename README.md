@@ -17,10 +17,7 @@ and BlueKitchen BTstack; an ESP32-S3 supplies the BLE controller over HCI UART.
 
 ## Build and flash
 
-Requirements: CMake 3.22+, Ninja, the ARM GNU toolchain, and
-[STM32CubeProgrammer](https://www.st.com/en/development-tools/stm32cubeprog.html).
-The first configure downloads the pinned minimp3 and BlueKitchen BTstack
-sources.
+To build, install CMake 3.22 or later, Ninja, Git, and the ARM GNU toolchain for bare-metal targets (`arm-none-eabi-gcc` with Newlib). The first configure downloads the pinned minimp3 and BlueKitchen BTstack sources.
 
 ```sh
 cmake --preset Debug
@@ -31,22 +28,19 @@ cmake --preset Release
 cmake --build --preset Release
 ```
 
-Build outputs go to `build/<preset>/`. The default XPT2046 touch orientation
-matches the current board; for a panel with reversed axes, configure with
-`-DXPT2046_REVERSED_DEFAULT=ON`. See [STM32 configuration](docs/CONFIG.md).
+The build writes `ELEC3300-Project.elf` to `build/<preset>/`. For a touch panel with reversed axes, add `-DXPT2046_REVERSED_DEFAULT=ON` to the configure command. See [STM32 configuration](docs/CONFIG.md).
 
-Connect ST-LINK to PA13 (SWDIO), PA14 (SWCLK), GND, and the 3.3 V target
-reference.
+To flash, install [STM32CubeProgrammer](https://www.st.com/en/development-tools/stm32cubeprog.html) and connect ST-LINK to PA13 (SWDIO), PA14 (SWCLK), GND, and the 3.3 V target reference. Run this command from the repository root. Use `build/Release` in the path if you built the Release preset.
+
+```sh
+STM32_Programmer_CLI -c port=SWD mode=UR -w build/Debug/ELEC3300-Project.elf -v -rst
+```
 
 ## Controls
 
-These controls work on every screen. The music library is the root screen;
-select a track to open the player, and use Back to return. Play pauses or
-resumes, Speed cycles from 0.5x to 2.0x, Previous/Next change tracks, and the
-encoder adjusts volume. SET on the library or player opens settings for the
-equalizer, spectrum, music files, a BLE page with the current address and a
-disconnect control, and a GUI test page showing RGB565 color bars, the live
-touch IRQ level, and touch coordinates.
+Select a track from the music library to open the player. Use Back to return to the library. Play pauses or resumes playback, Speed cycles from 0.5x to 2.0x, Previous and Next change tracks, and the encoder adjusts volume.
+
+SET on the library or player opens the Equalizer, FFT spectrum, BLE, GUI Test, and Performance pages. The BLE page shows the address and includes a disconnect control. GUI Test shows RGB565 color bars, the live touch interrupt level, and touch coordinates.
 
 ## Host tests
 
@@ -93,10 +87,12 @@ ELEC3300-Project.ioc  CubeMX hardware configuration
 - [Hardware and pin assignments](docs/PINS.md)
 - [STM32 configuration](docs/CONFIG.md)
 - [Music playback](docs/MUSIC.md)
-- [Music DSP equations and response plots](docs/DSP.md)
+- [Music DSP equations and filter response](docs/DSP.md)
 - [ESP32-S3 HCI controller and BLE profile](<docs/ESP32 UART and BLE.md>)
 - [Carrier PCB and assembly](KiCAD/ELEC3300-Project-PCB/README.md)
 
 ## License and acknowledgements
 
-BlueKitchen BTstack is licensed for **personal, non-commercial use**.
+The firmware links BlueKitchen BTstack v1.8.3, which is licensed for **personal, non-commercial use**. See the [BTstack license](https://github.com/bluekitchen/btstack/blob/v1.8.3/LICENSE).
+
+The carrier PCB uses an adapted Espressif symbol and footprint. See the [PCB library attribution](KiCAD/ELEC3300-Project-PCB/README.md#library-attribution).

@@ -47,7 +47,7 @@ For 16-bit stereo with MCLK disabled, the reference manual gives `Fs = I2SCLK / 
 | 44,100 Hz | 59 | 1 | 44,117.647 Hz | +0.0400% |
 | 48,000 Hz | 54 | 1 | 48,165.138 Hz | +0.3440% |
 
-See the [STM32 reference manual](datasheets/stm32f407-reference-sheet.pdf), [MAX98357A datasheet](datasheets/MAX98357A.pdf) and [PCM5102A datasheet](datasheets/PCM5102A.pdf).
+See the [manufacturer references](README.md#manufacturer-references) for the STM32, MAX98357A, and PCM5102A.
 
 ## Build options
 

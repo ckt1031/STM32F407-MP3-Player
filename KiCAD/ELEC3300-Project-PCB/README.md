@@ -26,3 +26,9 @@ kicad-cli sch erc --exit-code-violations -o /tmp/elec3300-erc.rpt ELEC3300-Proje
 kicad-cli pcb drc --refill-zones --schematic-parity --exit-code-violations -o /tmp/elec3300-drc.rpt ELEC3300-Project-PCB.kicad_pcb
 kicad-cli pcb drc --severity-exclusions -o /tmp/elec3300-drc-exclusions.rpt ELEC3300-Project-PCB.kicad_pcb
 ```
+
+## Library attribution
+
+Espressif Systems provided the original `ESP32-S3-DevKitC` symbol and footprint in the [Espressif KiCad Library](https://github.com/espressif/kicad-libraries). This project points the symbol to its local footprint and adapts the footprint to the measured header spacing, mounting clearances, and antenna overhang.
+
+The adapted [symbol](../../docs/symbols/Espressif.kicad_sym) and [footprint](../../docs/footprints/ELEC3300-Group32.pretty/ESP32-S3-DevKitC.kicad_mod) are available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) with the design-use exception in the [Espressif library license](https://github.com/espressif/kicad-libraries/blob/d5b68fd9269c639b3a60681e00b91df33b4db4a3/LICENSE.md).

@@ -79,7 +79,7 @@ amplifier.
 high to enable the output. Ground `DEMP`, `FLT`, and `FMT` for no de-emphasis,
 the normal filter, and I2S format. See the
 [module footprint library](footprints/ELEC3300-Group32.pretty/) and
-[PCM510xA datasheet](datasheets/PCM5102A.pdf).
+[PCM510xA datasheet](https://www.ti.com/lit/ds/symlink/pcm5102a.pdf).
 
 ## ESP32-S3-DevKitC-1 v1.1
 
