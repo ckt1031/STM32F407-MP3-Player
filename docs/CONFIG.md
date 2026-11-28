@@ -4,7 +4,7 @@ The STM32F407ZGTx project uses STM32CubeMX 6.18.1 and STM32CubeF4 1.28.3. [`STM3
 
 ## Clocks
 
-- The 16 MHz HSI feeds the main PLL: M=16, N=336, P=2, Q=7. SYSCLK and HCLK are 168 MHz; PLLQ supplies 48 MHz.
+- The 8 MHz HSE on PH0/PH1 feeds the main PLL: M=8, N=336, P=2, Q=7. SYSCLK and HCLK are 168 MHz; PLLQ supplies 48 MHz.
 - APB1 runs at 42 MHz with 84 MHz timer clocks. APB2 runs at 84 MHz with 168 MHz timer clocks.
 - Voltage scale is 1 and flash latency is 5 wait states. PLLI2S N=336, R=2 supplies the nominal 168 MHz I2S clock.
 
@@ -47,7 +47,7 @@ For 16-bit stereo with MCLK disabled, the reference manual gives `Fs = I2SCLK / 
 | 44,100 Hz | 59 | 1 | 44,117.647 Hz | +0.0400% |
 | 48,000 Hz | 54 | 1 | 48,165.138 Hz | +0.3440% |
 
-See the [manufacturer references](README.md#manufacturer-references) for the STM32, MAX98357A, and PCM5102A.
+See the [manufacturer references](README.md#documentation) for the STM32, MAX98357A, and PCM5102A.
 
 ## Build options
 

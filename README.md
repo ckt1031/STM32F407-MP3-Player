@@ -29,7 +29,7 @@ cmake --preset Release
 cmake --build --preset Release
 ```
 
-The build writes `STM32F407-MP3-Player.elf` to `build/<preset>/`. For a touch panel with reversed axes, add `-DXPT2046_REVERSED_DEFAULT=ON` to the configure command. See [STM32 configuration](docs/CONFIG.md).
+The build writes `STM32F407-MP3-Player.elf` to `build/<preset>/`. For a touch panel with reversed axes, add `-DXPT2046_REVERSED_DEFAULT=ON` to the configure command. CMake keeps fetched dependencies in `.cache/fetch-content/` unless `FETCHCONTENT_BASE_DIR` is set. See [STM32 configuration](docs/CONFIG.md).
 
 To flash, install [STM32CubeProgrammer](https://www.st.com/en/development-tools/stm32cubeprog.html) and connect ST-LINK to PA13 (SWDIO), PA14 (SWCLK), GND, and the 3.3 V target reference. Run this command from the repository root. Use `build/Release` in the path if you built the Release preset.
 
@@ -39,9 +39,9 @@ STM32_Programmer_CLI -c port=SWD mode=UR -w build/Debug/STM32F407-MP3-Player.elf
 
 ## Controls
 
-Select a track from the music library to open the player. Use Back to return to the library. Play pauses or resumes playback, Speed cycles from 0.5x to 2.0x, Previous and Next change tracks, and the encoder adjusts volume.
+Select a track from the music library to open the player. Use Back to return to the library. Play pauses or resumes playback, Speed cycles from 0.5x to 2.0x, Previous and Next change tracks, and the encoder adjusts volume. A long Next press cycles Loop Off, Loop One, and Loop All; a long Speed press toggles the speaker.
 
-SET on the library or player opens the Equalizer, FFT spectrum, BLE, GUI Test, and Performance pages. The BLE page shows the address and includes a disconnect control. GUI Test shows RGB565 color bars, the live touch interrupt level, and touch coordinates.
+The Settings button on the library or player opens the Equalizer, FFT spectrum, BLE, GUI Test, and Performance pages. The BLE page shows the address and includes a disconnect control. GUI Test shows RGB565 color bars, the live touch interrupt level, and touch coordinates.
 
 ## Host tests
 

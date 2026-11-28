@@ -129,7 +129,7 @@ the first track to the last, and next wraps from the last track to the first.
 | Byte | Field | Encoding |
 | --- | --- | --- |
 | 0 | Playback | `00` stopped, `01` playing, `02` paused |
-| 1 | Volume | `uint8`, 0–200% |
+| 1 | Volume | `uint8`, 0–100% |
 | 2 | Filter | `00` bypass, `01` low-pass, `02` high-pass |
 | 3 | Bass | `int8`, −12 to +12 dB |
 | 4 | Mid | `int8`, −12 to +12 dB |

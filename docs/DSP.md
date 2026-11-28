@@ -149,5 +149,5 @@ FFT input, output, window, and bar-mapping buffers use about 12 KiB of CCM.
 - Robert Bristow-Johnson, [Audio EQ Cookbook](https://www.w3.org/TR/audio-eq-cookbook/)
 - Julius O. Smith III, [Introduction to Digital Filters with Audio Applications](https://ccrma.stanford.edu/~jos/filters/)
 - Implementation: [filter bank](../Application/Src/audio/audio_filter.c) and [PCM pipeline](../Application/Src/audio/audio_pcm_pipeline.c)
-- Spectrum: [FFT analysis](../Application/Src/audio/audio_spectrum.c) and [LCD view](../Application/Src/ui/music.c)
+- Spectrum: [FFT analysis](../Application/Src/audio/audio_spectrum.c) and [LCD view](../Application/Src/ui/music_spectrum.c)
 - Tests: [filter responses](../tests/audio/test_filter.c) and [PCM pipeline](../tests/audio/test_pcm_pipeline.c)
