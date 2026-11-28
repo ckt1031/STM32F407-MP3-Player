@@ -5,6 +5,9 @@ audio, DSP, and BLE remote control. The STM32 runs FreeRTOS, FatFs, minimp3,
 and BlueKitchen BTstack; an ESP32-S3 supplies the BLE controller over HCI UART.
 The project was originally developed for ELEC3300 Project (Group 32).
 
+Try the [Web Bluetooth remote](demo.html) in a compatible browser. iOS and
+macOS Safari are not supported.
+
 ## Features
 
 - 240 × 320 ILI9341 touch UI for library browsing and playback.
@@ -67,14 +70,12 @@ control. Wiring, controller flashing, and the GATT player-control profile are
 documented in
 [ESP32-S3 HCI controller and BLE profile](<docs/ESP32 UART and BLE.md>).
 
-[demo.html](demo.html) is a Web Bluetooth controller for compatible browsers;
-iOS and macOS Safari are not supported.
-
 ## Repository layout
 
 ```text
 Application/               STM32 application code and public headers
 Core/                      Startup and CubeMX peripheral initialization
+demo.html                  Web Bluetooth player controller
 docs/                      Hardware, configuration, BLE, and DSP documentation
 tests/                     Host Unity test suites
 esp-hci-s3/                Local ESP32-S3 controller firmware copy (ignored)
