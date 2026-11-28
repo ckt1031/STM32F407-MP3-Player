@@ -87,9 +87,9 @@ jobs:
         uses: actions/cache@v6
         with:
           path: build/_fc/${{ matrix.config }}
-          key: fetchcontent-${{ runner.os }}-${{ matrix.config }}-${{ hashFiles('CMakeLists.txt', 'CMakePresets.json', 'cmake/**/*.cmake') }}
+          key: fetchcontent-${{ github.repository }}-${{ runner.os }}-${{ matrix.config }}-${{ hashFiles('CMakeLists.txt', 'CMakePresets.json', 'cmake/**/*.cmake') }}
           restore-keys: |
-            fetchcontent-${{ runner.os }}-${{ matrix.config }}-
+            fetchcontent-${{ github.repository }}-${{ runner.os }}-${{ matrix.config }}-
 
       - name: Restore ccache
         id: ccache
