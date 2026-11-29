@@ -1,9 +1,9 @@
-(footprint "ELEC3300_E11"
+(footprint "EC11_Encoder_Module"
 	(version 20240108)
 	(generator "pcbnew")
 	(layer "F.Cu")
-	(descr "ELEC3300 EC11 module, combined 1x03 signal and 1x02 power headers; pin map inferred from current PCB and module photo")
-	(tags "ELEC3300 EC11 rotary encoder module 5-pin 2.54mm")
+	(descr "EC11 rotary encoder module, combined 1x03 signal and 1x02 power headers; pin map inferred from current PCB and module photo")
+	(tags "EC11 rotary encoder module 5-pin 2.54mm")
 	(property "Reference" "J?"
 		(at 11.16 -3.2 0)
 		(layer "F.SilkS")

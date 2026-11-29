@@ -78,7 +78,7 @@ amplifier.
 `A3V3` is the module's regulated 3.3 V rail, not a 5 V input. Connect `XSMT`
 high to enable the output. Ground `DEMP`, `FLT`, and `FMT` for no de-emphasis,
 the normal filter, and I2S format. See the
-[module footprint library](footprints/ELEC3300-Group32.pretty/) and
+[module footprint library](footprints/STM32F4-Music-Player.pretty/) and
 [PCM510xA datasheet](https://www.ti.com/lit/ds/symlink/pcm5102a.pdf).
 
 ## ESP32-S3-DevKitC-1 v1.1

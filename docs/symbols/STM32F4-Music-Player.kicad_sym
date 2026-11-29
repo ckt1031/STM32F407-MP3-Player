@@ -389,7 +389,7 @@
     (duplicate_pin_numbers_are_jumpers no)
     (property "Reference" "" (at 0 0 0) (show_name no) (do_not_autoplace no) (effects (font (size 1 1))))
     (property "Value" "" (at 0 0 0) (show_name no) (do_not_autoplace no) (effects (font (size 1 1))))
-    (property "Footprint" "ELEC3300-Group32:STM32F407ZGT6_Luxiaoban_Carrier"
+    (property "Footprint" "STM32F4-Music-Player:STM32F407ZGT6_Luxiaoban_Carrier"
       (at 0 0 0)
       (show_name no)
       (do_not_autoplace no)

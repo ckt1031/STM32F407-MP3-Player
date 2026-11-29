@@ -234,7 +234,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "ELEC3300:LCD_14PIN"
+		(symbol "STM32F4-Music-Player:LCD_14PIN"
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
@@ -562,7 +562,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "ELEC3300:MAX98357A"
+		(symbol "STM32F4-Music-Player:MAX98357A"
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
@@ -764,7 +764,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "ELEC3300:STM32F407ZGT6_Luxiaoban_Carrier"
+		(symbol "STM32F4-Music-Player:STM32F407ZGT6_Luxiaoban_Carrier"
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
@@ -790,7 +790,7 @@
 					)
 				)
 			)
-			(property "Footprint" "ELEC3300-Group32:STM32F407ZGT6_Luxiaoban_Carrier"
+			(property "Footprint" "STM32F4-Music-Player:STM32F407ZGT6_Luxiaoban_Carrier"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -2959,7 +2959,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "ELEC3300_E11:EC11_Module"
+		(symbol "STM32F4-Music-Player-E11:EC11_Module"
 			(pin_names
 				(offset 0.5)
 			)
@@ -2990,7 +2990,7 @@
 					(justify left top)
 				)
 			)
-			(property "Footprint" "ELEC3300-Group32:ELEC3300_E11"
+			(property "Footprint" "STM32F4-Music-Player:EC11_Encoder_Module"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -3012,7 +3012,7 @@
 					)
 				)
 			)
-			(property "Description" "Five-pin EC11 encoder module; A, C, B, VCC, and GND are arranged to match the ELEC3300_E11 footprint"
+			(property "Description" "Five-pin EC11 encoder module; A, C, B, VCC, and GND are arranged to match the EC11_Encoder_Module footprint"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -3130,7 +3130,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "ELEC3300_PCM5102:PCM5102A_GY_Module"
+		(symbol "STM32F4-Music-Player-PCM5102:PCM5102A_GY_Module"
 			(pin_names
 				(offset 0.5)
 			)
@@ -3159,7 +3159,7 @@
 					)
 				)
 			)
-			(property "Footprint" "ELEC3300-Group32:PCM5102"
+			(property "Footprint" "STM32F4-Music-Player:PCM5102"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -3479,7 +3479,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "ELEC3300_TPA6132:TPA6132_Red_Module_18x13"
+		(symbol "STM32F4-Music-Player-TPA6132:TPA6132_Red_Module_18x13"
 			(pin_names
 				(offset 0.5)
 			)
@@ -3508,7 +3508,7 @@
 					)
 				)
 			)
-			(property "Footprint" "ELEC3300-Group32:TPA6132_Red_Module_18x13"
+			(property "Footprint" "STM32F4-Music-Player:TPA6132_Red_Module_18x13"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -3733,7 +3733,7 @@
 					(justify left)
 				)
 			)
-			(property "Footprint" "ELEC3300-Group32:ESP32-S3-DevKitC"
+			(property "Footprint" "STM32F4-Music-Player:ESP32-S3-DevKitC"
 				(at 0 -57.15 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -7404,7 +7404,7 @@
 				)
 			)
 		)
-		(property "Footprint" "ELEC3300-Group32:ESP32-S3-DevKitC"
+		(property "Footprint" "STM32F4-Music-Player:ESP32-S3-DevKitC"
 			(at 248.92 114.3 0)
 			(hide yes)
 			(show_name no)
@@ -7663,7 +7663,7 @@
 		)
 	)
 	(symbol
-		(lib_id "ELEC3300:STM32F407ZGT6_Luxiaoban_Carrier")
+		(lib_id "STM32F4-Music-Player:STM32F407ZGT6_Luxiaoban_Carrier")
 		(at 53.34 77.47 0)
 		(unit 1)
 		(body_style 1)
@@ -7695,7 +7695,7 @@
 				(justify left top)
 			)
 		)
-		(property "Footprint" "ELEC3300-Group32:STM32F407ZGT6_Luxiaoban_Carrier"
+		(property "Footprint" "STM32F4-Music-Player:STM32F407ZGT6_Luxiaoban_Carrier"
 			(at 53.34 77.47 0)
 			(hide yes)
 			(show_name no)
@@ -8135,7 +8135,7 @@
 		)
 	)
 	(symbol
-		(lib_id "ELEC3300_PCM5102:PCM5102A_GY_Module")
+		(lib_id "STM32F4-Music-Player-PCM5102:PCM5102A_GY_Module")
 		(at 55.88 139.7 0)
 		(unit 1)
 		(body_style 1)
@@ -8165,7 +8165,7 @@
 				)
 			)
 		)
-		(property "Footprint" "ELEC3300-Group32:PCM5102"
+		(property "Footprint" "STM32F4-Music-Player:PCM5102"
 			(at 55.88 139.7 0)
 			(hide yes)
 			(show_name no)
@@ -8253,7 +8253,7 @@
 		)
 	)
 	(symbol
-		(lib_id "ELEC3300:MAX98357A")
+		(lib_id "STM32F4-Music-Player:MAX98357A")
 		(at 137.16 87.63 0)
 		(unit 1)
 		(body_style 1)
@@ -8503,7 +8503,7 @@
 		)
 	)
 	(symbol
-		(lib_id "ELEC3300_E11:EC11_Module")
+		(lib_id "STM32F4-Music-Player-E11:EC11_Module")
 		(at 243.84 38.1 0)
 		(unit 1)
 		(body_style 1)
@@ -8534,7 +8534,7 @@
 				)
 			)
 		)
-		(property "Footprint" "ELEC3300-Group32:ELEC3300_E11"
+		(property "Footprint" "STM32F4-Music-Player:EC11_Encoder_Module"
 			(at 243.84 38.1 0)
 			(hide yes)
 			(show_name no)
@@ -8556,7 +8556,7 @@
 				)
 			)
 		)
-		(property "Description" "Five-pin EC11 encoder module; A, C, B, VCC, and GND are arranged to match the ELEC3300_E11 footprint"
+		(property "Description" "Five-pin EC11 encoder module; A, C, B, VCC, and GND are arranged to match the EC11_Encoder_Module footprint"
 			(at 243.84 38.1 0)
 			(hide yes)
 			(show_name no)
@@ -8750,7 +8750,7 @@
 		)
 	)
 	(symbol
-		(lib_id "ELEC3300_TPA6132:TPA6132_Red_Module_18x13")
+		(lib_id "STM32F4-Music-Player-TPA6132:TPA6132_Red_Module_18x13")
 		(at 140.97 140.97 0)
 		(unit 1)
 		(body_style 1)
@@ -8780,7 +8780,7 @@
 				)
 			)
 		)
-		(property "Footprint" "ELEC3300-Group32:TPA6132_Red_Module_18x13"
+		(property "Footprint" "STM32F4-Music-Player:TPA6132_Red_Module_18x13"
 			(at 140.97 140.97 0)
 			(hide yes)
 			(show_name no)
@@ -9084,7 +9084,7 @@
 		)
 	)
 	(symbol
-		(lib_id "ELEC3300:LCD_14PIN")
+		(lib_id "STM32F4-Music-Player:LCD_14PIN")
 		(at 137.16 26.67 0)
 		(unit 1)
 		(body_style 1)

@@ -33,7 +33,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "ELEC3300-Group32:ESP32-S3-DevKitC" (at 0 -57.15 0) (show_name no) (do_not_autoplace no) (hide yes) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "STM32F4-Music-Player:ESP32-S3-DevKitC" (at 0 -57.15 0) (show_name no) (do_not_autoplace no) (hide yes) (effects (font (size 1.27 1.27))))
 		(property "Datasheet" ""
 			(at -59.69 -2.54 0)
 			(show_name no)

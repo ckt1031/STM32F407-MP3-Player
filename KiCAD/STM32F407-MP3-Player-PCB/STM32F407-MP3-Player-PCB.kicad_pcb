@@ -442,7 +442,7 @@
 			)
 		)
 	)
-	(footprint "ELEC3300-Group32:TPA6132_Red_Module_18x13"
+	(footprint "STM32F4-Music-Player:TPA6132_Red_Module_18x13"
 		(layer "F.Cu")
 		(uuid "1f791f00-939f-455d-82d6-243c133bbaad")
 		(at 33.3 80)
@@ -2208,12 +2208,12 @@
 			)
 		)
 	)
-	(footprint "ELEC3300-Group32:ELEC3300_E11"
+	(footprint "STM32F4-Music-Player:EC11_Encoder_Module"
 		(layer "F.Cu")
 		(uuid "9cce5933-bca6-44bc-8d67-a4cf5de97149")
 		(at 77 52.46)
-		(descr "ELEC3300 EC11 module, combined 1x03 signal and 1x02 power headers; pin map inferred from current PCB and module photo")
-		(tags "ELEC3300 EC11 rotary encoder module 5-pin 2.54mm")
+		(descr "EC11 rotary encoder module, combined 1x03 signal and 1x02 power headers; pin map inferred from current PCB and module photo")
+		(tags "EC11 rotary encoder module 5-pin 2.54mm")
 		(property "Reference" "J6"
 			(at 11.16 -3.2 0)
 			(layer "F.SilkS")
@@ -2247,7 +2247,7 @@
 				)
 			)
 		)
-		(property "Description" "Five-pin EC11 encoder module; A, C, B, VCC, and GND are arranged to match the ELEC3300_E11 footprint"
+		(property "Description" "Five-pin EC11 encoder module; A, C, B, VCC, and GND are arranged to match the EC11_Encoder_Module footprint"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -2483,7 +2483,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(footprint "ELEC3300-Group32:PCM5102"
+	(footprint "STM32F4-Music-Player:PCM5102"
 		(layer "F.Cu")
 		(uuid "c04b4efd-ba61-4853-8d00-533fafda609f")
 		(at 52 50.5)
@@ -3737,7 +3737,7 @@
 			)
 		)
 	)
-	(footprint "ELEC3300-Group32:STM32F407ZGT6_Luxiaoban_Carrier"
+	(footprint "STM32F4-Music-Player:STM32F407ZGT6_Luxiaoban_Carrier"
 		(layer "B.Cu")
 		(uuid "3287c1bd-e05b-4fb2-9de3-bcc16c27121f")
 		(at 72 46 180)
@@ -5379,7 +5379,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(footprint "ELEC3300-Group32:ESP32-S3-DevKitC"
+	(footprint "STM32F4-Music-Player:ESP32-S3-DevKitC"
 		(layer "B.Cu")
 		(uuid "d9b4b511-fe27-4e7f-a19a-1bada08f6675")
 		(at 111.7 97.86 90)
@@ -6755,7 +6755,7 @@
 			(justify left bottom)
 		)
 	)
-	(gr_text "ELEC3300 Group 32 MP3 Realtime Player v1"
+	(gr_text "STM32F4 Music Player v1"
 		(at 57.5 79.5 0)
 		(layer "F.SilkS")
 		(uuid "8d9833d9-9ea6-487e-ae77-39fa7ca14d22")

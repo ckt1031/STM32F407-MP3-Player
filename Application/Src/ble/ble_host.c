@@ -20,7 +20,7 @@
 /* platform/freertos/btstack_uart_block_freertos.c has no public header. */
 const btstack_uart_block_t *btstack_uart_block_freertos_instance(void);
 
-#define BLE_HOST_DEVICE_NAME "ELEC3300 Music 32"
+#define BLE_HOST_DEVICE_NAME "STM32F4 Music Player"
 #define BLE_CONTROLLER_BOOT_GRACE_MS 500U
 #define BLE_POLL_PERIOD_MS 100U
 #define BLE_RANDOM_ADDRESS_UPDATE_MS (120U * 60U * 1000U)

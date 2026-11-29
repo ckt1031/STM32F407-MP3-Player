@@ -14,7 +14,7 @@
 			(at 0 -6.35 0)
 			(effects (font (size 1.27 1.27)) (justify left top))
 		)
-		(property "Footprint" "ELEC3300-Group32:ELEC3300_E11"
+		(property "Footprint" "STM32F4-Music-Player:EC11_Encoder_Module"
 			(at 0 0 0)
 			(effects (font (size 1.27 1.27)) hide)
 		)
@@ -22,7 +22,7 @@
 			(at 0 0 0)
 			(effects (font (size 1.27 1.27)) hide)
 		)
-		(property "Description" "Five-pin EC11 encoder module; A, C, B, VCC, and GND are arranged to match the ELEC3300_E11 footprint"
+		(property "Description" "Five-pin EC11 encoder module; A, C, B, VCC, and GND are arranged to match the EC11_Encoder_Module footprint"
 			(at 0 0 0)
 			(effects (font (size 1.27 1.27)) hide)
 		)

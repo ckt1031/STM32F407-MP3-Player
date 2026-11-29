@@ -2,7 +2,7 @@
 #define BTSTACK_CONFIG_H
 
 /*
- * BTstack configuration for the ELEC3300 music player.
+ * BTstack configuration for the STM32F4 Music Player.
  *
  * The STM32 is a BLE host only: the ESP32-S3 runs Espressif's HCI UART
  * controller firmware and owns the radio. Only LE peripheral features are

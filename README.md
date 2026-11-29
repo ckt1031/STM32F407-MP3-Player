@@ -3,7 +3,7 @@
 STM32F407ZG MP3-player firmware with a 240 × 320 ILI9341 touch UI, SD-card
 audio, DSP, and BLE remote control. The STM32 runs FreeRTOS, FatFs, minimp3,
 and BlueKitchen BTstack; an ESP32-S3 supplies the BLE controller over HCI UART.
-The project was originally developed for ELEC3300 Project (Group 32).
+The project was originally developed as a university course project.
 
 Try the [Web Bluetooth remote](demo.html) in a compatible browser. iOS and
 macOS Safari are not supported.
