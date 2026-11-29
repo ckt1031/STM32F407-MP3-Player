@@ -4,6 +4,7 @@
 - [Digital filters, EQ, and filter response](DSP.md)
 - [STM32 configuration](CONFIG.md)
 - [Pin assignments and wiring](PINS.md)
+- [Carrier PCB fabrication and limitations](PCB.md)
 - [ESP32-S3 HCI controller and BLE profile](<ESP32 UART and BLE.md>)
 - [KiCad symbol libraries](symbols/)
 - [Module footprints](footprints/ELEC3300-Group32.pretty/)
