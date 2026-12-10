@@ -114,6 +114,17 @@ STM32F407-MP3-Player.ioc   CubeMX hardware configuration
 The [documentation index](docs/README.md) covers playback, DSP, wiring, firmware
 configuration, and KiCad files.
 
+## ELEC3300 Additional Information
+
+This is our project final score:
+
+| Assessment | Score |
+| --- | ---: |
+| Five-marker average | 36.8 / 40 |
+| Middle-three-marker average (excluding the highest and lowest marks) | 36.67 / 40 |
+| Final demo and presentation (higher of the two averages) | 36.8 / 40 |
+| Project assessment | 48.88 / 53 |
+
 ## License and acknowledgements
 
 The original project code is licensed under the [MIT License](LICENSE). See the
