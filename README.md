@@ -1,11 +1,7 @@
 # STM32F407-MP3-Player
 
-STM32F407ZG MP3-player firmware with a 240 × 320 ILI9341 touch UI, SD-card
-audio, DSP, and BLE remote control. The STM32 runs FreeRTOS, FatFs, minimp3,
-and BlueKitchen BTstack. An ESP32-S3 supplies the BLE controller over HCI UART.
-
-Try the [Web Bluetooth remote](demo.html) in a compatible browser. iOS and
-macOS Safari are not supported.
+A standalone MP3 player built by ELEC3300 Group 32. Its STM32 firmware uses
+FreeRTOS, FatFs, minimp3, and BlueKitchen BTstack.
 
 ## Features
 
@@ -15,20 +11,17 @@ macOS Safari are not supported.
   3-band EQ.
 - ARM CMSIS-DSP 1024-point FFT spectrum view on the LCD.
 - Touch, physical button, and rotary-encoder controls.
-- BLE remote control from a Web Bluetooth-compatible browser.
+- BLE remote control from a compatible browser.
 - 16-bit stereo I2S output to the speaker and headphones.
 
-## ELEC3300 project
+## Hardware
 
-Group 32 built this player for ELEC3300 and designed and fabricated an [84 × 80 mm two-layer carrier PCB](docs/PCB.md).
-
-- We made our own PCB carrier board, no carrier capacitors, inductors and resistsors.
-- Active-Low buttons are to simplify PCB routing.
-- This is **version 1**, we don't have enough time and budget to design version 2, quite a lot of pins are unrouted, e.g. CTS/RTS, Speaker Gain, LCD MISO.
+Group 32 designed and fabricated an 84 × 80 mm two-layer carrier PCB. Version 1
+uses plug-in modules and active-low buttons to simplify routing, with no discrete
+resistors, capacitors, or inductors on the carrier itself. See the
+[carrier PCB notes](docs/PCB.md) for as-built routing limitations.
 
 ![Front and back renders of the ELEC3300 Group 32 carrier PCB](docs/images/pcb-preview.png)
-
-This is photo of our final product, front and back:
 
 <p>
   <img src="docs/images/photo-1.jpg" width="49%" alt="Front of the assembled music player with the track list, controls, and speaker" />
@@ -45,6 +38,26 @@ This is photo of our final product, front and back:
 - PCM5102A DAC
 - TPA6132 headphone amplifier
 
+## Using the player
+
+- Select a track from the library to open the player. Use **Back** to return to the library.
+- **Play** pauses or resumes playback, **Speed** cycles through playback speeds,
+  **Previous** and **Next** change tracks, and the encoder adjusts volume.
+- Hold **Next** to cycle through Loop Off, Loop One, and Loop All. Hold **Speed** to toggle the speaker.
+- **Settings** opens Equalizer, FFT Spectrum, BLE, GUI Test, and Performance.
+  The BLE page shows the address and lets you disconnect. GUI Test shows RGB565
+  color bars, the touch interrupt level, and live coordinates.
+
+### Web Bluetooth
+
+Open the [Web Bluetooth demo](demo.html) in a browser that supports Web Bluetooth.
+Safari on iOS and macOS is unsupported.
+
+The ESP32-S3 runs Espressif's HCI UART firmware and connects to the STM32 BLE host
+at 921600 baud, 8-N-1, with RTS/CTS flow control. See the
+[BLE setup guide](<docs/ESP32 UART and BLE.md>) for wiring, controller flashing,
+and the GATT profile.
+
 ## Build and flash
 
 To build, install CMake 3.22 or later, Ninja, Git, and the ARM GNU toolchain for bare-metal targets (`arm-none-eabi-gcc` with Newlib). The first configure downloads the pinned minimp3 and BlueKitchen BTstack sources.
@@ -58,19 +71,16 @@ cmake --preset Release
 cmake --build --preset Release
 ```
 
-The build writes `STM32F407-MP3-Player.elf` to `build/<preset>/`. For a touch panel with reversed axes, add `-DXPT2046_REVERSED_DEFAULT=ON` to the configure command. CMake keeps fetched dependencies in `.cache/fetch-content/` unless `FETCHCONTENT_BASE_DIR` is set. See [STM32 configuration](docs/CONFIG.md).
+The build writes `STM32F407-MP3-Player.elf` to `build/<preset>/`. CMake caches
+dependencies in `.cache/fetch-content/` unless `FETCHCONTENT_BASE_DIR` is set.
+See [STM32 configuration](docs/CONFIG.md) for options such as
+`-DXPT2046_REVERSED_DEFAULT=ON` for panels with reversed touch axes.
 
 To flash, install [STM32CubeProgrammer](https://www.st.com/en/development-tools/stm32cubeprog.html) and connect ST-LINK to PA13 (SWDIO), PA14 (SWCLK), GND, and the 3.3 V target reference. Run this command from the repository root. Use `build/Release` in the path if you built the Release preset.
 
 ```sh
 STM32_Programmer_CLI -c port=SWD mode=UR -w build/Debug/STM32F407-MP3-Player.elf -v -rst
 ```
-
-## Controls
-
-Select a track from the music library to open the player. Use Back to return to the library. Play pauses or resumes playback, Speed cycles from 0.5x to 2.0x, Previous and Next change tracks, and the encoder adjusts volume. A long Next press cycles Loop Off, Loop One, and Loop All; a long Speed press toggles the speaker.
-
-The Settings button on the library or player opens the Equalizer, FFT spectrum, BLE, GUI Test, and Performance pages. The BLE page shows the address and includes a disconnect control. GUI Test shows RGB565 color bars, the live touch interrupt level, and touch coordinates.
 
 ## Host tests
 
@@ -88,15 +98,7 @@ and UndefinedBehaviorSanitizer. Run one suite with
 `ctest --test-dir build/host-tests -R audio_stream --output-on-failure`. CTest
 generates the MP3 fixtures when the audio-stream suite runs.
 
-## BLE remote
-
-The STM32 is the BLE host and the ESP32-S3 runs Espressif's HCI UART
-controller firmware. The link uses 921600 baud, 8-N-1, and RTS/CTS flow
-control. Wiring, controller flashing, and the GATT player-control profile are
-documented in
-[ESP32-S3 HCI controller and BLE profile](<docs/ESP32 UART and BLE.md>).
-
-## Repository layout
+## Repository guide
 
 ```text
 Application/               STM32 application code and public headers
@@ -109,19 +111,13 @@ CMakeLists.txt             Root firmware build definition
 STM32F407-MP3-Player.ioc   CubeMX hardware configuration
 ```
 
-## Documentation
-
-- [Project documentation index](docs/README.md)
-- [Hardware and pin assignments](docs/PINS.md)
-- [STM32 configuration](docs/CONFIG.md)
-- [Music playback](docs/MUSIC.md)
-- [Music DSP equations and filter response](docs/DSP.md)
-- [ESP32-S3 HCI controller and BLE profile](<docs/ESP32 UART and BLE.md>)
-- [Carrier PCB and assembly](KiCAD/STM32F407-MP3-Player-PCB/README.md)
+The [documentation index](docs/README.md) covers playback, DSP, wiring, firmware
+configuration, and KiCad files.
 
 ## License and acknowledgements
 
-The original project code is licensed under the [MIT License](LICENSE). Third-party components keep their own terms; see the [third-party notices](THIRD_PARTY_NOTICES.md).
+The original project code is licensed under the [MIT License](LICENSE). See the
+[third-party notices](THIRD_PARTY_NOTICES.md) for dependencies and their terms.
 
 The firmware links BlueKitchen BTstack v1.8.3, which is licensed for **personal, non-commercial use**. See the [BTstack license](https://github.com/bluekitchen/btstack/blob/v1.8.3/LICENSE).
 
