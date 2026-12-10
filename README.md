@@ -2,8 +2,7 @@
 
 STM32F407ZG MP3-player firmware with a 240 × 320 ILI9341 touch UI, SD-card
 audio, DSP, and BLE remote control. The STM32 runs FreeRTOS, FatFs, minimp3,
-and BlueKitchen BTstack; an ESP32-S3 supplies the BLE controller over HCI UART.
-The project was originally developed as a university course project.
+and BlueKitchen BTstack. An ESP32-S3 supplies the BLE controller over HCI UART.
 
 Try the [Web Bluetooth remote](demo.html) in a compatible browser. iOS and
 macOS Safari are not supported.
@@ -18,6 +17,33 @@ macOS Safari are not supported.
 - Touch, physical button, and rotary-encoder controls.
 - BLE remote control from a Web Bluetooth-compatible browser.
 - 16-bit stereo I2S output to the speaker and headphones.
+
+## ELEC3300 project
+
+Group 32 built this player for ELEC3300 and designed and fabricated an [84 × 80 mm two-layer carrier PCB](docs/PCB.md).
+
+- We made our own PCB carrier board, no carrier capacitors, inductors and resistsors.
+- Active-Low buttons are to simplify PCB routing.
+- This is **version 1**, we don't have enough time and budget to design version 2, quite a lot of pins are unrouted, e.g. CTS/RTS, Speaker Gain, LCD MISO.
+
+![Front and back renders of the ELEC3300 Group 32 carrier PCB](docs/images/pcb-preview.png)
+
+This is photo of our final product, front and back:
+
+<p>
+  <img src="docs/images/photo-1.jpg" width="49%" alt="Front of the assembled music player with the track list, controls, and speaker" />
+  <img src="docs/images/photo-2.jpg" width="49%" alt="Back of the assembled music player showing the STM32 and ESP32-S3 boards" />
+</p>
+
+### Used modules
+
+- STM32F407ZG development board
+- ESP32-S3-DevKitC-1 BLE controller
+- ILI9341 LCD with XPT2046 touch controller
+- EC11 rotary encoder for volume
+- MAX98357A speaker amplifier
+- PCM5102A DAC
+- TPA6132 headphone amplifier
 
 ## Build and flash
 
